@@ -207,3 +207,91 @@ def inspect_monsterdata_boss_car_rows(rows: list[dict[str, Any]]) -> tuple[bool,
     if stock_count == total:
         return False, f"Original _car=-1.0 across all {total} Guild Raid boss rows (300 / 3%)"
     return False, f"Partially patched ({zero_count}/{total} at _car=0.0, {stock_count} stock)"
+
+
+POWERMON_CLIENT_ASSET_PATH = "files/Resources/datatable/powermon.unity3d"
+GUILD_RAID_BOSS_REMOVED_IMMUNITIES: frozenset[int] = frozenset({22, 33, 72, 79, 132})
+_STOCK_BOSS_DR_VALUES = (-1.0, 10.0, 15.0, 20.0, 22.5, 25.0)
+
+
+def patch_monsterdata_boss_dr_rows(rows: list[dict[str, Any]]) -> int:
+    """Zeros ``_dr`` (0.0) on all 70 Guild Raid boss rows in ``monsterdata.unity3d``."""
+    seen: set[int] = set()
+    to_update: list[dict[str, Any]] = []
+    for row in rows:
+        mid = row.get("_monsterId")
+        if mid not in GUILD_RAID_BOSS_MONSTER_IDS:
+            continue
+        if mid in seen:
+            raise ValueError(f"Duplicate monsterdata Guild Raid boss row: {mid}")
+        seen.add(mid)
+        dr = float(row.get("_dr", -999.0))
+        if math.isclose(dr, 0.0, abs_tol=1e-6):
+            continue
+        if not any(math.isclose(dr, stock, abs_tol=1e-4) for stock in _STOCK_BOSS_DR_VALUES):
+            raise ValueError(
+                f"Unexpected monsterdata _dr={dr!r} for Guild Raid boss {mid}"
+            )
+        to_update.append(row)
+    if seen != GUILD_RAID_BOSS_MONSTER_IDS:
+        missing = len(GUILD_RAID_BOSS_MONSTER_IDS - seen)
+        raise ValueError(f"monsterdata missing {missing} Guild Raid boss row(s)")
+    for row in to_update:
+        row["_dr"] = 0.0
+    return len(to_update)
+
+
+def inspect_monsterdata_boss_dr_rows(rows: list[dict[str, Any]]) -> tuple[bool, str]:
+    """Inspects ``monsterdata.unity3d`` Guild Raid boss debuff resistance rates."""
+    drs: list[float] = []
+    for row in rows:
+        if row.get("_monsterId") in GUILD_RAID_BOSS_MONSTER_IDS:
+            drs.append(float(row.get("_dr", -999.0)))
+    total = len(GUILD_RAID_BOSS_MONSTER_IDS)
+    if len(drs) != total:
+        return False, f"Found {len(drs)}/{total} Guild Raid boss rows in monsterdata"
+    zero_count = sum(1 for v in drs if math.isclose(v, 0.0, abs_tol=1e-6))
+    if zero_count == total:
+        return True, f"All {total} Guild Raid boss rows set to _dr=0.0 (0% debuff resist)"
+    return False, f"Debuff resist active ({zero_count}/{total} at _dr=0.0)"
+
+
+def patch_powermon_boss_immunities_rows(rows: list[dict[str, Any]]) -> int:
+    """Clears Decrease Defense (33, 132), HP% DMG (72, 79), and Weakening (22) immunities."""
+    seen: set[int] = set()
+    changed_rows = 0
+    for row in rows:
+        mid = row.get("_monsterId")
+        if mid not in GUILD_RAID_BOSS_MONSTER_IDS:
+            continue
+        if mid in seen:
+            raise ValueError(f"Duplicate powermon Guild Raid boss row: {mid}")
+        seen.add(mid)
+        row_changed = False
+        for idx in range(1, 19):
+            key = f"_effectImmune{idx}"
+            if row.get(key) in GUILD_RAID_BOSS_REMOVED_IMMUNITIES:
+                row[key] = 255
+                row_changed = True
+        if row_changed:
+            changed_rows += 1
+    if seen != GUILD_RAID_BOSS_MONSTER_IDS:
+        missing = len(GUILD_RAID_BOSS_MONSTER_IDS - seen)
+        raise ValueError(f"powermon missing {missing} Guild Raid boss row(s)")
+    return changed_rows
+
+
+def inspect_powermon_boss_immunities_rows(rows: list[dict[str, Any]]) -> tuple[bool, str]:
+    """Inspects ``powermon.unity3d`` Guild Raid boss immunities."""
+    matched = [r for r in rows if r.get("_monsterId") in GUILD_RAID_BOSS_MONSTER_IDS]
+    total = len(GUILD_RAID_BOSS_MONSTER_IDS)
+    if len(matched) != total:
+        return False, f"Found {len(matched)}/{total} Guild Raid boss rows in powermon"
+    remaining = sum(
+        1
+        for r in matched
+        if any(r.get(f"_effectImmune{i}") in GUILD_RAID_BOSS_REMOVED_IMMUNITIES for i in range(1, 19))
+    )
+    if remaining == 0:
+        return True, f"All {total} Guild Raid boss rows allow Decrease Defense, HP% DMG, and Weakening"
+    return False, f"{remaining}/{total} Guild Raid boss rows still have restricted immunities"

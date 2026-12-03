@@ -27,7 +27,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Optional
 
-from core.axml import patch_debuggable, patch_version_name
+from core.axml import patch_version_name
 from core.core_patches import (
     DEV_OUTPUT_SUFFIX,
     LIMIT_BREAK_FIXED_GOLD,
@@ -65,12 +65,17 @@ from core.guild_raid_fire_support import (
 from core.guild_raid_qol_assets import (
     GUILD_SKILL_INFO_CLIENT_ASSETS,
     MONSTER_DATA_CLIENT_ASSET_PATH,
+    POWERMON_CLIENT_ASSET_PATH,
     inspect_guildskilldata_max_rows,
     inspect_guildskillinfo_max_rows,
     inspect_monsterdata_boss_car_rows,
+    inspect_monsterdata_boss_dr_rows,
+    inspect_powermon_boss_immunities_rows,
     patch_guildskilldata_max_rows,
     patch_guildskillinfo_max_rows,
     patch_monsterdata_boss_car_rows,
+    patch_monsterdata_boss_dr_rows,
+    patch_powermon_boss_immunities_rows,
 )
 from core.version import BUILD_IDENTITY_ENTRY
 
@@ -1016,6 +1021,34 @@ def inspect_guild_raid_boss_no_counter_assets(
     if rows is None:
         return False, error or "monsterdata.unity3d unavailable"
     return inspect_monsterdata_boss_car_rows(rows)
+
+
+def inspect_guild_raid_boss_no_debuff_resist_assets(
+    archive: zipfile.ZipFile,
+) -> tuple[bool, str]:
+    """Checks 0% debuff resistance for Guild Raid bosses in monsterdata.unity3d."""
+    rows, error = _read_datatable_rows(
+        archive,
+        MONSTER_DATA_CLIENT_ASSET_PATH,
+        label="monsterdata.unity3d",
+    )
+    if rows is None:
+        return False, error or "monsterdata.unity3d unavailable"
+    return inspect_monsterdata_boss_dr_rows(rows)
+
+
+def inspect_guild_raid_boss_no_immunities_assets(
+    archive: zipfile.ZipFile,
+) -> tuple[bool, str]:
+    """Checks removed Decrease Defense/HP%/Weakening immunities in powermon.unity3d."""
+    rows, error = _read_datatable_rows(
+        archive,
+        POWERMON_CLIENT_ASSET_PATH,
+        label="powermon.unity3d",
+    )
+    if rows is None:
+        return False, error or "powermon.unity3d unavailable"
+    return inspect_powermon_boss_immunities_rows(rows)
 
 
 def _worldboss_cycle_client_digest(rows: list[dict[str, Any]]) -> tuple[int, str]:
@@ -2427,7 +2460,7 @@ def _patch_resources_zip_file(
 
             elif (
                 info.filename == MONSTER_DATA_CLIENT_ASSET_PATH
-                and options.guild_raid_boss_no_counter
+                and (options.guild_raid_boss_no_counter or options.guild_raid_boss_no_debuff_resist)
             ):
                 data = archive.read(info.filename)
                 try:
@@ -2439,7 +2472,11 @@ def _patch_resources_zip_file(
                             continue
                         tree = obj.read_typetree()
                         rows = tree.get("_data") or []
-                        delta = patch_monsterdata_boss_car_rows(rows)
+                        delta = 0
+                        if options.guild_raid_boss_no_counter:
+                            delta += patch_monsterdata_boss_car_rows(rows)
+                        if options.guild_raid_boss_no_debuff_resist:
+                            delta += patch_monsterdata_boss_dr_rows(rows)
                         if delta:
                             obj.save_typetree(tree)
                             changed += delta
@@ -2450,16 +2487,48 @@ def _patch_resources_zip_file(
                             replacements[info.filename] = patched
                         if log_fn:
                             log_fn(
-                                f"Patched monsterdata.unity3d: {changed} Guild Raid boss row(s) set to 0% counter rate"
+                                f"Patched monsterdata.unity3d: {changed} Guild Raid boss field update(s)"
                             )
                     elif log_fn:
-                        log_fn(
-                            "Skipped monsterdata.unity3d: Guild Raid boss counter rates already 0%"
-                        )
+                        log_fn("Skipped monsterdata.unity3d: Guild Raid boss stats already patched")
                 except Exception as exc:
                     failures.append(f"monsterdata.unity3d: {exc}")
                     if log_fn:
                         log_fn(f"Failed to patch monsterdata.unity3d: {exc}")
+
+            elif (
+                info.filename == POWERMON_CLIENT_ASSET_PATH
+                and options.guild_raid_boss_no_immunities
+            ):
+                data = archive.read(info.filename)
+                try:
+                    clear, k, v = _decrypt_datatable(data)
+                    env = UnityPy.load(clear)
+                    changed = 0
+                    for obj in env.objects:
+                        if obj.type.name != "MonoBehaviour":
+                            continue
+                        tree = obj.read_typetree()
+                        rows = tree.get("_data") or []
+                        delta = patch_powermon_boss_immunities_rows(rows)
+                        if delta:
+                            obj.save_typetree(tree)
+                            changed += delta
+                    if changed:
+                        new_clear = bytes(getattr(env.file, "save")(packer="original"))  # noqa: B009
+                        patched = _encrypt_datatable(new_clear, k, v)
+                        if patched != data:
+                            replacements[info.filename] = patched
+                        if log_fn:
+                            log_fn(
+                                f"Patched powermon.unity3d: {changed} Guild Raid boss row(s) cleared of DD/HP%/Weakening immunities"
+                            )
+                    elif log_fn:
+                        log_fn("Skipped powermon.unity3d: Guild Raid boss immunities already cleared")
+                except Exception as exc:
+                    failures.append(f"powermon.unity3d: {exc}")
+                    if log_fn:
+                        log_fn(f"Failed to patch powermon.unity3d: {exc}")
 
             elif re.match(
                 r"files/Resources/datatable/shopcontentsdata[a-z]*\.unity3d$",
@@ -2531,7 +2600,16 @@ def _patch_resources_zip_file(
             (options.crystal_skill_90_off, "crystalskillcost.unity3d", r"files/Resources/datatable/crystalskillcost\.unity3d$"),
             (options.guild_raid_fire_support or options.guild_raid_skills_max, "guildskilldata.unity3d", r"files/Resources/datatable/guildskilldata\.unity3d$"),
             (options.guild_raid_skills_max, "guildskillinfo", r"files/Resources/datatable/guildskillinfo[a-z]*\.unity3d$"),
-            (options.guild_raid_boss_no_counter, "monsterdata.unity3d", r"files/Resources/datatable/monsterdata\.unity3d$"),
+            (
+                options.guild_raid_boss_no_counter or options.guild_raid_boss_no_debuff_resist,
+                "monsterdata.unity3d",
+                r"files/Resources/datatable/monsterdata\.unity3d$",
+            ),
+            (
+                options.guild_raid_boss_no_immunities,
+                "powermon.unity3d",
+                r"files/Resources/datatable/powermon\.unity3d$",
+            ),
             (options.english_localization, "stringtableenglish.unity3d", r"files/Resources/datatable/stringtableenglish\.unity3d$"),
             (options.english_localization, "shipyarddataenglish.unity3d", r"files/Resources/datatable/shipyarddataenglish\.unity3d$"),
             (
@@ -2606,6 +2684,48 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Alex Hero's Mark resources: {exc}")
 
+        if options.sione_awakening:
+            from core.sione_awakening_assets import prepare_sione_awakening_assets
+
+            try:
+                sione_assets = prepare_sione_awakening_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(sione_assets)
+                if log_fn:
+                    log_fn(f"Prepared Sione Awakening in {len(sione_assets)} resource tables")
+            except Exception as exc:
+                failures.append(f"Sione Awakening resources: {exc}")
+
+        if options.sione_rebalance:
+            from core.sione_rebalance import prepare_sione_rebalance_assets
+
+            try:
+                sione_rebal = prepare_sione_rebalance_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(sione_rebal)
+                if log_fn:
+                    log_fn(f"Prepared Sione Rebalance in {len(sione_rebal)} resource tables")
+            except Exception as exc:
+                failures.append(f"Sione Rebalance resources: {exc}")
+
+        if options.sione_heros_mark:
+            from core.sione_heros_mark import prepare_sione_heros_mark_assets
+
+            try:
+                sione_mark = prepare_sione_heros_mark_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(sione_mark)
+                if log_fn:
+                    log_fn(f"Prepared Sione's Hero's Mark in {len(sione_mark)} resource tables")
+            except Exception as exc:
+                failures.append(f"Sione Hero's Mark resources: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -2654,19 +2774,6 @@ def _patch_dev_manifest(
         patched, old_name, new_name = patch_version_name(raw_manifest, DEV_OUTPUT_SUFFIX)
         if new_name != old_name:
             log(f"Dev manifest: android:versionName {old_name} -> {new_name}")
-    if options.dev.debuggable:
-        already = patch_debuggable(raw_manifest, enabled=True) == raw_manifest
-        patched = patch_debuggable(patched, enabled=True)
-        log(
-            "Dev manifest: android:debuggable=true "
-            + ("(already set)" if already else "(run-as/JDWP available without root)")
-        )
-        log(
-            "WARNING: on a real device, debuggable=true made the patched build hang "
-            "at the sponsor screen (valofe/vfun) while the same build without it ran "
-            "fine; a lab build with no gameplay patches was unaffected. Omit "
-            "--dev-debuggable when the build is meant to be played."
-        )
     return patched
 
 
@@ -2695,6 +2802,8 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.guild_raid_fire_support
         or options.guild_raid_skills_max
         or options.guild_raid_boss_no_counter
+        or options.guild_raid_boss_no_debuff_resist
+        or options.guild_raid_boss_no_immunities
     )
 
 

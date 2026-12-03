@@ -74,9 +74,9 @@ def test_parse_lan_endpoint():
 def test_dev_flags_are_listed_in_help():
     result = _run_cli("--help")
     assert result.returncode == 0, result.stderr
-    for flag in ("--dev", "--dev-debuggable", "--dev-log", "--dev-log-limit",
+    for flag in ("--dev", "--dev-log", "--dev-log-limit",
                  "--dev-log-commands", "--dev-counters", "--dev-marker",
-                 "--dev-timing", "--dev-snapshots", "--dev-endpoint", "--lab-traps"):
+                 "--dev-timing", "--dev-endpoint"):
         assert flag in result.stdout, flag
 
 
@@ -223,7 +223,7 @@ def test_has_selected_feature_requires_patch_or_dev_instrumentation():
         PatchOptions(dev=DevOptions(enabled=True, log_dispatch=True))
     )
     assert _has_selected_feature(
-        PatchOptions(dev=DevOptions(enabled=True, debuggable=True))
+        PatchOptions(dev=DevOptions(enabled=True, dev_endpoint=True))
     )
 
 

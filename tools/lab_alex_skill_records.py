@@ -92,7 +92,11 @@ def _prepare_asset(archive: zipfile.ZipFile, name: str, category: str) -> tuple[
         if len(indices) != 1 or rows[indices[0]].get("_skill4") != -1:
             raise ValueError(f"Unexpected awakened Alex record in {name}")
         row = copy.deepcopy(rows[indices[0]])
+        import struct
+
         row["_skill4"] = _SKILL
+        row["_hpf"] = 347
+        row["_apf"] = float(struct.unpack("<f", struct.pack("<f", 83.5))[0])
         rows[indices[0]] = row
         id_field, candidate = "_skill4", _SKILL
     if category != "creature":

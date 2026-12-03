@@ -7,6 +7,30 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.63] - 2026-12-02
+
+### Added
+- **Sione Awakening, Rebalance & Hero's Mark (`12.04`–`12.06`, included in `--all`)**:
+  - `12.04` (`--sione-awakening`): enables Sione's 5★→6★ Awakening (`0x120305 → 0x120306`) using a Scissors-type (`_creatureType = 2`, Green Awakening Stone `2228261`) donor rule, and adds **"Your worst nightmare"** (`0x100307`, 4-turn cooldown, S3 range/FX, Heuksa Awake AoE/icon, 600%–1200% damage, 300% DoT for 3 turns, conditional 16%–25% current HP Poison for 3 turns).
+  - `12.05` (`--sione-rebalance`): adds **Poison** (`_moveType1 = 7`) as Sione's 2nd terrain advantage and updates *From Death* (`1049345` → `1049349` / `1049350`) for permanent `+3,000` Attack on kill and `+6,000` Attack on ally death sharing a `30,000` Attack cap.
+  - `12.06` (`--sione-heros-mark`): adds **"Black Bride's Book"** (`0x12030110`) with Evan's Hero's Mark icon/stats, `+4%–40%` Skill 1 damage (`Lv 1–10`), and a `>= 2` Scissors party set effect (`+10%` Final Skill Power, `+20%` Reflect Damage).
+- **Guild Raid Boss 0% Debuff Resist & Vulnerability Options (`07.11`–`07.12`, included in `--all`)**:
+  - `07.11` (`--guild-raid-boss-no-debuff-resist`): sets `_dr = 0.0` across all 70 Guild Raid boss rows in `monsterdata.unity3d` regardless of spawn level (`-1.0`, `10.0`..`25.0` → `0.0`).
+  - `07.12` (`--guild-raid-boss-no-immunities`): removes Decrease Defense (`33`, `132`), HP% DMG (`72`, `79`), and Weakening (`22`) immunities from all 70 Guild Raid bosses in `powermon.unity3d` while preserving crowd-control and instant-death immunities.
+- **Event Shop Perfect Gene `10x100/day` (`02.11`, `--event-perfect-gene-1000`, included in `--all`)**:
+  - Updated Event Shop offer `2219278` (`39999`) in `libfwt_local_server.so` from 5 daily purchases of 10 (`50/day`) to 10 daily purchases of 100 (`1,000/day`).
+
+### Removed
+- **Retired development features (`10.01`, `11.01`, `11.02`)**: `--dev-debuggable` (blocked by AppSealing at runtime), `--dev-snapshots`, and `--lab-traps` (unimplemented placeholders) were removed from the CLI, from `DevOptions`, from the GUI and from `EXPECTED_PATCH_COUNTS`; `docs/FEATURE_CATALOG.md` now documents the three IDs as retired and reserved against reuse.
+
+### Fixed
+- **Sione Awake DoT scaling (`12.04`)**: updated `Your worst nightmare` DoT (`0x10030701`) from flat `300%` to progressive `30%–300%` (`_effectValue = 0.30`, `_effectValueFactor = 0.30` across Lv `1..10`).
+- **6★ Awakening stat growth (`_hpf`, `_apf`) for Alex (`12.01`) and Sione (`12.04`)**: stock 6★ rows for unawakened heroes carry 5★ growth factors (`_hpf`, `_apf`). Scaled `0x130186` (Alex, `combatType = 3` Balance median: `_hpf 87 → 347`, `_apf 21.2 → 83.5`) and `0x120306` (Sione, `combatType = 2` median: `_hpf 71 → 280`, `_apf 28.7 → 109.9`) across all 8 localized `creaturedata*.unity3d` bundles, and documented the benchmark in `docs/HERO_AWAKENING_GUIDE.md`.
+- **Mythical Stone (`2040031`) restart inventory sync (`08.07`, `convert_hex_guard`)**: extended `core/convert_hex_guard.py` with a server-side filter in `items_for_client_json` (`0x913A64` → cave `0xB30BC4`) that omits non-hex template rows (such as `13000K` and `13000Y`) from `GET_MY_ITEM_INFO`, preventing the client's `OnGetMyItemInfo` dictionary from throwing `ArgumentException` on duplicate `-1` keys and ensuring `2040031` loads on every restart.
+- **VIP Mystery Dungeon mercenary cancel lockout (`08.09`, always on)**: cancelling the pre-battle mercenary selection for a Mystery Dungeon ticket left its `mail_idx` in the server's `pending_battles` (`RIDDLE_START` with `req_recommend_friend = true`), and the next attempt was rejected with error `-101`, permanently locking the ticket out. `core/riddle_merc_cancel_fix.py` rewrites `0x804C84` (`tbz w19, #0, #0x804D24` → `b #0x804D24`) so mercenary selection can be re-entered while the ticket is still in the mailbox (still verified at `0x803D74` and `0x803D88`); the fix is built in, shown as "always on" in the GUI and reported by `--inspect`.
+- **`--inspect` coverage for the 2.5.63 features**: `core/patch_inspector.py` now reports `event_perfect_gene_1000`, `riddle_merc_cancel_fix`, `sione_awakening`, and `sione_heros_mark` instead of leaving them unreported.
+- **Alex Hero's Mark false negative in `--inspect` when Sione's Hero's Mark is also active (`12.01` / `12.06`)**: both features share the `fwt_valid_soulgear_idx::kIds` stub region at `0xB30B24 + idx * 32`, so verification rejected the Sione-chained branch word as "not applied". `core/alex_heros_mark.py` now accepts either the feature's own `b` or the equivalent chained branch.
+
 ## [2.5.62] - 2026-11-26
 
 ### Fixed

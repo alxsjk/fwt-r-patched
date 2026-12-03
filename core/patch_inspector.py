@@ -312,6 +312,11 @@ from core.guild_raid_skill_turn_gate import inspect_guild_raid_skill_turn_gate
 from core.hero_shop_offers import inspect_hero_shop_offers
 from core.merlin_auto_support import inspect_merlin_auto_support
 from core.mythical_shop import inspect_mythical_shop
+from core.perfect_gene_shop import inspect_perfect_gene_shop
+from core.riddle_merc_cancel_fix import (
+    RIDDLE_MERC_CANCEL_VADDR,
+    inspect_riddle_merc_cancel_fix,
+)
 from core.surprise_transcendence_package import inspect_surprise_transcendence_package
 
 MIN_ELF_ALIGN = 16384
@@ -783,6 +788,19 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         _feature(reports, "hero_shop_offers", "Evan and Alex Shop Offers", False, "Unknown", str(exc))
 
     try:
+        active = inspect_perfect_gene_shop(so_bytes)
+        _feature(
+            reports,
+            "event_perfect_gene_1000",
+            "Event Shop Perfect Gene (10x100/day)",
+            active,
+            "Active" if active else "Original / Partial",
+            "10 daily purchases of 100 Perfect Genes verified" if active else "Offer 2219278 not patched",
+        )
+    except Exception as exc:
+        _feature(reports, "event_perfect_gene_1000", "Event Shop Perfect Gene (10x100/day)", False, "Unknown", str(exc))
+
+    try:
         active = inspect_surprise_transcendence_package(so_bytes, seg_offset)
         _feature(
             reports, "surprise_transcendence_package", "Surprise Transcendence Package 2", active,
@@ -823,6 +841,36 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             "Unknown",
             str(exc),
         )
+
+    try:
+        from core.sione_awakening import inspect_sione_awakening
+
+        active = inspect_sione_awakening(so_bytes)
+        _feature(
+            reports,
+            "sione_awakening",
+            "Sione Awakening: Your worst nightmare",
+            active,
+            "Active" if active else "Original / Partial",
+            "Native and client anim hooks verified" if active else "Hooks not fully patched",
+        )
+    except Exception as exc:
+        _feature(reports, "sione_awakening", "Sione Awakening: Your worst nightmare", False, "Unknown", str(exc))
+
+    try:
+        from core.sione_heros_mark import inspect_sione_heros_mark_native
+
+        active = inspect_sione_heros_mark_native(so_bytes)
+        _feature(
+            reports,
+            "sione_heros_mark",
+            "Sione's Hero's Mark — Black Bride's Book",
+            active,
+            "Active" if active else "Original / Partial",
+            "kIds 5 sites verified" if active else "kIds sites not fully patched",
+        )
+    except Exception as exc:
+        _feature(reports, "sione_heros_mark", "Sione's Hero's Mark — Black Bride Book", False, "Unknown", str(exc))
 
     try:
         active = inspect_costume_packages(so_bytes, seg_offset)
@@ -1394,6 +1442,27 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "dungeon_recom_info",
             "Mercenary Auto-Select Recommendations (DUNGEON_RECOM_INFO)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-d. VIP Mystery Dungeon mercenary cancel ticket fix
+    try:
+        active = inspect_riddle_merc_cancel_fix(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "riddle_merc_cancel_fix",
+            "VIP Mystery Dungeon Mercenary Cancel Fix",
+            active,
+            "Patched (allows re-entry after merc cancel)" if active else "Original",
+            f"site 0x{RIDDLE_MERC_CANCEL_VADDR:x} checked",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "riddle_merc_cancel_fix",
+            "VIP Mystery Dungeon Mercenary Cancel Fix",
             False,
             "Unknown",
             str(exc),
@@ -3264,6 +3333,8 @@ def _inspect_apk_resources(
         inspect_equipment_percent_options_assets,
         inspect_equipment_upgrade_10_assets,
         inspect_guild_raid_boss_no_counter_assets,
+        inspect_guild_raid_boss_no_debuff_resist_assets,
+        inspect_guild_raid_boss_no_immunities_assets,
         inspect_guild_raid_fire_support_assets,
         inspect_guild_raid_skills_max_assets,
         inspect_limit_break_cost_assets,
@@ -3294,6 +3365,36 @@ def _inspect_apk_resources(
         inner_zip=inner_zip,
         inspector=inspect_alex_heros_mark_assets,
         missing_archive_detail=missing_detail or "Alex's Hero's Mark resource archive missing",
+        missing_status=missing_status,
+    )
+    from core.sione_awakening_assets import inspect_sione_awakening_assets
+    from core.sione_heros_mark import inspect_sione_heros_mark_assets
+    from core.sione_rebalance import inspect_sione_rebalance_assets
+
+    _reconcile_so_and_resource_report(
+        features,
+        key="sione_awakening",
+        name="Sione Awakening: Your worst nightmare",
+        active_status="Active",
+        inner_zip=inner_zip,
+        inspector=lambda z: (
+            (ok := inspect_sione_awakening_assets(z)),
+            "27 datatables verified" if ok else "Sione Awakening datatables incomplete",
+        ),
+        missing_archive_detail=missing_detail or "Sione Awakening resource archive missing",
+        missing_status=missing_status,
+    )
+    _reconcile_so_and_resource_report(
+        features,
+        key="sione_heros_mark",
+        name="Sione's Hero's Mark — Black Bride's Book",
+        active_status="Active (mark row, Skill 1 overlap boost, Scissors set effects)",
+        inner_zip=inner_zip,
+        inspector=lambda z: (
+            (ok := inspect_sione_heros_mark_assets(z)),
+            "40 datatables verified" if ok else "Sione Hero's Mark datatables incomplete",
+        ),
+        missing_archive_detail=missing_detail or "Sione Hero's Mark resource archive missing",
         missing_status=missing_status,
     )
 
@@ -3508,10 +3609,31 @@ def _inspect_apk_resources(
             inspect_guild_raid_boss_no_counter_assets,
         ),
         (
+            "guild_raid_boss_no_debuff_resist",
+            "Guild Raid Boss 0% Debuff Resist",
+            "Active (all 70 Guild Raid bosses at 0% debuff resist across all spawns)",
+            inspect_guild_raid_boss_no_debuff_resist_assets,
+        ),
+        (
+            "guild_raid_boss_no_immunities",
+            "Guild Raid Boss Remove DD/HP%/Weakening Immunities",
+            "Active (Decrease Defense, HP% DMG, and Weakening enabled on all 70 bosses)",
+            inspect_guild_raid_boss_no_immunities_assets,
+        ),
+        (
             "alex_rebalance",
             "Alex Skill, Passive & Awake Rebalance",
             "Active (Skills 1-3, Passive & Awake Thornbush)",
             inspect_alex_rebalance_assets,
+        ),
+        (
+            "sione_rebalance",
+            "Sione Passive & Poison Terrain Rebalance",
+            "Active (Passive 30k Atk stack & Poison terrain)",
+            lambda z: (
+                (ok := inspect_sione_rebalance_assets(z)),
+                "24 datatables verified" if ok else "Sione Rebalance datatables incomplete",
+            ),
         ),
     )
     if inner_zip is not None:
@@ -3750,6 +3872,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["mythical_stone_shop"] = "Mythical Stone Event Shop"
     if options.hero_shop_offers:
         expected["hero_shop_offers"] = "Evan and Alex Shop Offers"
+    if options.event_perfect_gene_1000:
+        expected["event_perfect_gene_1000"] = "Event Shop Perfect Gene (10x100/day)"
     if options.surprise_transcendence_package:
         expected["surprise_transcendence_package"] = "Surprise Transcendence Package 2"
     if options.alex_awakening:
@@ -3758,6 +3882,12 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["alex_rebalance"] = "Alex Skill, Passive & Awake Rebalance"
     if options.alex_heros_mark:
         expected["alex_heros_mark"] = "Alex's Hero's Mark — The Unbroken Lance"
+    if options.sione_awakening:
+        expected["sione_awakening"] = "Sione Awakening: Your worst nightmare"
+    if options.sione_rebalance:
+        expected["sione_rebalance"] = "Sione Passive & Poison Terrain Rebalance"
+    if options.sione_heros_mark:
+        expected["sione_heros_mark"] = "Sione's Hero's Mark — Black Bride's Book"
     if options.costume_packages_all:
         expected["costume_packages_all"] = "Complete Costume Packages"
     if options.recycle_six_star:
@@ -3797,6 +3927,7 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     expected["dungeon_recom_info"] = (
         "Mercenary Auto-Select Recommendations (DUNGEON_RECOM_INFO)"
     )
+    expected["riddle_merc_cancel_fix"] = "VIP Mystery Dungeon Mercenary Cancel Fix"
     if options.rune_box_random_type:
         expected["rune_box_random_type"] = "4★ Rune Box Random Type"
     if options.rune_quality_factor:
@@ -3849,6 +3980,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["guild_raid_skills_max"] = "Guild Raid Skills Maxed (1M / 100%)"
     if options.guild_raid_boss_no_counter:
         expected["guild_raid_boss_no_counter"] = "Guild Raid Boss 0% Counter Rate"
+    if options.guild_raid_boss_no_debuff_resist:
+        expected["guild_raid_boss_no_debuff_resist"] = "Guild Raid Boss 0% Debuff Resist"
+    if options.guild_raid_boss_no_immunities:
+        expected["guild_raid_boss_no_immunities"] = "Guild Raid Boss Remove DD/HP%/Weakening Immunities"
     if options.single_black_hammer:
         expected["single_black_hammer"] = "Single Black Hammer (+16..+26)"
     if options.equipment_tier_upgrades:
@@ -3933,6 +4068,7 @@ BASELINE_BUGFIX_KEYS = frozenset({
     "hero_exp_cap",
     "convert_hex_guard",
     "dungeon_recom_info",
+    "riddle_merc_cancel_fix",
 })
 
 

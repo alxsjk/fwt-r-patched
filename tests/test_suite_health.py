@@ -99,6 +99,12 @@ def test_limit_break_profile_reconciliation_gates_verify_report() -> None:
             status="Active",
             details="always-on bug fix",
         ),
+        "riddle_merc_cancel_fix": FeatureReport(
+            name="riddle_merc_cancel_fix",
+            active=True,
+            status="Active",
+            details="always-on bug fix",
+        ),
     }
     _reconcile_limit_break_reports(
         features,
@@ -133,6 +139,7 @@ def test_limit_break_profile_reconciliation_gates_verify_report() -> None:
         "hero_exp_cap": features["hero_exp_cap"],
         "convert_hex_guard": features["convert_hex_guard"],
         "dungeon_recom_info": features["dungeon_recom_info"],
+        "riddle_merc_cancel_fix": features["riddle_merc_cancel_fix"],
     }
     _reconcile_limit_break_reports(
         matching,

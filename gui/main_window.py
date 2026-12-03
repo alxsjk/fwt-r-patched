@@ -636,9 +636,13 @@ class MainWindow(tk.Tk):
         self.var_mythical_stone_shop = tk.BooleanVar(value=True)
         self.var_hero_shop_offers = tk.BooleanVar(value=True)
         self.var_surprise_transcendence_package = tk.BooleanVar(value=True)
+        self.var_event_perfect_gene_1000 = tk.BooleanVar(value=True)
         self.var_alex_awakening = tk.BooleanVar(value=True)
         self.var_alex_rebalance = tk.BooleanVar(value=True)
         self.var_alex_heros_mark = tk.BooleanVar(value=True)
+        self.var_sione_awakening = tk.BooleanVar(value=True)
+        self.var_sione_rebalance = tk.BooleanVar(value=True)
+        self.var_sione_heros_mark = tk.BooleanVar(value=True)
         self.var_costume_packages_all = tk.BooleanVar(value=True)
         self.var_recycle_six_star = tk.BooleanVar(value=True)
         self.var_campaign_shop_discount = tk.BooleanVar(value=True)
@@ -668,6 +672,8 @@ class MainWindow(tk.Tk):
         self.var_guild_raid_fire_support = tk.BooleanVar(value=True)
         self.var_guild_raid_skills_max = tk.BooleanVar(value=True)
         self.var_guild_raid_boss_no_counter = tk.BooleanVar(value=True)
+        self.var_guild_raid_boss_no_debuff_resist = tk.BooleanVar(value=True)
+        self.var_guild_raid_boss_no_immunities = tk.BooleanVar(value=True)
         self.var_guild_raid_protection_persist = tk.BooleanVar(value=True)
         self.var_guild_raid_skill_turn_gate = tk.BooleanVar(value=True)
         self.var_single_black_hammer = tk.BooleanVar(value=True)
@@ -717,9 +723,13 @@ class MainWindow(tk.Tk):
             (self.var_mythical_stone_shop, "Mythical Stone in Event Shop", "Offers Mythical Stone for 50 event coins, 100 per day; Balance Jade remains available 20 times daily"),
             (self.var_hero_shop_offers, "Evan and Alex Shop Offers", "Unlimited Evan genes for 5 event coins and Alex genes for 1 medal; 100 Diamonds"),
             (self.var_surprise_transcendence_package, "Surprise Transcendence Package 2", "10 Ultimate and 10 Universal Transcendence Tickets for 500 diamonds"),
+            (self.var_event_perfect_gene_1000, "Event Shop Perfect Gene (10x100/day)", "Sells 10 daily bundles of 100 Perfect Genes (1,000/day) in the Event Shop"),
             (self.var_alex_awakening, "Alex Awakening: Destiny Lance", "Awaken Alex and unlock Destiny Lance, which damages and swaps places with a boss anywhere on the map"),
             (self.var_alex_rebalance, "Alex Skill, Passive & Awake Rebalance", "Skill 1 uses Skill 2's geometry (5-tile piercing); Skill 2 reduces Defense (not Attack) by 10-30%; Giga-break uses Jakyak's cast range; adds Thornbush as Alex's second advantage terrain; Passive and Destiny Lance keep their 2.5.53 behavior"),
             (self.var_alex_heros_mark, "Alex's Hero's Mark — The Unbroken Lance", "Destiny Lance gains +25% damage per mark level (+250% at Lv10, first-turn castable); the team gains +20% Final Skill Power and +10% Attack while >=1 ally is alive"),
+            (self.var_sione_awakening, "Sione Awakening: Your worst nightmare", "Awaken Sione to 6★ and unlock Your worst nightmare (4-turn CD, S3 range/FX, Heuksa AoE/icon, 600-1200% damage, 300% DoT, conditional 16-25% current HP Poison)"),
+            (self.var_sione_rebalance, "Sione Passive & Poison Terrain Rebalance", "Adds Poison as Sione's 2nd terrain advantage; From Death restores MP and permanently stacks +3,000 Atk on kill / +6,000 Atk on ally death up to 30,000"),
+            (self.var_sione_heros_mark, "Sione's Hero's Mark — Black Bride's Book", "Skill 1 gains +4% to +40% damage (Lv1-10); with >=2 Scissors allies, grants +10% Final Skill Power and +20% Reflect Damage to all party members"),
             (self.var_costume_packages_all, "Complete Costume Packages", "Packages 3 and 4 each give one copy of every eligible owned costume; up to 10 purchases per package daily"),
             (self.var_recycle_six_star, "Recycling Grants 6★ Equipment", "Keeps the native equipment grant and turns all alchemy reward rows into a 6★ piece (grade 5 + secret grade 3, e.g. Absolute Gavel of Defense)"),
             (self.var_campaign_shop_discount, "90% Campaign Shop Discount", "90% discount across campaign shops (Honor, Ancient Coins, Guild Raid, Unknown Paradise, and Friend Shop)"),
@@ -760,6 +770,16 @@ class MainWindow(tk.Tk):
                 self.var_guild_raid_boss_no_counter,
                 "Guild Raid Boss 0% Counter Rate",
                 "Sets all Guild Raid boss counterattack rates to 0% instead of 300 (3%)",
+            ),
+            (
+                self.var_guild_raid_boss_no_debuff_resist,
+                "Guild Raid Boss 0% Debuff Resist",
+                "Sets all Guild Raid boss debuff resistance (_dr) to 0% across all spawn levels",
+            ),
+            (
+                self.var_guild_raid_boss_no_immunities,
+                "Guild Raid Boss Remove DD/HP%/Weakening Immunities",
+                "Removes Decrease Defense, HP% DMG, and Weakening immunities from all 70 Guild Raid bosses",
             ),
             (
                 self.var_guild_raid_protection_persist,
@@ -1017,7 +1037,6 @@ class MainWindow(tk.Tk):
         card.pack(fill="x", pady=(0, PAD_SM))
 
         self.var_dev_enabled = tk.BooleanVar(value=False)
-        self.var_dev_debuggable = tk.BooleanVar(value=False)
         self.var_dev_keep_version = tk.BooleanVar(value=False)
         self.var_dev_log = tk.BooleanVar(value=False)
         self.var_dev_log_limit = tk.StringVar(value="1024")
@@ -1026,9 +1045,7 @@ class MainWindow(tk.Tk):
         self.var_dev_marker = tk.BooleanVar(value=False)
         self.var_dev_log_response = tk.BooleanVar(value=False)
         self.var_dev_timing = tk.BooleanVar(value=False)
-        self.var_dev_snapshots = tk.BooleanVar(value=False)
         self.var_dev_endpoint = tk.BooleanVar(value=False)
-        self.var_lab_traps = tk.BooleanVar(value=False)
 
         self.chk_dev_enabled = tk.Checkbutton(
             card,
@@ -1104,7 +1121,6 @@ class MainWindow(tk.Tk):
         _group(
             f"{DEV_GROUPS[1].number}  {DEV_GROUPS[1].title}",
             (
-                (self.var_dev_debuggable, "dev.debuggable", "debuggable=true (run-as / backup without root)"),
                 (
                     self.var_dev_keep_version,
                     "dev.keep_version",
@@ -1157,15 +1173,6 @@ class MainWindow(tk.Tk):
         )
         ent_cmds.pack(side="left", padx=(4, 0))
         self._dev_toggle_widgets.extend((ent_limit, ent_cmds))
-
-        _group(
-            f"{DEV_GROUPS[2].number}  {DEV_GROUPS[2].title}",
-            (
-                (self.var_dev_snapshots, "dev.state_snapshots", "Numbered state snapshots (pending)"),
-                (self.var_lab_traps, "dev.lab_traps", "brk #0 dead-code traps / AppSealing experiments (pending)"),
-            ),
-            fg=ACCENT_AMBER,
-        )
 
         self._sync_dev_state()
 
@@ -1760,9 +1767,13 @@ class MainWindow(tk.Tk):
             mythical_stone_shop=self.var_mythical_stone_shop.get(),
             hero_shop_offers=self.var_hero_shop_offers.get(),
             surprise_transcendence_package=self.var_surprise_transcendence_package.get(),
+            event_perfect_gene_1000=self.var_event_perfect_gene_1000.get(),
             alex_awakening=self.var_alex_awakening.get(),
             alex_rebalance=self.var_alex_rebalance.get(),
             alex_heros_mark=self.var_alex_heros_mark.get(),
+            sione_awakening=self.var_sione_awakening.get(),
+            sione_rebalance=self.var_sione_rebalance.get(),
+            sione_heros_mark=self.var_sione_heros_mark.get(),
             trait_max_quality=self.var_trait_max_quality.get(),
             trait_allow_duplicates=self.var_trait_allow_duplicates.get(),
             trait_multi_unique=self.var_trait_multi_unique.get(),
@@ -1800,6 +1811,8 @@ class MainWindow(tk.Tk):
             guild_raid_fire_support=self.var_guild_raid_fire_support.get(),
             guild_raid_skills_max=self.var_guild_raid_skills_max.get(),
             guild_raid_boss_no_counter=self.var_guild_raid_boss_no_counter.get(),
+            guild_raid_boss_no_debuff_resist=self.var_guild_raid_boss_no_debuff_resist.get(),
+            guild_raid_boss_no_immunities=self.var_guild_raid_boss_no_immunities.get(),
             guild_raid_protection_persist=self.var_guild_raid_protection_persist.get(),
             guild_raid_skill_turn_gate=self.var_guild_raid_skill_turn_gate.get(),
             single_black_hammer=self.var_single_black_hammer.get(),
@@ -1910,7 +1923,6 @@ class MainWindow(tk.Tk):
             if self.var_dev_enabled.get():
                 dev_options = DevOptions(
                     enabled=True,
-                    debuggable=self.var_dev_debuggable.get(),
                     keep_version=self.var_dev_keep_version.get(),
                     log_dispatch=self.var_dev_log.get(),
                     log_body_limit=int(self.var_dev_log_limit.get().strip() or "0"),
@@ -1919,9 +1931,7 @@ class MainWindow(tk.Tk):
                     build_marker=self.var_dev_marker.get(),
                     log_responses=self.var_dev_log_response.get(),
                     handler_timing=self.var_dev_timing.get(),
-                    state_snapshots=self.var_dev_snapshots.get(),
                     dev_endpoint=self.var_dev_endpoint.get(),
-                    lab_traps=self.var_lab_traps.get(),
                 )
             else:
                 dev_options = DevOptions()

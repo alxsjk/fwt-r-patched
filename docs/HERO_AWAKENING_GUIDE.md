@@ -17,7 +17,11 @@ Alex: a global-range skill against a living boss, intended base damage of 200% o
 1. Pin the version and the hashes of the reference APK and libraries. Inspect the localized tables, the local server and the character assets. Do not assume that another package, version, costume or model has the same layout.
 2. Locate the IDs of each grade in `creaturedata*`, the existing skills, the model and the `creaturerebirth` records. A 6★ record may exist without the transition or a working skill.
 3. Audit candidate IDs across **every** relevant table, including localized variants, effects, levels, FX and server structures. Searching only a few tables does not prove the global absence of collisions. Do not assume rows are ordered or that all languages have the same row count.
-4. Identify a compatible donor for the record format, but confirm semantics, economy and in-game behavior separately.
+4. Identify a compatible donor for the record format, but confirm semantics, economy and in-game behavior separately. **Critically, a hero's `_creatureType` (Rock / Scissors / Paper) determines the Awakening stone required for 5★→6★ evolution** in both `creaturerebirth` and server `kFwtRebirthRules`:
+   - `_creatureType = 1` (**Rock**): Red Awakening Stone (`_monsterId1 = 2228245`)
+   - `_creatureType = 2` (**Scissors**): Green Awakening Stone (`_monsterId1 = 2228261`, e.g., Sraka `1179685 -> 1179686`, `kFwtRebirthRules` row `0xBA0920`)
+   - `_creatureType = 3` (**Paper**): Blue Awakening Stone (`_monsterId1 = 2228277`, e.g., Chris `1245205 -> 1245206`, Alex donor `0xBA6DC0`)
+   Always select a grade-5 donor of the **same `_creatureType`** as the target hero (for example, Sione is Scissors `_creatureType = 2` and must use a Scissors donor so she requests Green Awakening Stones rather than Blue/Paper stones).
 
 For Alex, `0x130185` is the 5★ form, `0x130186` is the existing 6★ row, and the 5★→6★ transition was missing. His 6★ row had `_skill4=-1`. The skill candidate is `0x100185` (`1048965`) and the candidate damage effect is `0x10018501`; these numbers are not templates to reuse for other heroes. `python -m tools.analyze_alex_awake --help` describes the specific audit; `--resources <zip>` and `--probe-roundtrip` run the documented checks. The existing audit is not global.
 
@@ -39,7 +43,7 @@ For a new skill, check at least:
 
 | Data | Responsibility |
 | --- | --- |
-| `creaturedata*` | Bind the skill to the awakened form, preserving the other skills. |
+| `creaturedata*` | Bind the skill to the awakened form, preserving the other skills, **and scale the 6★ growth factors (`_hpf`, `_apf`)**. |
 | `skilldata*` | ID, name, description, target, range, effects, chance, cooldown and parameter kind. |
 | `skilleffecttable*` | Semantics, values and factors of damage and other effects. |
 | `skillleveltable` | Levels and costs shown by the client; check the equivalent server table. |
@@ -47,6 +51,10 @@ For a new skill, check at least:
 | Local server | 6★ skill row, skill recognition and persisted costs. |
 
 In the example, `_useParameterKind=5` identifies the Awake format used by the donor; `_cooltime=1` is the cooldown candidate. The damage clones an effect with `_effectValue=2.0` and `_effectValueFactor=0.5`, so 200% refers to the intended base value at level 1, not to a fixed final damage or to every level. The swap uses Persona's existing effect `21172225`. Actually confirm formula, defense, factors, chance, effect order and in-combat upgrades; plausible data or a tooltip is not proof.
+
+**6★ Awakening stat growth (`_hpf`, `_apf`)**: Stock 6★ rows for unawakened heroes (`_skill4 = -1`) still carry their 5★ growth factors (`_hpf` and `_apf` are identical to the 5★ row), whereas every officially Awakened hero scales `_hpf` and `_apf` substantially on the 6★ row (the other base fields `_baseHp`, `_baseMp`, `_baseAttackPoint`, `_baseDr`, `_baseCr`, `_baseDgr`, `_baseHr` stay at `1.0x`, and Defense/MP/Dodge/CR grow via the grade multiplier). Benchmark against Awakened peers of the same `_combatType` in `creaturedata*`:
+- `combatType = 3` (Balance, `N = 27`, e.g. Lena, Jin Kisaragi, Alex): median `_hpf` `× 3.9902`, median `_apf` `× 3.9375` (applied to Alex `0x130186`: `_hpf: 87 → 347`, `_apf: 21.2 → 83.5`).
+- `combatType = 2` (Area/Attack, `N = 25`, e.g. Sione): median `_hpf` `× 3.9500`, median `_apf` `× 3.8301` (applied to Sione `0x120306`: `_hpf: 71 → 280`, `_apf: 28.7 → 109.9`).
 
 ## 5. Target, range and execution
 

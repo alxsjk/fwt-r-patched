@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.62. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.63. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -35,6 +35,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 02.08 | Complete Costume Packages: one copy of each eligible owned costume; each package up to 10 times daily | `--costume-packages-all` | `costume_packages_all` | `var_costume_packages_all` | Yes |
 | 02.09 | Evan and Alex Shop Offers: unlimited genes (5 event coins / 1 medal); Honor Shop 100 Diamonds | `--hero-shop-offers` | `hero_shop_offers` | `var_hero_shop_offers` | Yes |
 | 02.10 | Surprise Transcendence Package 2 (10 Ultimate and 10 Universal tickets for 500 diamonds) | `--surprise-transcendence-package` | `surprise_transcendence_package` | `var_surprise_transcendence_package` | Yes |
+| 02.11 | Event Shop Perfect Gene (10x100/day = 1,000/day) | `--event-perfect-gene-1000` | `event_perfect_gene_1000` | `var_event_perfect_gene_1000` | Yes |
 
 ## 03 — Equipment and soulgear
 
@@ -101,6 +102,8 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 07.08 | Guild Raid boss 0% counterattack rate | `--guild-raid-boss-no-counter` | `guild_raid_boss_no_counter` | `var_guild_raid_boss_no_counter` | Yes |
 | 07.09 | Guild Raid Absolute Protection persists for all hits | `--guild-raid-protection-persist` | `guild_raid_protection_persist` | `var_guild_raid_protection_persist` | Yes |
 | 07.10 | Guild Raid lord skills auto-cast at most once per turn (Fire Support untouched) | `--guild-raid-skill-turn-gate` | `guild_raid_skill_turn_gate` | `var_guild_raid_skill_turn_gate` | Yes |
+| 07.11 | Guild Raid boss 0% debuff resistance across all spawn levels | `--guild-raid-boss-no-debuff-resist` | `guild_raid_boss_no_debuff_resist` | `var_guild_raid_boss_no_debuff_resist` | Yes |
+| 07.12 | Guild Raid boss remove Decrease Defense, HP% DMG, and Weakening immunities | `--guild-raid-boss-no-immunities` | `guild_raid_boss_no_immunities` | `var_guild_raid_boss_no_immunities` | Yes |
 
 07.03 uses the configured weekday hero; if absent or invalid, it keeps the
 selected guild mercenary. A hero without a costume remains valid. Socketed gem
@@ -118,6 +121,7 @@ bonuses are still under investigation and are not yet guaranteed.
 | 08.06 | Hero EXP cap and Limit Break floor | Always on | Built-in fix | None | Always |
 | 08.07 | Non-hex inventory sync guard (KB-001) | Always on | Built-in fix | None | Always |
 | 08.08 | Mercenary auto-select recommendations (`DUNGEON_RECOM_INFO`) | Always on | Built-in fix | None | Always |
+| 08.09 | VIP Mystery Dungeon mercenary cancel ticket fix | Always on | Built-in fix | None | Always |
 
 ## 12 — Original hero modifications
 
@@ -128,6 +132,9 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 12.01 | Alex Awakening: Destiny Lance | `--alex-awakening` | `alex_awakening` | `var_alex_awakening` | Yes |
 | 12.02 | Alex Skill, Passive & Awake Rebalance (Skill 1 = Skill 2 geometry; Skill 2 reduces Defense) | `--alex-rebalance` | `alex_rebalance` | `var_alex_rebalance` | Yes |
 | 12.03 | Alex's Hero's Mark — The Unbroken Lance | `--alex-heros-mark` | `alex_heros_mark` | `var_alex_heros_mark` | Yes |
+| 12.04 | Sione Awakening: Your worst nightmare | `--sione-awakening` | `sione_awakening` | `var_sione_awakening` | Yes |
+| 12.05 | Sione Passive (30k Atk stack) & Poison Terrain Rebalance | `--sione-rebalance` | `sione_rebalance` | `var_sione_rebalance` | Yes |
+| 12.06 | Sione's Hero's Mark — Black Bride's Book | `--sione-heros-mark` | `sione_heros_mark` | `var_sione_heros_mark` | Yes |
 
 ## 13 — Heroes and traits
 
@@ -166,18 +173,12 @@ Groups 09–11 are for development builds and are not enabled by `--all`. The de
 
 | ID | Feature | CLI | DevOptions field | GUI variable | Status |
 |---|---|---|---|---|---|
-| 10.01 | Debuggable manifest | `--dev-debuggable` | `dev.debuggable` | `var_dev_debuggable` | Available |
 | 10.02 | Keep manifest version | `--dev-keep-version` | `dev.keep_version` | `var_dev_keep_version` | Available |
 | 10.03 | Build marker | `--dev-marker` | `dev.build_marker` | `var_dev_marker` | Available |
 | 10.04 | Response body logging | `--dev-log-response` | `dev.log_responses` | `var_dev_log_response` | Available |
 | 10.05 | DEV_DUMP endpoint | `--dev-endpoint` | `dev.dev_endpoint` | `var_dev_endpoint` | Available |
 
-### 11 — Development: experimental
-
-| ID | Feature | CLI | DevOptions field | GUI variable | Status |
-|---|---|---|---|---|---|
-| 11.01 | State snapshots (pending) | `--dev-snapshots` | `dev.state_snapshots` | `var_dev_snapshots` | Pending |
-| 11.02 | Laboratory traps (pending) | `--lab-traps` | `dev.lab_traps` | `var_lab_traps` | Pending |
+*Note: Historical IDs `10.01` (`--dev-debuggable`, blocked by AppSealing at runtime), `11.01` (`--dev-snapshots`, unimplemented placeholder), and `11.02` (`--lab-traps`, unimplemented placeholder) are retired and reserved against reuse.*
 
 ## Selection notes
 

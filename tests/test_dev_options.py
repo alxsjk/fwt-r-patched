@@ -88,11 +88,10 @@ def test_every_instrumentation_field_is_listed():
     assert fields == set(DevOptions._INSTRUMENTATION)
 
 
-def test_phase_one_implements_only_debuggable():
+def test_implemented_dev_instrumentation_matches_wired_features():
     """Keep this honest: a feature joins the set only when it is wired in."""
     assert frozenset(
         {
-            "debuggable",
             "log_dispatch",
             "hit_counters",
             "build_marker",
@@ -101,7 +100,6 @@ def test_phase_one_implements_only_debuggable():
             "dev_endpoint",
         }
     ) == IMPLEMENTED_DEV_INSTRUMENTATION
-    assert "state_snapshots" not in IMPLEMENTED_DEV_INSTRUMENTATION
 
 
 def test_dev_build_is_byte_identical_to_release(reference_buffers):
@@ -116,24 +114,19 @@ def test_dev_build_is_byte_identical_to_release(reference_buffers):
     assert dev.dex_sha256 == release.dex_sha256
 
 
-def test_pending_instrumentation_is_reported(reference_buffers):
+def test_wired_instrumentation_emits_no_pending_warning(reference_buffers):
     so_bytes, dex_bytes = reference_buffers
     result = apply_all_patches(
         so_bytes,
         dex_bytes,
         PatchOptions(
             campaign_gold=True,
-            dev=DevOptions(enabled=True, state_snapshots=True, dev_endpoint=True),
+            dev=DevOptions(enabled=True, dev_endpoint=True),
         ),
     )
     joined = " ".join(result.warnings)
-    assert "not implemented yet" in joined
-    assert "state_snapshots" in joined
+    assert "not implemented yet" not in joined
     assert "dev_endpoint" not in joined, "the DEV_DUMP endpoint is wired now"
-    # Wired features must not be reported as pending.
-    assert "log_dispatch" not in joined
-    assert "hit_counters" not in joined
-    assert "debuggable" not in joined
 
 
 def test_apply_all_patches_rejects_instrumentation_without_master(reference_buffers):

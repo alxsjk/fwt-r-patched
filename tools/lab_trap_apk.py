@@ -128,7 +128,7 @@ def main() -> int:
         PatchOptions(
             allow_unknown=True,
             align_16k=True,
-            dev=DevOptions(enabled=True, debuggable=True),
+            dev=DevOptions(enabled=True),
         ),
         tools,
         args.keystore,

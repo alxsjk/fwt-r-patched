@@ -1077,10 +1077,16 @@ def inspect_alex_heros_mark_so(
         ).hexdigest()
         == ALEX_MARK_SERVER_CAVE_PATCHED_SHA256
     )
+    def _sione_chained_br(idx: int, site_va: int) -> bytes:
+        stub_va = 0xB30B24 + idx * 32
+        diff = stub_va - site_va
+        return struct.pack("<I", 0x14000000 | ((diff >> 2) & 0x03FFFFFF))
+
     sites_ok = sum(
         1
-        for site_va, hook_br in ALEX_MARK_KIDS_PATCHED_SITES
-        if bytes(so_bytes[seg_offset(site_va) : seg_offset(site_va) + 4]) == hook_br
+        for idx, (site_va, hook_br) in enumerate(ALEX_MARK_KIDS_PATCHED_SITES)
+        if bytes(so_bytes[seg_offset(site_va) : seg_offset(site_va) + 4])
+        in (hook_br, _sione_chained_br(idx, site_va))
     )
 
     cli_cave_off = seg_offset(ALEX_MARK_CLIENT_CAVE_VADDR)

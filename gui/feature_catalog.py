@@ -50,6 +50,7 @@ FEATURE_GROUPS = (
         Feature("02.08", "costume_packages_all", "var_costume_packages_all", "--costume-packages-all", "Complete Costume Packages"),
         Feature("02.09", "hero_shop_offers", "var_hero_shop_offers", "--hero-shop-offers", "Evan and Alex Shop Offers"),
         Feature("02.10", "surprise_transcendence_package", "var_surprise_transcendence_package", "--surprise-transcendence-package", "Surprise Transcendence Package 2"),
+        Feature("02.11", "event_perfect_gene_1000", "var_event_perfect_gene_1000", "--event-perfect-gene-1000", "Event Shop Perfect Gene (10x100/day = 1,000/day)"),
     )),
     FeatureGroup("03", "Equipment and soulgear", (
         Feature("03.01", "recycle_six_star", "var_recycle_six_star", "--recycle-six-star", "Recycling grants 6-star equipment"),
@@ -131,6 +132,20 @@ FEATURE_GROUPS = (
             "--guild-raid-skill-turn-gate",
             "Guild Raid lord skills auto-cast at most once per turn (Fire Support untouched)",
         ),
+        Feature(
+            "07.11",
+            "guild_raid_boss_no_debuff_resist",
+            "var_guild_raid_boss_no_debuff_resist",
+            "--guild-raid-boss-no-debuff-resist",
+            "Guild Raid boss 0% debuff resistance across all spawn levels",
+        ),
+        Feature(
+            "07.12",
+            "guild_raid_boss_no_immunities",
+            "var_guild_raid_boss_no_immunities",
+            "--guild-raid-boss-no-immunities",
+            "Guild Raid boss remove Decrease Defense, HP% DMG, and Weakening immunities",
+        ),
     )),
     FeatureGroup("08", "Language, network and build", (
         Feature("08.01", "english_localization", "var_english", "--english", "English localization"),
@@ -141,11 +156,15 @@ FEATURE_GROUPS = (
         Feature("08.06", "hero_exp_cap", None, "always on", "Hero EXP cap and Limit Break floor"),
         Feature("08.07", "convert_hex_guard", None, "always on", "Non-hex inventory sync guard (KB-001)"),
         Feature("08.08", "dungeon_recom_info", None, "always on", "Mercenary auto-select recommendations"),
+        Feature("08.09", "riddle_merc_cancel_fix", None, "always on", "VIP Mystery Dungeon mercenary cancel ticket fix"),
     )),
     FeatureGroup("12", "Original hero modifications", (
         Feature("12.01", "alex_awakening", "var_alex_awakening", "--alex-awakening", "Alex Awakening: Destiny Lance"),
         Feature("12.02", "alex_rebalance", "var_alex_rebalance", "--alex-rebalance", "Alex Skill, Passive & Awake Rebalance (Skill 1 = Skill 2 geometry; Skill 2 reduces Defense)"),
         Feature("12.03", "alex_heros_mark", "var_alex_heros_mark", "--alex-heros-mark", "Alex's Hero's Mark — The Unbroken Lance"),
+        Feature("12.04", "sione_awakening", "var_sione_awakening", "--sione-awakening", "Sione Awakening: Your worst nightmare"),
+        Feature("12.05", "sione_rebalance", "var_sione_rebalance", "--sione-rebalance", "Sione Passive (30k Atk stack) & Poison Terrain Rebalance"),
+        Feature("12.06", "sione_heros_mark", "var_sione_heros_mark", "--sione-heros-mark", "Sione's Hero's Mark — Black Bride's Book"),
     )),
     FeatureGroup("13", "Heroes and traits", (
         Feature("13.01", "trait_max_quality", "var_trait_max_quality", "--trait-max-quality", "Traits: Max quality on every roll"),
@@ -170,15 +189,10 @@ DEV_GROUPS = (
         Feature("09.06", "dev.log_commands", "var_dev_log_commands", "--dev-log-commands", "Command filter (offline only)"),
     )),
     FeatureGroup("10", "Development: tools", (
-        Feature("10.01", "dev.debuggable", "var_dev_debuggable", "--dev-debuggable", "Debuggable manifest"),
         Feature("10.02", "dev.keep_version", "var_dev_keep_version", "--dev-keep-version", "Keep manifest version"),
         Feature("10.03", "dev.build_marker", "var_dev_marker", "--dev-marker", "Build marker"),
         Feature("10.04", "dev.log_responses", "var_dev_log_response", "--dev-log-response", "Response body logging"),
         Feature("10.05", "dev.dev_endpoint", "var_dev_endpoint", "--dev-endpoint", "DEV_DUMP endpoint"),
-    )),
-    FeatureGroup("11", "Development: experimental", (
-        Feature("11.01", "dev.state_snapshots", "var_dev_snapshots", "--dev-snapshots", "State snapshots (pending)"),
-        Feature("11.02", "dev.lab_traps", "var_lab_traps", "--lab-traps", "Laboratory traps (pending)"),
     )),
 )
 

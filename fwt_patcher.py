@@ -310,7 +310,6 @@ def run_cli(args: argparse.Namespace) -> int:
     try:
         dev_options = DevOptions(
             enabled=args.dev,
-            debuggable=args.dev_debuggable,
             keep_version=args.dev_keep_version,
             log_dispatch=args.dev_log,
             log_body_limit=args.dev_log_limit,
@@ -319,9 +318,7 @@ def run_cli(args: argparse.Namespace) -> int:
             build_marker=args.dev_marker,
             handler_timing=args.dev_timing,
             log_responses=args.dev_log_response,
-            state_snapshots=args.dev_snapshots,
             dev_endpoint=args.dev_endpoint,
-            lab_traps=args.lab_traps,
         )
         dev_options.validate()
     except ValueError as exc:
@@ -343,8 +340,11 @@ def run_cli(args: argparse.Namespace) -> int:
         mythical_stone_shop=(args.all or args.mythical_stone_shop),
         hero_shop_offers=(args.all or args.hero_shop_offers),
         surprise_transcendence_package=(args.all or args.surprise_transcendence_package),
+        event_perfect_gene_1000=(args.all or args.event_perfect_gene_1000),
         alex_awakening=(args.all or args.alex_awakening),
         alex_rebalance=(args.all or args.alex_rebalance),
+        sione_awakening=(args.all or args.sione_awakening),
+        sione_rebalance=(args.all or args.sione_rebalance),
         costume_packages_all=(args.all or args.costume_packages_all),
         recycle_six_star=(args.all or args.recycle_six_star),
         energy_flask_x10=(args.all or args.energy_flask_x10),
@@ -381,8 +381,15 @@ def run_cli(args: argparse.Namespace) -> int:
         guild_raid_protection_persist=(args.all or args.guild_raid_protection_persist),
         guild_raid_skill_turn_gate=(args.all or args.guild_raid_skill_turn_gate),
         alex_heros_mark=(args.all or args.alex_heros_mark),
+        sione_heros_mark=(args.all or args.sione_heros_mark),
         guild_raid_skills_max=(args.all or args.guild_raid_skills_max),
         guild_raid_boss_no_counter=(args.all or args.guild_raid_boss_no_counter),
+        guild_raid_boss_no_debuff_resist=(
+            args.all or args.guild_raid_boss_no_debuff_resist
+        ),
+        guild_raid_boss_no_immunities=(
+            args.all or args.guild_raid_boss_no_immunities
+        ),
         single_black_hammer=(args.all or args.single_black_hammer),
         equipment_tier_upgrades=(args.all or args.equipment_tier_upgrades),
         single_gem_fang=(args.all or args.single_gem_fang),
@@ -581,11 +588,6 @@ def build_parser() -> argparse.ArgumentParser:
         "the release, for builds whose version string the game validates)",
     )
     parser.add_argument(
-        "--dev-debuggable",
-        action="store_true",
-        help="Set android:debuggable=true in the manifest (run-as/JDWP without root)",
-    )
-    parser.add_argument(
         "--dev-log",
         action="store_true",
         help="Log every embedded-server request/response to logcat (tag FWTR-DEV)",
@@ -625,19 +627,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Log slow embedded-server handlers (cntvct_el0 timing)",
     )
     parser.add_argument(
-        "--dev-snapshots",
-        action="store_true",
-        help="Emit numbered state snapshots for diffing",
-    )
-    parser.add_argument(
         "--dev-endpoint",
         action="store_true",
         help="Expose a DEV_DUMP command on the embedded server",
-    )
-    parser.add_argument(
-        "--lab-traps",
-        action="store_true",
-        help="Laboratory: brk #0 dead-code traps (crashes on purpose)",
     )
     parser.add_argument("--campaign-gold", action="store_true", help="Enable 10x Campaign Gold & Drops")
     parser.add_argument("--campaign-xp", action="store_true", help="Enable 10x Campaign XP")
@@ -654,9 +646,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mythical-stone-shop", action="store_true", help="Add Mythical Stone to the Event Shop and increase the Balance Jade daily limit")
     parser.add_argument("--hero-shop-offers", action="store_true", help="Offer Evan and Alex genes and increase the Honor Shop diamond bundle")
     parser.add_argument("--surprise-transcendence-package", action="store_true", help="Offer 10 Ultimate and 10 Universal Transcendence Tickets for 500 diamonds in Surprise Sale package 2")
+    parser.add_argument("--event-perfect-gene-1000", action="store_true", help="Sell 10 daily bundles of 100 Perfect Genes (1,000/day) in the Event Shop")
     parser.add_argument("--alex-awakening", action="store_true", help="Enable Alex's original Awakening and Destiny Lance")
     parser.add_argument("--alex-rebalance", action="store_true", help="Rebalance Alex Skills 1-3, Passive, and Destiny Lance 1-cell Thornbush")
     parser.add_argument("--alex-heros-mark", action="store_true", help="Give Alex a Hero's Mark (The Unbroken Lance): Destiny Lance +25%% per mark level and first-turn cast at Lv10; team-wide set effects")
+    parser.add_argument("--sione-awakening", action="store_true", help="Enable Sione's original Awakening and Your worst nightmare")
+    parser.add_argument("--sione-rebalance", action="store_true", help="Rebalance Sione's Passive (30k Attack stack) and add Poison terrain advantage")
+    parser.add_argument("--sione-heros-mark", action="store_true", help="Give Sione a Hero's Mark (Black Bride's Book): Skill 1 +4%%-40%% and >=2 Scissors party set effects")
     parser.add_argument("--costume-packages-all", action="store_true", help="Give one copy of each eligible owned costume from packages 3 and 4, up to ten times daily per package")
     parser.add_argument(
         "--recycle-six-star",
@@ -706,6 +702,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--guild-raid-boss-no-counter",
         action="store_true",
         help="Set Guild Raid boss counterattack rate to 0%% (down from 300 / 3%%)",
+    )
+    parser.add_argument(
+        "--guild-raid-boss-no-debuff-resist",
+        action="store_true",
+        help="Set Guild Raid boss debuff resistance (_dr) to 0%% across all spawn levels",
+    )
+    parser.add_argument(
+        "--guild-raid-boss-no-immunities",
+        action="store_true",
+        help="Remove Decrease Defense, HP%% DMG, and Weakening immunities from all Guild Raid bosses",
     )
     parser.add_argument(
         "--guild-raid-protection-persist",

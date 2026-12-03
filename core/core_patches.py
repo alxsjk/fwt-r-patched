@@ -33,6 +33,12 @@ from core.convert_hex_guard import (
 from core.convert_hex_guard import (
     CAVE_VADDR as CONVERT_HEX_GUARD_CAVE_VADDR,
 )
+from core.convert_hex_guard import (
+    SERVER_CAVE_SIZE as CONVERT_HEX_GUARD_SERVER_CAVE_SIZE,
+)
+from core.convert_hex_guard import (
+    SERVER_CAVE_VADDR as CONVERT_HEX_GUARD_SERVER_CAVE_VADDR,
+)
 from core.convert_hex_guard import apply_convert_hex_guard
 from core.costume_packages import CAVES as COSTUME_PACKAGE_CAVES
 from core.costume_packages import apply_costume_packages
@@ -100,6 +106,8 @@ from core.merlin_auto_support import (
 )
 from core.merlin_auto_support import apply_merlin_auto_support
 from core.mythical_shop import apply_mythical_shop
+from core.perfect_gene_shop import apply_perfect_gene_shop
+from core.riddle_merc_cancel_fix import apply_riddle_merc_cancel_fix
 from core.surprise_transcendence_package import apply_surprise_transcendence_package
 from core.version import APP_VERSION
 
@@ -134,7 +142,6 @@ DEV_LOG_TAG_PREFIX = "FWTR-DEV"
 # instrument something it does not.
 IMPLEMENTED_DEV_INSTRUMENTATION: frozenset[str] = frozenset(
     {
-        "debuggable",
         "log_dispatch",
         "hit_counters",
         "build_marker",
@@ -2009,9 +2016,12 @@ EXPECTED_PATCH_COUNTS = {
     "event_limits_daily": EXPECTED_EVENT_LIMIT_ROWS + 3,
     "mythical_stone_shop": 4,
     "hero_shop_offers": 6,
+    "event_perfect_gene_1000": 2,
     "surprise_transcendence_package": 6,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
+    "sione_awakening": 1,
+    "sione_heros_mark": 5,
     "costume_packages_all": 10,
     "equipment_tier_upgrades": 4,
     "recycle_six_star": RECYCLE_SIX_STAR_EXPECTED_ROWS,
@@ -2062,8 +2072,9 @@ EXPECTED_PATCH_COUNTS = {
     "soulgear_enchant_always": 1,
     "no_win_box": 2,
     "hero_exp_cap": 4,
-    "convert_hex_guard": 2,
+    "convert_hex_guard": 4,
     "dungeon_recom_info": 2,
+    "riddle_merc_cancel_fix": 1,
     "merlin_auto_support": 4,
     "rune_option_quality": 1,
     "trait_max_quality": 130,
@@ -2100,6 +2111,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "hero_exp_cap",
     "convert_hex_guard",
     "dungeon_recom_info",
+    "riddle_merc_cancel_fix",
     "merlin_auto_support",
     "rune_option_quality",
     "expedition_bonus",
@@ -2114,6 +2126,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "event_limits_daily",
     "mythical_stone_shop",
     "hero_shop_offers",
+    "event_perfect_gene_1000",
     "surprise_transcendence_package",
     "costume_packages_all",
     "equipment_tier_upgrades",
@@ -2148,6 +2161,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "guild_raid_protection_persist",
     "guild_raid_skill_turn_gate",
     "alex_heros_mark",
+    "sione_heros_mark",
     "dev_log_dispatch",
     "dev_build_marker",
     "dev_dispatch_hook",
@@ -2267,7 +2281,6 @@ class DevOptions:
     """
 
     enabled: bool = False            # master switch, required by every other field
-    debuggable: bool = False         # android:debuggable=true -> run-as/JDWP without root
     keep_version: bool = False       # leave android:versionName untouched on a dev build
     log_dispatch: bool = False       # log request/response of the JSON dispatcher
     log_body_limit: int = 1024       # bytes logged per message (0 = whole body)
@@ -2276,20 +2289,15 @@ class DevOptions:
     build_marker: bool = False       # "FWTR-DEV <version> <sha8>" logged at boot
     log_responses: bool = False      # log the response body at the dispatcher exit
     handler_timing: bool = False     # cntvct_el0 timing around the JSON dispatcher
-    state_snapshots: bool = False    # numbered state mirror for diffing
     dev_endpoint: bool = False       # DEV_DUMP command served by the embedded server
-    lab_traps: bool = False          # brk #0 dead-code traps / AppSealing experiments
 
     _INSTRUMENTATION = (
-        "debuggable",
         "log_dispatch",
         "hit_counters",
         "build_marker",
         "log_responses",
         "handler_timing",
-        "state_snapshots",
         "dev_endpoint",
-        "lab_traps",
     )
 
     def instrumentation(self) -> tuple[str, ...]:
@@ -2333,9 +2341,12 @@ class PatchOptions:
     event_limits_daily: bool = False    # Convert event-limited shop rows to daily reset
     mythical_stone_shop: bool = False  # Mythical Stone and Balance Jade event offers
     hero_shop_offers: bool = False  # Evan and Alex genes, 100 Diamonds
+    event_perfect_gene_1000: bool = False  # Event Shop 10x100 Perfect Genes/day (02.11)
     surprise_transcendence_package: bool = False  # Surprise Sale offer 75103
     alex_awakening: bool = False  # Original Alex Awakening and Destiny Lance
     alex_rebalance: bool = False  # Rebalance Alex Skills 1-3, Passive, and Awake Thornbush
+    sione_awakening: bool = False  # Original Sione Awakening and "Your worst nightmare" (12.04)
+    sione_rebalance: bool = False  # Sione Passive 30k Atk stack & Poison terrain (12.05)
     costume_packages_all: bool = False  # One copy of each eligible owned costume
     equipment_tier_upgrades: bool = False  # One hammer completes each tier
     recycle_six_star: bool = False        # Recycling grants a native 6★ equipment
@@ -2383,9 +2394,12 @@ class PatchOptions:
     guild_raid_fire_support: bool = False  # Fire Support 100% HP + minion-aware auto-cast
     guild_raid_skills_max: bool = False    # Max remaining 3 Guild Raid skills (1M/100%)
     guild_raid_boss_no_counter: bool = False  # Zero Guild Raid boss counter rate (0%)
+    guild_raid_boss_no_debuff_resist: bool = False  # Zero Guild Raid boss debuff resist (0%)
+    guild_raid_boss_no_immunities: bool = False  # Remove Decrease Defense, HP% DMG & Weakening immunities on Guild Raid bosses
     guild_raid_protection_persist: bool = False  # Absolute Protection DR covers all hits until expiry
     guild_raid_skill_turn_gate: bool = False  # One auto-cast per turn for the 3 non-Fire-Support guild skills
     alex_heros_mark: bool = False  # Alex's Hero's Mark "The Unbroken Lance" (12.03)
+    sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
     trait_max_quality: bool = False  # hero trait rolls always land on top quality (grade 5)
     trait_allow_duplicates: bool = False  # allow repeating the same trait type across slots
     trait_multi_unique: bool = False  # multi-roll trait batches never repeat attribute types
@@ -3634,6 +3648,8 @@ def validate_cave_layout() -> None:
     # bytes within Alex's client and server integration regions.
     common_ranges.append(("alex_awakening_client", 0xB2EA8C, 0xB2FAA0))
     common_ranges.append(("alex_awakening_server", 0xB34D44, 0xB34F50))
+    common_ranges.append(("sione_awakening_native", 0xB292E8, 0xB29800))
+    common_ranges.append(("sione_heros_mark_server", 0xB30B24, 0xB30BC4))
 
     common_ranges.append((
         "randoption_table",
@@ -3782,6 +3798,11 @@ def validate_cave_layout() -> None:
         CONVERT_HEX_GUARD_CAVE_VADDR + CONVERT_HEX_GUARD_CAVE_SIZE,
     ))
     common_ranges.append((
+        "convert_hex_guard_server",
+        CONVERT_HEX_GUARD_SERVER_CAVE_VADDR,
+        CONVERT_HEX_GUARD_SERVER_CAVE_VADDR + CONVERT_HEX_GUARD_SERVER_CAVE_SIZE,
+    ))
+    common_ranges.append((
         "merlin_auto_support",
         MERLIN_AUTO_SUPPORT_CAVE_VADDR,
         MERLIN_AUTO_SUPPORT_CAVE_VADDR + MERLIN_AUTO_SUPPORT_CAVE_SIZE,
@@ -3865,6 +3886,7 @@ def validate_cave_layout() -> None:
             GUILD_RAID_SKILL_TURN_GATE_STATE_SLOT_VADDR
             + GUILD_RAID_SKILL_TURN_GATE_STATE_SLOT_SIZE,
         ),
+        ("sione_awakening_scratch", 0xBE62D8, 0xBE6338),
         # Reserved ELF .data globals bordering our scratch slots
         ("g_manual_setequip_rotation_pair", 0xBE2CB8, 0xBE2CBC),
         ("__emutls_weighted_summon_rng", 0xBE2CC0, 0xBE2CE0),
@@ -7452,6 +7474,8 @@ def validate_patch_options(options: PatchOptions) -> None:
 
     if options.alex_awakening and options.allow_unknown:
         raise ValueError("Alex Awakening requires the exact reference build; --force is unsupported.")
+    if options.sione_awakening and options.allow_unknown:
+        raise ValueError("Sione Awakening requires the exact reference build; --force is unsupported.")
 
     if options.summon_rates and options.summon_rates_50_30_20:
         raise ValueError(
@@ -7762,6 +7786,9 @@ def apply_all_patches(
     # DUNGEON_RECOM_INFO, so the pre-battle mercenary auto-select has no
     # candidate list; answer it with the friend array the manual list uses.
     record("dungeon_recom_info", apply_dungeon_recom_info(so_buf, seg_offset))
+    # Bug fix, not an option: allow re-entering VIP Mystery Dungeon mercenary
+    # selection if the user pressed Cancel during a previous attempt.
+    record("riddle_merc_cancel_fix", apply_riddle_merc_cancel_fix(so_buf, seg_offset))
 
     if options.gold_cylinder_x10:
         record("gold_cylinder_x10", apply_gold_cylinder_x10(so_buf))
@@ -7798,6 +7825,12 @@ def apply_all_patches(
             "alex_heros_mark",
             apply_alex_heros_mark_so(so_buf, seg_offset),
         )
+
+    if options.sione_heros_mark:
+        from core.sione_heros_mark import apply_sione_heros_mark_native
+
+        so_buf[:] = apply_sione_heros_mark_native(canonical_before, bytes(so_buf))
+        record("sione_heros_mark", 5)
 
     if options.merlin_auto_support:
         record(
@@ -7885,10 +7918,15 @@ def apply_all_patches(
                 f"{resource_contract.uncompressed_bytes} bytes"
             )
 
+    if options.event_perfect_gene_1000:
+        record("event_perfect_gene_1000", apply_perfect_gene_shop(so_buf))
+
     for dev_key, dev_value in apply_dev_instrumentation(
         so_buf,
         options.dev,
-        patch_count=len(applied) + (1 if options.alex_awakening else 0),
+        patch_count=len(applied)
+        + (1 if options.alex_awakening else 0)
+        + (1 if options.sione_awakening else 0),
     ).items():
         record(dev_key, dev_value)
 
@@ -7913,6 +7951,11 @@ def apply_all_patches(
 
         patched_so = apply_alex_awakening(so_bytes, patched_so)
         record("alex_awakening", 1)
+    if options.sione_awakening:
+        from core.sione_awakening import apply_sione_awakening
+
+        patched_so = apply_sione_awakening(so_bytes, patched_so)
+        record("sione_awakening", 1)
     return PatchResult(
         so_bytes=patched_so,
         dex_bytes=bytes(dex_buf),

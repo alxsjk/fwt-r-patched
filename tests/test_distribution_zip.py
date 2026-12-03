@@ -212,6 +212,11 @@ def test_stage_apk_only_accepts_patched_apk_and_main_default(
                 active=True,
                 status="Patched (recom_list served from friends)",
             ),
+            "riddle_merc_cancel_fix": FeatureReport(
+                name="VIP Mystery Dungeon Mercenary Cancel Fix",
+                active=True,
+                status="Patched (allows re-entry after merc cancel)",
+            ),
             "campaign_gold": FeatureReport(
                 name="10x Campaign Gold & Drops",
                 active=True,

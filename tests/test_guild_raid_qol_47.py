@@ -285,3 +285,38 @@ def test_reference_apk_assets_match_47_tables() -> None:
         )
         assert patch_monsterdata_boss_car_rows(m_rows) == len(GUILD_RAID_BOSS_MONSTER_IDS)
         assert inspect_monsterdata_boss_car_rows(m_rows)[0] is True
+
+
+def test_guild_raid_boss_no_debuff_resist_and_no_immunities_synthetic() -> None:
+    from core.guild_raid_qol_assets import (
+        GUILD_RAID_BOSS_MONSTER_IDS,
+        inspect_monsterdata_boss_dr_rows,
+        inspect_powermon_boss_immunities_rows,
+        patch_monsterdata_boss_dr_rows,
+        patch_powermon_boss_immunities_rows,
+    )
+
+    m_rows = [{"_monsterId": mid, "_dr": 25.0 if idx % 2 else -1.0} for idx, mid in enumerate(sorted(GUILD_RAID_BOSS_MONSTER_IDS))]
+    assert inspect_monsterdata_boss_dr_rows(m_rows)[0] is False
+    assert patch_monsterdata_boss_dr_rows(m_rows) == len(GUILD_RAID_BOSS_MONSTER_IDS)
+    assert patch_monsterdata_boss_dr_rows(m_rows) == 0
+    assert inspect_monsterdata_boss_dr_rows(m_rows)[0] is True
+
+    pm_rows = [
+        {
+            "_monsterId": mid,
+            "_effectImmune1": 8,    # Stun (kept)
+            "_effectImmune2": 22,   # Weaken (removed)
+            "_effectImmune3": 33,   # Weaken Defense flat (removed)
+            "_effectImmune4": 72,   # Max HP% DMG (removed)
+            "_effectImmune5": 79,   # Cur HP% DMG (removed)
+            "_effectImmune6": 132,  # Weaken Defense % (removed)
+            **{f"_effectImmune{i}": 255 for i in range(7, 19)},
+        }
+        for mid in sorted(GUILD_RAID_BOSS_MONSTER_IDS)
+    ]
+    assert inspect_powermon_boss_immunities_rows(pm_rows)[0] is False
+    assert patch_powermon_boss_immunities_rows(pm_rows) == len(GUILD_RAID_BOSS_MONSTER_IDS)
+    assert patch_powermon_boss_immunities_rows(pm_rows) == 0
+    assert inspect_powermon_boss_immunities_rows(pm_rows)[0] is True
+    assert all(r["_effectImmune1"] == 8 for r in pm_rows)

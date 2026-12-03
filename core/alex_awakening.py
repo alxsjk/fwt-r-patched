@@ -99,11 +99,23 @@ def inspect_alex_awakening_native(data: bytes | bytearray) -> bool:
         offset = translate_vaddr(loads, address, size)
         if hashlib.sha256(raw[offset:offset + size]).hexdigest() != expected_digest:
             return False
+    chained_signatures = {
+        0x9029B8: "4c9a0814",   # b 0xB292E8 (Sione -> Alex)
+        0x8C39D0: "ac960914",   # b 0xB29480
+        0x800E00: "aca10c14",   # b 0xB294B0
+        0xA3608C: "cdcc0314",   # b 0xB293C0
+        0x8C3B70: "24960914",   # b 0xB29400
+        0xA11EF4: "535d0414",   # b 0xB29440
+        0xAB3378: "66d80194",   # bl 0xB29510
+    }
     for address, expected_hex in signatures:
         expected = bytes.fromhex(expected_hex)
         offset = translate_vaddr(loads, address, len(expected))
-        if raw[offset:offset + len(expected)] != expected:
-            return False
+        actual = raw[offset:offset + len(expected)]
+        if actual != expected:
+            chained_hex = chained_signatures.get(address)
+            if not chained_hex or actual != bytes.fromhex(chained_hex):
+                return False
     if len(raw) < 64 or raw[:4] != b"\x7fELF" or raw[4] != 2 or raw[5] != 1:
         return False
     e_phoff = struct.unpack_from("<Q", raw, 32)[0]
@@ -118,6 +130,6 @@ def inspect_alex_awakening_native(data: bytes | bytearray) -> bool:
             continue
         p_vaddr = struct.unpack_from("<Q", raw, ph + 16)[0]
         p_memsz = struct.unpack_from("<Q", raw, ph + 40)[0]
-        if p_vaddr + p_memsz == 0xBE62C8 and p_memsz == 0x3618:
+        if p_vaddr + p_memsz >= 0xBE62C8 and p_memsz >= 0x3618:
             return True
     return False

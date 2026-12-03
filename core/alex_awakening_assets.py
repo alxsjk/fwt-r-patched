@@ -8,8 +8,18 @@ from __future__ import annotations
 import copy
 import hashlib
 import re
+import struct
 import zipfile
 from typing import Any
+
+
+def _f32(value: float) -> float:
+    return float(struct.unpack("<f", struct.pack("<f", value))[0])
+
+
+# Medians across 27 stock combatType=3 Awakened heroes: _hpf x3.9902, _apf x3.9375
+_ALEX_SIX_HPF = 347
+_ALEX_SIX_APF = _f32(83.5)
 
 _PATH = "files/Resources/datatable/creaturerebirth.unity3d"
 
@@ -133,6 +143,8 @@ def _prepare_asset(archive: zipfile.ZipFile, name: str, category: str) -> tuple[
             raise ValueError(f"Unexpected awakened Alex record in {name}")
         row = copy.deepcopy(rows[indices[0]])
         row["_skill4"] = _SKILL
+        row["_hpf"] = _ALEX_SIX_HPF
+        row["_apf"] = _ALEX_SIX_APF
         rows[indices[0]] = row
         id_field, candidate = "_skill4", _SKILL
     if category != "creature":
@@ -245,7 +257,7 @@ def inspect_alex_awakening_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
         elif name.startswith("creaturedata"):
             counts["creature"] += 1
             candidates = [row for row in table if row.get("_creatureId") == _ALEX_SIX]
-            expected = {"_skill4": _SKILL}
+            expected = {"_skill4": _SKILL, "_hpf": _ALEX_SIX_HPF, "_apf": _ALEX_SIX_APF}
         elif name == "skillleveltable.unity3d":
             counts["level"] += 1
             candidates = [row for row in table if row.get("_skillId") == _SKILL]

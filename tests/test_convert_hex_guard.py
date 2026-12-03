@@ -33,7 +33,7 @@ def test_patch_and_inspect_native_so_and_idempotence(
         dex_bytes,
         PatchOptions(),
     )
-    assert result.counts["convert_hex_guard"] == 2
+    assert result.counts["convert_hex_guard"] == 4
     reports = inspect_native_so(result.so_bytes)
     assert reports["convert_hex_guard"].active
 
@@ -192,3 +192,53 @@ def test_unicorn_emulation_installer_and_hex_guard(
     for bad in ("13000K", "13000Y", "", "123456789", "2040/31"):
         assert run_hex(bad) == [("ret_neg1", 0xFFFFFFFF)]
         assert state["to_int32_calls"] == 0
+
+
+@pytest.mark.parametrize(
+    ("item_json", "should_skip"),
+    [
+        (b'{"item_idx":65,"item_code":"13000K","item_count":3}', True),
+        (b'{"item_idx":66,"item_code":"13000Y","item_count":7}', True),
+        (b'{"item_idx":69,"item_code":"2040031","item_count":948}', False),
+        (b'{"item_idx":68,"item_code":"200002","item_count":45}', False),
+        (b'{"item_idx":1,"item_code":"1A2b3C4d","item_count":1}', False),
+        (b'{"item_idx":2,"item_code":"123456789","item_count":1}', True),
+        (b'{"item_idx":3,"item_code":"","item_count":1}', True),
+    ],
+)
+def test_unicorn_items_for_client_json_filter(
+    item_json: bytes, should_skip: bool
+) -> None:
+    from unicorn import UC_ARCH_ARM64, UC_HOOK_CODE, UC_MODE_ARM, Uc
+    from unicorn.arm64_const import UC_ARM64_REG_PC, UC_ARM64_REG_SP, UC_ARM64_REG_X20
+
+    from core.convert_hex_guard import SERVER_CAVE_BYTES, SERVER_CAVE_VADDR
+
+    skip_va = 0x913A58
+    mileage_va = 0x8EDF30
+    uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    for pg in (0xB30000, 0x913000, 0x8ED000, 0x4000000, 0x5000000):
+        uc.mem_map(pg, 0x10000)
+
+    uc.mem_write(SERVER_CAVE_VADDR, SERVER_CAVE_BYTES)
+    str_obj = 0x4000100
+    str_buf = 0x4000200
+    uc.mem_write(str_buf, item_json + b"\x00")
+    uc.mem_write(str_obj, int.to_bytes((len(item_json) * 2) | 1, 8, "little"))
+    uc.mem_write(str_obj + 8, int.to_bytes(len(item_json), 8, "little"))
+    uc.mem_write(str_obj + 16, int.to_bytes(str_buf, 8, "little"))
+    uc.reg_write(UC_ARM64_REG_X20, str_obj)
+    uc.reg_write(UC_ARM64_REG_SP, 0x5008000)
+
+    landed: list[int] = []
+
+    def _on_code(emu: Uc, addr: int, _size: int, _user: object) -> None:
+        if addr in (skip_va, mileage_va):
+            landed.append(addr)
+            emu.emu_stop()
+
+    uc.hook_add(UC_HOOK_CODE, _on_code)
+    uc.emu_start(SERVER_CAVE_VADDR, SERVER_CAVE_VADDR + len(SERVER_CAVE_BYTES) + 0x1000, count=500)
+    assert landed == ([skip_va] if should_skip else [mileage_va]), (
+        f"landed={landed}, pc={uc.reg_read(UC_ARM64_REG_PC):#x}"
+    )

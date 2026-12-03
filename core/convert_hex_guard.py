@@ -38,31 +38,50 @@ CAVE_ORIGINAL_SHA256 = "0060c1a7dc2df91aa6a9ddfae25457d54e80090f19580b67a3fcffaa
 LATE_HOOK_SITE = 0xAB3370
 LATE_HOOK_ORIGINAL = bytes.fromhex("e303142a")  # mov w3, w20
 
+SERVER_CAVE_VADDR = 0xB30BC4
+SERVER_CAVE_BYTES = bytes.fromhex(
+    "880240398800003709fd41d38a06009103000014890640f98a0a40f93f3500f1"
+    "a30400542b3100d12c8d8ed2acacadf2ec6bccf2ec8decf2ad4c84524d47a472"
+    "ab0300b44e0140f9df010ceb810000544f0940b9ff010d6b800000544a050091"
+    "6b0500d1f7ffff174a310091ec031faa2b0200b44e1540386b0500d1df890071"
+    "800100548c0500919f2100f108010054cfc10051ff250071c9feff54ce011b32"
+    "cf850151ff15007149feff547a8bf717ecffffb4e8630091e00314aaacf4f697"
+    "7b8bf717"
+)
+SERVER_CAVE_SIZE = len(SERVER_CAVE_BYTES)
+SERVER_CAVE_ORIGINAL_SHA256 = "dea251e2047b5e0821961ec71484ef1fbaf9da50994980d9c84077192f56cb3b"
+
+ITEMS_FILTER_HOOK_SITE = 0x913A64
+ITEMS_FILTER_HOOK_ORIGINAL = bytes.fromhex("e8630091")  # add x8, sp, #0x18
+
 CAVES: tuple[tuple[int, bytes, str], ...] = (
     (CAVE_VADDR, CAVE_BYTES, CAVE_ORIGINAL_SHA256),
+    (SERVER_CAVE_VADDR, SERVER_CAVE_BYTES, SERVER_CAVE_ORIGINAL_SHA256),
 )
-HOOKS: tuple[tuple[int, bytes, int], ...] = (
-    (LATE_HOOK_SITE, LATE_HOOK_ORIGINAL, CAVE_VADDR),
+HOOKS: tuple[tuple[int, bytes, int, bool], ...] = (
+    (LATE_HOOK_SITE, LATE_HOOK_ORIGINAL, CAVE_VADDR, True),
+    (ITEMS_FILTER_HOOK_SITE, ITEMS_FILTER_HOOK_ORIGINAL, SERVER_CAVE_VADDR, False),
 )
 
 
-def _branch_link(source: int, target: int) -> bytes:
+def _branch(source: int, target: int, *, link: bool) -> bytes:
     diff = target - source
     if diff % 4 or not -(1 << 27) <= diff < (1 << 27):
-        raise ValueError("Unsupported ARM64 branch-link distance")
-    return struct.pack("<I", 0x94000000 | ((diff >> 2) & 0x03FFFFFF))
+        raise ValueError("Unsupported ARM64 branch distance")
+    opcode = 0x94000000 if link else 0x14000000
+    return struct.pack("<I", opcode | ((diff >> 2) & 0x03FFFFFF))
 
 
 def _code_state(data: bytes | bytearray, offset: Callable[[int], int]) -> str:
     states = []
-    for addr, original, target in HOOKS:
+    for addr, original, target, is_link in HOOKS:
         off = offset(addr)
         current = bytes(data[off:off + 4])
         states.append(
             "stock"
             if current == original
             else "patched"
-            if current == _branch_link(addr, target)
+            if current == _branch(addr, target, link=is_link)
             else "invalid"
         )
     for addr, payload, digest in CAVES:
@@ -93,9 +112,9 @@ def apply_convert_hex_guard(
     for addr, payload, _digest in CAVES:
         off = offset(addr)
         buf[off:off + len(payload)] = payload
-    for addr, _original, target in HOOKS:
+    for addr, _original, target, is_link in HOOKS:
         off = offset(addr)
-        buf[off:off + 4] = _branch_link(addr, target)
+        buf[off:off + 4] = _branch(addr, target, link=is_link)
     return len(HOOKS) + len(CAVES)
 
 
