@@ -303,7 +303,7 @@ Status legend:
 | 60 | `dungeon_recom_info` | Mercenary Auto-Select Recommendations (`DUNGEON_RECOM_INFO`) | SO | `fwt::EmbeddedStub::handle_json_request` dispatch call `0x7DAED0` (`bl 0x7E4030`) -> cave `0xB301F8` (832 B, parseEncoding family): byte-scans the request for `"DUNGEON_RECOM_INFO"`, forwards other CMDs untouched, answers `recom_list` via `load_state_snapshot` (`0x7DDECC`) + `friend_list_json` (`0x8D5674`) + `int_field` packet_no echo (`0x7E08B8`), plain-ack fallback when the state cannot load | Always-on bug fix (08.08); the pre-battle "auto select" finally receives candidate mercenaries |
 
 | 61 | `guild_raid_skill_turn_gate` | Guild Raid Lord Skills Auto-Cast Once per Turn | SO + client (runtime) | boot word `0xAB3374` (`mov w4, w19` -> `bl` cave `0xB30990`, 388 B) installs the 4-word absolute stub over `Player$$ExecuteReservedLordSkill` RVA `0x018E6FF0` (expected `0x2A1403E0, 0xAA1F03E1, 0x97FC1B68, 0x370019C0`) via `PATCH_IL2CPP_HELPER`; the body replays the block and gates `0x20000001/0x20000003/0x20000004` on `{instance, turn, mask}` at `0xBE62C8` -> hold `0x018E7334` / mark + resume `0x018E7000` | Active (07.10; shipped in `--all`; Fire Support `0x20000002` untouched) |
-| 62 | `mp_gem_bonus` | MP Gem Bonus (Max MP from MP gems) | SO + client (runtime) | boot word `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30D98`) in cave `0xB30C88..0xB30FF4` (876 B) self-relocates the 4 stock prologue words of `StatContainer.GetMaxMPBonusConstant` (`0x16E4EBC`) after structural validation into replay buffer `0xB30FD0..0xB30FF0`, installs a 4-word absolute stub via `PATCH_IL2CPP_HELPER`, and adds positive `GemAttributes._mp` (`+0x4C`) across `CreatureDataContainer.equipment` (`+0xF8`, up to 15 slots) via `InventoryGemsManager.get_Instance` (`0x1EF3778`) and `GetBonusAttributes` (`0x1EF0168`) | Opt-in (12.07; excluded from `--all` pending device validation) |
+| 62 | `mp_gem_bonus` | MP Gem Bonus (Max MP from MP gems) | SO + client (runtime) | boot word `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30DB0`) in cave `0xB30C88..0xB30FFC` (884 B) self-relocates the 4 stock prologue words of `StatContainer.GetMaxMPBonusConstant` (`0x16E4EBC`) after structural validation into replay buffer `0xB30FD8..0xB30FF8`, installs a 4-word absolute stub via `PATCH_IL2CPP_HELPER`, type-checks `dataContainer->klass->vtable` (`+0x122` / `+0x130`, clamped to 255) for `CreatureDataContainer.GetEquipment(int)` (`0x1F714E0`), dispatches `i = 0..14` through the matched vtable slot, and adds positive `GemAttributes._mp` (`+0x4C`) via `InventoryGemsManager.get_Instance` (`0x1EF3778`) and `GetBonusAttributes` (`0x1EF0168`) | Opt-in (12.07; excluded from `--all` pending device validation) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -1803,9 +1803,9 @@ handling.
 - Stock `StatContainer.GetMaxMPBonusConstant` (0.682 client RVA `0x16E4EBC`)
   never queries `InventoryGemsManager`, leaving `GemAttributes._mp` (`+0x4C`,
   `10..180` for Lv1..9 MP gems `gemCode 2678`) unconsumed.
-- Boot hook at `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30D98`, unused word
+- Boot hook at `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30DB0`, unused word
   immediately before `0xAB3370` `convert_hex_guard` on the common post-Covault
-  exit path) preserves `x0..x3` and calls `install_mp_gem_bonus` (`0xB30DBC`).
+  exit path) preserves `x0..x3` and calls `install_mp_gem_bonus` (`0xB30DD4`).
 - Because 0.682 `libil2cpp.so` is Covault-encrypted on disk, exact stock
   prologue bytes are not baked in: the installer reads the 4 words at
   `libil2cpp_base + 0x16E4EBC` after Covault finalizes, validates their
@@ -1813,23 +1813,28 @@ handling.
   requiring `str d.., [sp, #-N]!` or `stp [sp, ...]` in word 0 and
   `stp [sp, ...]` in words 1..3), flips page `0xB30000` RWX (16 KB aligned via
   `mprotect` PLT `0xB476D0`), copies the 4 words plus an absolute jump to
-  `libil2cpp_base + 0x16E4ECC` into replay buffer `0xB30FD0..0xB30FF0`, patches
+  `libil2cpp_base + 0x16E4ECC` into replay buffer `0xB30FD8..0xB30FF8`, patches
   the runtime `replay_buf` and `libil2cpp_base` into `cave_body`'s `movz/movk`
   slots, flushes icache via `__clear_cache` (`0xB41794`), installs the 4-word
   absolute stub via `PATCH_IL2CPP_HELPER` (`0xAB575C`), marks idempotence flag
-  `0xB30FF0 = 0x4D504742`, and restores `PROT_READ|PROT_EXEC`.
-- `cave_body` (`0xB30C88..0xB30D98`, 272 B, zero PC-relative addressing or
-  literal loads) preserves `x19..x28`, `d8..d10`, `x29`, `x30` on a 16-byte
-  aligned frame, calls the replay buffer to obtain the stock `float` result,
-  reads `CreatureDataContainer.equipment` (`+0xF8`, 0.682 `dump.cs:452449`)
-  directly, caps iteration at `min(max_length, 15)`, calls
-  `InventoryGemsManager.get_Instance()` (`0x1EF3778`, `dump.cs:505917`) once
-  and `InventoryGemsManager.GetBonusAttributes(long)` (`0x1EF0168`,
+  `0xB30FF8 = 0x4D504742`, and restores `PROT_READ|PROT_EXEC`.
+- `cave_body` (`0xB30C88..0xB30DB0`, 296 B, zero PC-relative addressing or
+  literal loads) preserves `x19..x24`, `d8`, `x29`, `x30` on a 16-byte aligned
+  frame, calls the replay buffer to obtain the stock `float` result, checks
+  `dataContainer->klass` and walks `vtable[0..min(vtable_count, 255)-1]`
+  (`Il2CppClass._2.vtable_count` at `+0x122`, `Il2CppClass.vtable` at `+0x130`)
+  for `CreatureDataContainer.GetEquipment(int)` (`0x1F714E0`, 0.682
+  `dump.cs:452984`) so non-creature `ICharDataContainer` types
+  (`EmptyDataContainer`, `MapObjectDataContainer`, `NpcDataContainer`) bail
+  safely without reading `+0xF8`, calls `InventoryGemsManager.get_Instance()`
+  (`0x1EF3778`, `dump.cs:505917`) once, loops `i = 0..14` dispatching the
+  matched `GetEquipment(dataContainer, i, method)` entry, queries
+  `InventoryGemsManager.GetBonusAttributes(long)` (`0x1EF0168`,
   `dump.cs:505978`) with `InventoryEquipmentData._instanceId` (`+0x10`,
   `dump.cs:571316`) for each non-null item, adds `GemAttributes._mp` (`+0x4C`,
   `dump.cs:418147`) whenever `> 0` (ignoring stock `-1` sentinels), and returns
-  `stock + gem_mp` in `s0`. Fails closed on any null pointer or validation
-  failure.
+  `stock + gem_mp` in `s0`. Fails closed on any null pointer, non-creature
+  vtable, or validation failure.
 - Reference patch count: 2 (hook + cave). Ships opt-in (`--mp-gem-bonus`, not
   enabled by `--all`) until device-validated. Emulated end-to-end with Unicorn
   in `tests/test_mp_gem_bonus.py`.

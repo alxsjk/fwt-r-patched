@@ -7,22 +7,28 @@ queries ``InventoryGemsManager``, so ``GemAttributes._mp`` (``+0x4C``) is summed
 into the struct and never consumed.
 
 This post-Covault client hook chains into the unused epilogue word ``0xAB336C``
-(``add x2, x2, #0x3fd`` -> ``bl 0xB30D98``) in
-``finalize_covault_code_permissions_after_startup`` and allocates 876 bytes in
-the free ``AbstractManglingParser::parseEncoding`` tail ``0xB30C88..0xB30FF4``:
+(``add x2, x2, #0x3fd`` -> ``bl 0xB30DB0``) in
+``finalize_covault_code_permissions_after_startup`` and allocates 884 bytes in
+the free ``AbstractManglingParser::parseEncoding`` tail ``0xB30C88..0xB30FFC``:
 
-- ``0xB30C88..0xB30D98`` (272 B): ``cave_body`` — replacement entry for
+- ``0xB30C88..0xB30DB0`` (296 B): ``cave_body`` — replacement entry for
   ``StatContainer.GetMaxMPBonusConstant`` (no PC-relative addressing or literal
-  loads). Preserves ``x19..x28``, ``d8..d10``, ``x29``, ``x30`` on a 16-byte
-  aligned frame; calls the runtime replay buffer to obtain the stock float
-  result; reads ``CreatureDataContainer.equipment`` (``+0xF8``) directly,
-  caps the loop at ``min(max_length, 15)``, calls
-  ``InventoryGemsManager.get_Instance()`` (``0x1EF3778``) once and
-  ``InventoryGemsManager.GetBonusAttributes(long)`` (``0x1EF0168``) per
-  non-null equipment item with ``InventoryEquipmentData._instanceId``
-  (``+0x10``), adds ``GemAttributes._mp`` (``+0x4C``) when ``> 0`` (ignoring
-  stock ``-1`` sentinels), and returns ``stock + gem_mp`` in ``s0``.
-- ``0xB30D98..0xB30FBD`` (549 B): ``installer_entry`` +
+  loads). Preserves ``x19..x24``, ``d8``, ``x29``, ``x30`` on a 16-byte aligned
+  frame; calls the runtime replay buffer to obtain the stock float result;
+  verifies the runtime type of ``dataContainer`` (``ICharDataContainer``) by
+  walking ``dataContainer->klass->vtable[0..min(vtable_count, 255)-1]`` for
+  ``CreatureDataContainer.GetEquipment(int)`` (0.682 RVA ``0x1F714E0``) —
+  bailing immediately with the stock result for ``EmptyDataContainer``,
+  ``MapObjectDataContainer``, ``NpcDataContainer``, or any other non-creature
+  type without ever touching object fields; calls
+  ``InventoryGemsManager.get_Instance()`` (``0x1EF3778``) once; loops
+  ``i = 0..14`` dispatching the matched ``GetEquipment(dataContainer, i, method)``
+  vtable entry (skipping null returns), calling
+  ``InventoryGemsManager.GetBonusAttributes(long)`` (``0x1EF0168``) with
+  ``InventoryEquipmentData._instanceId`` (``+0x10``), adding
+  ``GemAttributes._mp`` (``+0x4C``) when ``> 0`` (ignoring stock ``-1``
+  sentinels), and returning ``stock + gem_mp`` in ``s0``.
+- ``0xB30DB0..0xB30FD8`` (552 B): ``installer_entry`` +
   ``install_mp_gem_bonus`` + ``emit_mov64`` + constant pool + hook name.
   Reads the 4 stock client words at ``libil2cpp_base + 0x16E4EBC`` at boot
   (exact 0.682 bytes are NOT DETERMINED at build time because ``libil2cpp.so``
@@ -36,9 +42,9 @@ the free ``AbstractManglingParser::parseEncoding`` tail ``0xB30C88..0xB30FF4``:
   (``0xB41794``), installs the 4-word absolute stub via
   ``PATCH_IL2CPP_HELPER`` (``0xAB575C``), sets the idempotence magic, and
   restores ``PROT_READ | PROT_EXEC``.
-- ``0xB30FD0..0xB30FF0`` (32 B): runtime ``replay_buf`` (4 copied client words
+- ``0xB30FD8..0xB30FF8`` (32 B): runtime ``replay_buf`` (4 copied client words
   + ``ldr x16, #8 ; br x16 ; .quad client_base + 0x16E4ECC``).
-- ``0xB30FF0..0xB30FF4`` (4 B): idempotence flag (``0`` -> ``0x4D504742``
+- ``0xB30FF8..0xB30FFC`` (4 B): idempotence flag (``0`` -> ``0x4D504742``
   ``"MPGB"`` after successful installation).
 """
 from __future__ import annotations
@@ -52,14 +58,14 @@ from core.elf_mapping import read_load_segments, translate_vaddr
 
 # Cave layout inside AbstractManglingParser::parseEncoding tail (0xB30C88..0xB3101C)
 CAVE_VADDR = 0xB30C88
-CAVE_BODY_SIZE = 272
-INSTALLER_ENTRY_VADDR = CAVE_VADDR + CAVE_BODY_SIZE  # 0xB30D98
-INSTALL_FN_VADDR = 0xB30DBC
-REPLAY_ADDR_SLOT_OFFSET = 0x24  # 0xB30CAC inside cave_body (4x movz/movk x9)
-IL2CPP_BASE_SLOT_OFFSET = 0x44  # 0xB30CCC inside cave_body (4x movz/movk x20)
-REPLAY_VADDR = 0xB30FD0
+CAVE_BODY_SIZE = 296
+INSTALLER_ENTRY_VADDR = CAVE_VADDR + CAVE_BODY_SIZE  # 0xB30DB0
+INSTALL_FN_VADDR = 0xB30DD4
+REPLAY_ADDR_SLOT_OFFSET = 0x18  # 0xB30CA0 inside cave_body (4x movz/movk x9)
+IL2CPP_BASE_SLOT_OFFSET = 0x3C  # 0xB30CC4 inside cave_body (4x movz/movk x20)
+REPLAY_VADDR = 0xB30FD8
 REPLAY_SIZE = 32
-FLAG_VADDR = 0xB30FF0
+FLAG_VADDR = 0xB30FF8
 FLAG_SIZE = 4
 INSTALLED_MAGIC = 0x4D504742  # "MPGB"
 
@@ -73,53 +79,89 @@ PATCH_IL2CPP_HELPER = 0xAB575C  # patch_words(base, rva, expected, stub, count, 
 PLT_MPROTECT = 0xB476D0         # mprotect PLT (GOT 0xBDE120)
 CLEAR_CACHE = 0xB41794          # __clear_cache(start, end)
 
-# Authoritative 0.682 client RVAs & field offsets (/home/alexbr/fwtr-decomp/dump/dump.cs):
+# Authoritative 0.682 client RVAs & field offsets (0.682 dump.cs & il2cpp.h):
 # - StatContainer.GetMaxMPBonusConstant (dump.cs:611105): RVA 0x16E4EBC
 #   Exact 0.682 prologue bytes are NOT DETERMINED at build time (Covault-encrypted on disk);
 #   the runtime installer reads and structurally validates them after Covault finalizes.
 RVA_GET_MAX_MP_BONUS_CONST = 0x16E4EBC
 RVA_GET_MAX_MP_BONUS_CONT = RVA_GET_MAX_MP_BONUS_CONST + 0x10  # 0x16E4ECC
+# - CreatureDataContainer.GetEquipment(int) (dump.cs:452984, Slot 146): RVA 0x1F714E0
+#   Other ICharDataContainer implementers have distinct RVAs and NO `equipment` field:
+#     EmptyDataContainer.GetEquipment(int)     (dump.cs:453715): RVA 0x20740E0
+#     MapObjectDataContainer.GetEquipment(int) (dump.cs:454617): RVA 0x19AC134
+#     NpcDataContainer.GetEquipment(int)       (dump.cs:455467): RVA 0x19E596C
+#   InventoryCreatureData inherits CreatureDataContainer.GetEquipment (RVA 0x1F714E0).
+RVA_CREATURE_GET_EQUIPMENT = 0x1F714E0
 # - InventoryGemsManager.get_Instance() (dump.cs:505917): RVA 0x1EF3778
 RVA_GEMS_MGR_GET_INSTANCE = 0x1EF3778
 # - InventoryGemsManager.GetBonusAttributes(long equipIdx) (dump.cs:505978): RVA 0x1EF0168
 RVA_GEMS_MGR_GET_BONUS_ATTRS = 0x1EF0168
-# - CreatureDataContainer.equipment (InventoryEquipmentData[], dump.cs:452449): +0xF8
-OFF_CREATURE_EQUIPMENT = 0xF8
-# - IL2CPP array: max_length (uint64) +0x18, first element +0x20
-OFF_ARRAY_MAX_LENGTH = 0x18
-OFF_ARRAY_FIRST_ELEM = 0x20
-MAX_EQUIP_SLOTS = 15  # stock GetEquipment(0..14)
+#
+# Il2CppClass layout derived from 0.682 il2cpp.h (AArch64 LP64 ABI: ptr/size_t = 8 B):
+#   Il2CppType (0x10 B):
+#     void* data (+0x00, 8), unsigned int bits (+0x08, 4), tail padding (+0x0C, 4)
+#   Il2CppClass_1 (0xB8 B):
+#     image (+0x00), gc_desc (+0x08), name (+0x10), namespaze (+0x18),
+#     byval_arg (+0x20, 0x10), this_arg (+0x30, 0x10),
+#     element_class (+0x40), castClass (+0x48), declaringType (+0x50), parent (+0x58),
+#     generic_class (+0x60), typeDefinition (+0x68), interopData (+0x70), klass (+0x78),
+#     fields (+0x80), events (+0x88), properties (+0x90), methods (+0x98),
+#     nestedTypes (+0xA0), implementedInterfaces (+0xA8), interfaceOffsets (+0xB0)
+#   Il2CppClass prefix before _2:
+#     _1 (+0x000, 0xB8), static_fields (+0xB8, 8), rgctx_data (+0xC0, 8) => _2 at +0xC8
+#   Il2CppClass_2 (0x68 B, offsets relative to _2 at +0xC8):
+#     typeHierarchy (+0x00, 8), unity_user_data (+0x08, 8),
+#     initializationExceptionGCHandle (+0x10, 4), cctor_started (+0x14, 4),
+#     cctor_finished (+0x18, 4), [4 B align pad +0x1C..+0x1F before size_t],
+#     cctor_thread (+0x20, 8), genericContainerIndex (+0x28, 4), instance_size (+0x2C, 4),
+#     actualSize (+0x30, 4), element_size (+0x34, 4), native_size (+0x38, 4),
+#     static_fields_size (+0x3C, 4), thread_static_fields_size (+0x40, 4),
+#     thread_static_fields_offset (+0x44, 4), flags (+0x48, 4), token (+0x4C, 4),
+#     method_count (+0x50, 2), property_count (+0x52, 2), field_count (+0x54, 2),
+#     event_count (+0x56, 2), nested_type_count (+0x58, 2),
+#     vtable_count (+0x5A, 2)  => Il2CppClass + (0xC8 + 0x5A) = +0x122,
+#     interfaces_count (+0x5C, 2), interface_offsets_count (+0x5E, 2),
+#     typeHierarchyDepth..bitflags2 (8 x uint8_t, +0x60..+0x67)
+#   Il2CppClass.vtable:
+#     starts after _2 at 0xC8 + 0x68 = +0x130 (VirtualInvokeData[255], 0x10 B/slot:
+#     Il2CppMethodPointer methodPtr at +0x00, const MethodInfo* method at +0x08).
+OFF_CLASS_VTABLE_COUNT = 0x122
+OFF_CLASS_VTABLE = 0x130
+VIRTUAL_INVOKE_DATA_SIZE = 0x10
+MAX_VTABLE_SLOTS = 255
+MAX_EQUIP_SLOTS = 15  # stock CreatureDataContainer.GetEquipment(0..14)
 # - InventoryEquipmentData._instanceId (long, dump.cs:571316): +0x10
 OFF_EQUIP_INSTANCE_ID = 0x10
 # - GemAttributes._mp (int, dump.cs:418147): +0x4C
 OFF_GEM_ATTRS_MP = 0x4C
 
 CAVE_BYTES = bytes.fromhex(
-    "fd7bb8a9f35301a9f55b02a9f76303a9f96b04a9fb7305a9e827066dea3b00fdf30300aa09fa81d2"
-    "6916a0f20900c0f20900e0f2890500b420013fd60840201e530500b4140080d21400a0f21400c0f2"
-    "1400e0f2b40400b4757e40f9750400b4b60e40f9360400b4e90180d2df0209eb3681969ae0031faa"
-    "09ef86d2e93da0f28902098b20013fd6000300b4f70300aa182d80d2f83da0f29802188bf9031faa"
-    "ba8200913f0316eb02020054497b79f8690100b4210940f9e00317aae2031faa00033fd6c00000b4"
-    "094c40b93f0100716d0000542101221e0829211e39070091f1ffff17e803271e0041201eea3b40fd"
-    "e827466dfb7345a9f96b44a9f76343a9f55b42a9f35341a9fd7bc8a8c0035fd6fd7bbda9e00701a9"
-    "e20f02a906000094e20f42a9e00741a9fd7bc3a842f40f91c0035fd6ff8301d1fd7b02a9f35303a9"
-    "f55b04a9f76305a94f0e0010f7100010e80240b9e91d40b91f01096ba00a0054880500f013cd43f9"
-    "530a00b488d789d2c82da0f27402088b882640a9e82701a9ec031faaed430091ee414129f11140b9"
-    "a8796cb8090906120a80a2523f010a6b80080054091108120a00a2523f010a6b000800540a60a752"
-    "09010a0a0a00a3523f010a6b6007005409010e0a3f01106b000100543f01116bc0000054ac060035"
-    "e9a942290901090a3f010a6b210600548c0500919f1100f1cbfcff5435f0ff10b5c67292e00315aa"
-    "010088d2e20080520e5a0094e004003596090010e82741a9c82600a96807005889420091c82601a9"
-    "a0efff10e10316aa220180522400009420f0ff10e10313aa820280522000009480edff10a1080010"
-    "2d420094a805005809edff10e82700a9e00313aa81d78952c12da072e2430091e303009184008052"
-    "850500101412fe97f803002a78000034e8040018e80200b9e00315aa010088d2a2008052e9590094"
-    "e003182a02000014e0031f2af76345a9f55b44a9f35343a9fd7b42a9ff830191c0035fd60950ba52"
-    "2901022a2a3c001229150a2a094400b80954be522901022a6b00805221fc50d32a3c00122c150a2a"
-    "0c4400b8290148116b05007141ffff54c0035fd61f2003d55000005800021fd6e00340ffe00300a9"
-    "e003006de00ff0ffe00f10fc4247504d6d705f67656d5f626f6e7573000000000000000000000000"
-    "000000000000000000000000000000000000000000000000000000000000000000000000"
+    "fd7bbba9f35301a9f55b02a9f76303a9e82300fdf30300aa09fb81d26916a0f20900c0f20900e0f2"
+    "e803271e090700b420013fd60840201eb30600b4140080d21400a0f21400c0f21400e0f2140600b4"
+    "690240f9c90500b42a4542798a050034eb1f80525f010b6b6a818a1a159c82d2f53ea0f29502158b"
+    "2bc104916c0541f89f0115eb800000544a05007181ffff541f00001476815ff8e0031faa09ef86d2"
+    "e93da0f28902098b20013fd6000300b4f70300aa182d80d2f83da0f29802188bf4031f2ae00313aa"
+    "e103142ae20316aaa0023fd6600100b4010840f9e00317aae2031faa00033fd6c00000b4094c40b9"
+    "3f0100716d0000542101221e0829211e940600119f3e0071e3fdff540041201ee82340fdf76343a9"
+    "f55b42a9f35341a9fd7bc5a8c0035fd6fd7bbda9e00701a9e20f02a906000094e20f42a9e00741a9"
+    "fd7bc3a842f40f91c0035fd6ff8301d1fd7b02a9f35303a9f55b04a9f76305a90f0e001077100010"
+    "e80240b9e91d40b91f01096b800a0054880500f013cd43f9330a00b488d789d2c82da0f27402088b"
+    "882640a9e82701a9ec031faaed430091ee414129f11140b9a8796cb8090906120a80a2523f010a6b"
+    "60080054091108120a00a2523f010a6be00700540a60a75209010a0a0a00a3523f010a6b40070054"
+    "09010e0a3f01106b000100543f01116bc00000548c060035e9a942290901090a3f010a6b01060054"
+    "8c0500919f1100f1cbfcff5475efff10b5c67292e00315aa010088d2e2008052085a0094c0040035"
+    "16090010e82741a9c82600a92807005889420091c82601a980eeff10e10316aa2201805223000094"
+    "20efff10e10313aa820280521f000094c0ecff1021080010274200946805005849ecff10e82700a9"
+    "e00313aa8102134be2430091e303009184008052650500100f12fe97f803002a78000034c8040018"
+    "e80200b9e00315aa010088d2a2008052e4590094e003182a02000014e0031f2af76345a9f55b44a9"
+    "f35343a9fd7b42a9ff830191c0035fd60950ba522901022a2a3c001229150a2a094400b80954be52"
+    "2901022a6b00805221fc50d32a3c00122c150a2a0c4400b8290148116b05007141ffff54c0035fd6"
+    "5000005800021fd6e00340ffe00300a9e003006de00ff0ffe00f10fc4247504d6d705f67656d5f62"
+    "6f6e7573000000000000000000000000000000000000000000000000000000000000000000000000"
+    "00000000"
 )
 CAVE_SIZE = len(CAVE_BYTES)
-CAVE_ORIGINAL_SHA256 = "539e246c74983293bbd88dbce52ab38beeabe42ca4b236fddd21e89c844913e0"
+CAVE_ORIGINAL_SHA256 = "41e47bcac18f1bb38c27c7aca54092d82c2ae85d8a88765fedf9fc5c92a17d12"
 
 CAVES: tuple[tuple[int, bytes, str], ...] = (
     (CAVE_VADDR, CAVE_BYTES, CAVE_ORIGINAL_SHA256),
@@ -130,7 +172,7 @@ HOOKS: tuple[tuple[int, bytes, int], ...] = (
 
 
 def build_mp_gem_bonus_cave() -> bytes:
-    """Assemble the complete 876-byte MP gem bonus cave with Keystone."""
+    """Assemble the complete 884-byte MP gem bonus cave with Keystone."""
     from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
 
     page = IL2CPP_BASE_CACHE & ~0xFFF
@@ -138,16 +180,13 @@ def build_mp_gem_bonus_cave() -> bytes:
 
     source = f"""
 cave_entry:
-    // Preserve callee-saved GP + FP registers and LR on a 16-byte aligned frame.
-    // Stock StatContainer.GetMaxMPBonusConstant saves d10/d9/d8 and x28..x21.
-    stp x29, x30, [sp, #-0x80]!
+    // Preserve callee-saved GP + FP registers used by cave_body on a 16-byte aligned frame.
+    // Stock StatContainer.GetMaxMPBonusConstant saves/restores its own callee-saved set.
+    stp x29, x30, [sp, #-0x50]!
     stp x19, x20, [sp, #0x10]
     stp x21, x22, [sp, #0x20]
     stp x23, x24, [sp, #0x30]
-    stp x25, x26, [sp, #0x40]
-    stp x27, x28, [sp, #0x50]
-    stp d8, d9, [sp, #0x60]
-    str d10, [sp, #0x70]
+    str d8, [sp, #0x40]
 
     // Save dataContainer (x0); keep x0..x4 intact for the stock body call.
     mov x19, x0
@@ -158,7 +197,8 @@ replay_addr_slot:
     movk x9, #{(REPLAY_VADDR >> 16) & 0xFFFF:#x}, lsl #16
     movk x9, #0x0, lsl #32
     movk x9, #0x0, lsl #48
-    cbz x9, return_zero
+    fmov s8, wzr
+    cbz x9, done
     blr x9
     fmov s8, s0
 
@@ -173,16 +213,36 @@ il2cpp_base_slot:
     movk x20, #0x0, lsl #48
     cbz x20, done
 
-    // CreatureDataContainer.equipment at +0xF8 (0.682 dump.cs:452449).
-    ldr x21, [x19, #{OFF_CREATURE_EQUIPMENT:#x}]
-    cbz x21, done
+    // 1. klass = dataContainer->klass (+0x00); bail to stock result if null.
+    ldr x9, [x19]
+    cbz x9, done
 
-    // IL2CPP array max_length (uint64) at +0x18; cap at min(max_length, 15).
-    ldr x22, [x21, #{OFF_ARRAY_MAX_LENGTH:#x}]
-    cbz x22, done
-    mov x9, #{MAX_EQUIP_SLOTS}
-    cmp x22, x9
-    csel x22, x9, x22, hi
+    // 2. Load Il2CppClass._2.vtable_count (uint16_t at +0x122); clamp to min(count, 255).
+    ldrh w10, [x9, #{OFF_CLASS_VTABLE_COUNT:#x}]
+    cbz w10, done
+    mov w11, #{MAX_VTABLE_SLOTS}
+    cmp w10, w11
+    csel w10, w11, w10, hi
+
+    // 3. Target = libil2cpp_base + 0x1F714E0 (CreatureDataContainer.GetEquipment(int)).
+    movz x21, #{RVA_CREATURE_GET_EQUIPMENT & 0xFFFF:#x}
+    movk x21, #{(RVA_CREATURE_GET_EQUIPMENT >> 16) & 0xFFFF:#x}, lsl #16
+    add x21, x20, x21
+
+    // Walk klass->vtable[0..count-1] (+0x130, 16 B per VirtualInvokeData).
+    // If no slot matches, bail untouched (never touch non-creature object fields).
+    add x11, x9, #{OFF_CLASS_VTABLE:#x}
+vtable_loop:
+    ldr x12, [x11], #{VIRTUAL_INVOKE_DATA_SIZE:#x}
+    cmp x12, x21
+    b.eq vtable_found
+    subs w10, w10, #1
+    b.ne vtable_loop
+    b done
+
+vtable_found:
+    // Preserve VirtualInvokeData.method (const MethodInfo*) from the matched slot.
+    ldur x22, [x11, #-0x08]
 
     // InventoryGemsManager.get_Instance() (0.682 RVA 0x1EF3778, dump.cs:505917).
     mov x0, xzr
@@ -198,20 +258,23 @@ il2cpp_base_slot:
     movk x24, #{(RVA_GEMS_MGR_GET_BONUS_ATTRS >> 16) & 0xFFFF:#x}, lsl #16
     add x24, x20, x24
 
-    mov x25, xzr
-    add x26, x21, #{OFF_ARRAY_FIRST_ELEM:#x}
-
+    // 4. Loop i = 0..14 calling matched CreatureDataContainer.GetEquipment(x19, i, method).
+    // Reuse x20 as loop counter (il2cpp_base is no longer needed).
+    mov w20, wzr
 equip_loop:
-    cmp x25, x22
-    b.hs done
-    ldr x9, [x26, x25, lsl #3]
-    cbz x9, next_equip
-    // InventoryEquipmentData._instanceId at +0x10 (0.682 dump.cs:571316).
-    ldr x1, [x9, #{OFF_EQUIP_INSTANCE_ID:#x}]
+    mov x0, x19
+    mov w1, w20
+    mov x2, x22
+    blr x21
+    cbz x0, next_equip
+
+    // 5. InventoryEquipmentData._instanceId at +0x10 (0.682 dump.cs:571316).
+    ldr x1, [x0, #{OFF_EQUIP_INSTANCE_ID:#x}]
     mov x0, x23
     mov x2, xzr
     blr x24
     cbz x0, next_equip
+
     // GemAttributes._mp at +0x4C (0.682 dump.cs:418147); ignore <= 0 (-1 sentinel).
     ldr w9, [x0, #{OFF_GEM_ATTRS_MP:#x}]
     cmp w9, #0
@@ -220,22 +283,17 @@ equip_loop:
     fadd s8, s8, s1
 
 next_equip:
-    add x25, x25, #1
-    b equip_loop
-
-return_zero:
-    fmov s8, wzr
+    add w20, w20, #1
+    cmp w20, #{MAX_EQUIP_SLOTS}
+    b.lo equip_loop
 
 done:
     fmov s0, s8
-    ldr d10, [sp, #0x70]
-    ldp d8, d9, [sp, #0x60]
-    ldp x27, x28, [sp, #0x50]
-    ldp x25, x26, [sp, #0x40]
+    ldr d8, [sp, #0x40]
     ldp x23, x24, [sp, #0x30]
     ldp x21, x22, [sp, #0x20]
     ldp x19, x20, [sp, #0x10]
-    ldp x29, x30, [sp], #0x80
+    ldp x29, x30, [sp], #0x50
     ret
 
 installer_entry:
@@ -362,8 +420,7 @@ check_word_next:
     stp x8, x9, [sp, #0x00]
 
     mov x0, x19
-    movz w1, #{RVA_GET_MAX_MP_BONUS_CONST & 0xFFFF:#x}
-    movk w1, #{(RVA_GET_MAX_MP_BONUS_CONST >> 16) & 0xFFFF:#x}, lsl #16
+    sub w1, w20, w19
     add x2, sp, #0x10
     mov x3, sp
     mov w4, #4
@@ -428,7 +485,7 @@ const_magic:
     .word {INSTALLED_MAGIC:#010x}
 hook_name:
     .asciz "mp_gem_bonus"
-    .space 11, 0
+    .space 3, 0
 replay_buf:
     .space {REPLAY_SIZE}, 0
 replay_end:
@@ -498,7 +555,16 @@ def apply_mp_gem_bonus(
 def inspect_mp_gem_bonus(
     data: bytes | bytearray, offset: Callable[[int], int] | None = None
 ) -> bool:
-    """Verify the native hook and cave for the MP gem bonus feature."""
+    """Verify the native hook and cave for the MP gem bonus feature.
+
+    Invariant: ``CAVE_BYTES`` must type-check ``dataContainer`` (``ICharDataContainer``)
+    via ``klass->vtable`` (``Il2CppClass._2.vtable_count`` at ``+0x122`` clamped to
+    ``min(count, 255)``, ``Il2CppClass.vtable`` at ``+0x130``) for
+    ``CreatureDataContainer.GetEquipment(int)`` (0.682 RVA ``0x1F714E0``) and dispatch
+    through that vtable slot rather than reading ``+0xF8`` directly, because
+    ``EmptyDataContainer``, ``MapObjectDataContainer``, and ``NpcDataContainer`` do
+    not define ``equipment`` and would otherwise fault on non-hero battle units.
+    """
     try:
         if offset is None:
             segments = read_load_segments(data)

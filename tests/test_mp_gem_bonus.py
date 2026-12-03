@@ -30,19 +30,21 @@ from core.mp_gem_bonus import (
     INSTALLER_ENTRY_VADDR,
     LATE_HOOK_ORIGINAL,
     LATE_HOOK_SITE,
-    OFF_ARRAY_FIRST_ELEM,
-    OFF_ARRAY_MAX_LENGTH,
-    OFF_CREATURE_EQUIPMENT,
+    MAX_VTABLE_SLOTS,
+    OFF_CLASS_VTABLE,
+    OFF_CLASS_VTABLE_COUNT,
     OFF_EQUIP_INSTANCE_ID,
     OFF_GEM_ATTRS_MP,
     PATCH_IL2CPP_HELPER,
     PLT_MPROTECT,
     REPLAY_SIZE,
     REPLAY_VADDR,
+    RVA_CREATURE_GET_EQUIPMENT,
     RVA_GEMS_MGR_GET_BONUS_ATTRS,
     RVA_GEMS_MGR_GET_INSTANCE,
     RVA_GET_MAX_MP_BONUS_CONST,
     RVA_GET_MAX_MP_BONUS_CONT,
+    VIRTUAL_INVOKE_DATA_SIZE,
     apply_mp_gem_bonus,
     build_mp_gem_bonus_cave,
 )
@@ -111,6 +113,22 @@ def test_cave_assembly_disassembly_and_no_pcrel_instructions() -> None:
     assert "fadd" in mnemonics
     assert body_insns[-1].mnemonic == "ret"
 
+    # Must read Il2CppClass._2.vtable_count at +0x122 via ldrh w?, [x?, #0x122]
+    # and walk Il2CppClass.vtable at +0x130 (never reading CreatureDataContainer +0xf8 directly).
+    assert any(
+        ins.mnemonic == "ldrh"
+        and ins.op_str.startswith("w")
+        and "#0x122]" in ins.op_str.lower()
+        for ins in body_insns
+    ), "missing ldrh w?, [x?, #0x122] for Il2CppClass._2.vtable_count"
+    assert any(
+        ins.mnemonic == "add" and "#0x130" in ins.op_str.lower()
+        for ins in body_insns
+    ), "missing add x?, x?, #0x130 for Il2CppClass.vtable"
+    assert not any(
+        "#0xf8]" in ins.op_str.lower() for ins in body_insns
+    ), "cave_body must not read CreatureDataContainer.equipment (+0xf8) directly"
+
     # Must read GemAttributes._mp at +0x4c via ldr w?, [x?, #0x4c].
     assert any(
         ins.mnemonic == "ldr"
@@ -119,10 +137,9 @@ def test_cave_assembly_disassembly_and_no_pcrel_instructions() -> None:
         for ins in body_insns
     ), "missing ldr w?, [x?, #0x4c] for GemAttributes._mp"
 
-    # Must have a blr into the replay buffer (x9) and two blrs for manager/bonus.
+    # Must have 4 blrs: replay (x9), get_Instance (x9), matched GetEquipment (x21), GetBonusAttributes (x24).
     blr_regs = [ins.op_str for ins in body_insns if ins.mnemonic == "blr"]
-    assert len(blr_regs) == 3
-    assert blr_regs[0] == "x9"
+    assert blr_regs == ["x9", "x9", "x21", "x24"]
 
     # No PC-relative addressing, literal loads, or external calls in cave_body.
     for ins in body_insns:
@@ -170,6 +187,14 @@ SERVER_PLT_SIZE = 0x8000
 CLIENT_BASE = 0x10000000
 CLIENT_MP_PAGE = (CLIENT_BASE + RVA_GET_MAX_MP_BONUS_CONST) & ~0xFFF
 CLIENT_GEMS_PAGE = (CLIENT_BASE + RVA_GEMS_MGR_GET_BONUS_ATTRS) & ~0xFFF
+CLIENT_GET_EQUIP_PAGE = (CLIENT_BASE + RVA_CREATURE_GET_EQUIPMENT) & ~0xFFF
+
+# Non-creature 0.682 GetEquipment(int) RVAs (must all be rejected by the vtable check).
+RVA_EMPTY_GET_EQUIPMENT = 0x20740E0
+RVA_MAP_OBJ_GET_EQUIPMENT = 0x19AC134
+RVA_NPC_GET_EQUIPMENT = 0x19E596C
+UNMAPPED_POISON_PTR = 0xDEAD0000
+OFF_CREATURE_EQUIPMENT_POISON = 0xF8
 
 HEAP_BASE = 0x20000000
 HEAP_SIZE = 0x10000
@@ -246,6 +271,7 @@ def _make_unicorn_env(
         (SERVER_BSS_BASE, SERVER_BSS_SIZE),
         (CLIENT_MP_PAGE, 0x4000),
         (CLIENT_GEMS_PAGE, 0x8000),
+        (CLIENT_GET_EQUIP_PAGE, 0x4000),
         (HEAP_BASE, HEAP_SIZE),
         (STACK_BASE, STACK_SIZE),
     ):
@@ -265,6 +291,7 @@ def _make_unicorn_env(
         PLT_MPROTECT,
         CLEAR_CACHE,
         PATCH_IL2CPP_HELPER,
+        CLIENT_BASE + RVA_CREATURE_GET_EQUIPMENT,
         CLIENT_BASE + RVA_GEMS_MGR_GET_INSTANCE,
         CLIENT_BASE + RVA_GEMS_MGR_GET_BONUS_ATTRS,
     ):
@@ -296,8 +323,10 @@ def _make_unicorn_env(
         "mprotect_calls": [],
         "clear_cache_calls": [],
         "helper_calls": [],
+        "get_equipment_calls": [],
         "get_instance_calls": 0,
         "get_bonus_calls": [],
+        "equip_slots_by_container": {},
         "heap_cursor": cursor,
     }
 
@@ -339,6 +368,16 @@ def _make_unicorn_env(
                 emu.reg_write(arm64.UC_ARM64_REG_W0, 1)
             else:
                 emu.reg_write(arm64.UC_ARM64_REG_W0, 0)
+        elif address == CLIENT_BASE + RVA_CREATURE_GET_EQUIPMENT:
+            this_ptr = emu.reg_read(arm64.UC_ARM64_REG_X0)
+            slot_index = emu.reg_read(arm64.UC_ARM64_REG_W1)
+            method_info = emu.reg_read(arm64.UC_ARM64_REG_X2)
+            trace["get_equipment_calls"].append((this_ptr, slot_index, method_info))
+            slots = trace["equip_slots_by_container"].get(this_ptr)
+            if slots is not None and 0 <= slot_index < len(slots):
+                emu.reg_write(arm64.UC_ARM64_REG_X0, slots[slot_index])
+            else:
+                emu.reg_write(arm64.UC_ARM64_REG_X0, 0)
         elif address == CLIENT_BASE + RVA_GEMS_MGR_GET_INSTANCE:
             trace["get_instance_calls"] += 1
             emu.reg_write(arm64.UC_ARM64_REG_X0, manager_ptr)
@@ -355,28 +394,61 @@ def _make_unicorn_env(
 
 def _build_fake_container(
     uc: Any,
+    trace: dict[str, Any],
     base: int,
     equip_ids: list[int | None] | None,
+    *,
+    vtable_count: int = 162,
+    match_slot: int | None = 146,
+    method_info: int = 0x20000AA0,
+    klass_addr: int | None = None,
+    unrelated_method_rvas: tuple[int, ...] = (
+        RVA_NPC_GET_EQUIPMENT,
+        RVA_EMPTY_GET_EQUIPMENT,
+        RVA_MAP_OBJ_GET_EQUIPMENT,
+    ),
+    poison_f8: int = UNMAPPED_POISON_PTR,
 ) -> int:
-    """Write a fake CreatureDataContainer + IL2CPP equipment array at ``base``."""
+    """Write a fake ICharDataContainer + Il2CppClass vtable + equipment items.
+
+    Always places ``poison_f8`` (default: an unmapped address) at ``+0xF8`` so any
+    regression back to direct ``+0xF8`` dereferencing immediately faults in Unicorn.
+    """
     container_ptr = base
+    klass_ptr = base + 0x200 if klass_addr is None else klass_addr
+    uc.mem_write(container_ptr, struct.pack("<Q", klass_ptr))
+    uc.mem_write(container_ptr + OFF_CREATURE_EQUIPMENT_POISON, struct.pack("<Q", poison_f8))
+
+    if klass_ptr != 0:
+        uc.mem_write(klass_ptr + OFF_CLASS_VTABLE_COUNT, struct.pack("<H", vtable_count))
+        # Populate mapped vtable entries (avoid writing past HEAP_BASE + HEAP_SIZE).
+        max_writable = ((HEAP_BASE + HEAP_SIZE) - (klass_ptr + OFF_CLASS_VTABLE)) // VIRTUAL_INVOKE_DATA_SIZE
+        populated_slots = min(max(vtable_count, (match_slot + 1) if match_slot is not None else 0), max_writable)
+        for idx in range(populated_slots):
+            rva = unrelated_method_rvas[idx % len(unrelated_method_rvas)]
+            slot_addr = klass_ptr + OFF_CLASS_VTABLE + idx * VIRTUAL_INVOKE_DATA_SIZE
+            uc.mem_write(slot_addr, struct.pack("<QQ", CLIENT_BASE + rva, 0x20000100 + idx * 8))
+        if match_slot is not None and match_slot < max_writable:
+            slot_addr = klass_ptr + OFF_CLASS_VTABLE + match_slot * VIRTUAL_INVOKE_DATA_SIZE
+            uc.mem_write(
+                slot_addr,
+                struct.pack("<QQ", CLIENT_BASE + RVA_CREATURE_GET_EQUIPMENT, method_info),
+            )
+
     if equip_ids is None:
-        uc.mem_write(container_ptr + OFF_CREATURE_EQUIPMENT, struct.pack("<Q", 0))
+        trace["equip_slots_by_container"][container_ptr] = None
         return container_ptr
 
-    array_ptr = base + 0x200
-    uc.mem_write(container_ptr + OFF_CREATURE_EQUIPMENT, struct.pack("<Q", array_ptr))
-    uc.mem_write(array_ptr + OFF_ARRAY_MAX_LENGTH, struct.pack("<Q", len(equip_ids)))
-
-    elem_cursor = base + 0x400
-    for idx, equip_id in enumerate(equip_ids):
-        slot_addr = array_ptr + OFF_ARRAY_FIRST_ELEM + idx * 8
+    elem_cursor = base + 0x2000
+    slots: list[int] = []
+    for equip_id in equip_ids:
         if equip_id is None:
-            uc.mem_write(slot_addr, struct.pack("<Q", 0))
+            slots.append(0)
         else:
             uc.mem_write(elem_cursor + OFF_EQUIP_INSTANCE_ID, struct.pack("<q", equip_id))
-            uc.mem_write(slot_addr, struct.pack("<Q", elem_cursor))
+            slots.append(elem_cursor)
             elem_cursor += 0x40
+    trace["equip_slots_by_container"][container_ptr] = slots
     return container_ptr
 
 
@@ -654,14 +726,243 @@ def test_unicorn_cave_end_to_end_cases(
     uc.emu_start(INSTALL_FN_VADDR, RET_SENTINEL)
     assert uc.reg_read(arm64.UC_ARM64_REG_W0) == 1
 
-    container_ptr = _build_fake_container(uc, HEAP_BASE + 0x4000, equip_ids)
+    container_ptr = _build_fake_container(uc, trace, HEAP_BASE + 0x4000, equip_ids)
     actual_mp, _ = _call_hooked_get_max_mp(uc, container_ptr)
     assert actual_mp == pytest.approx(expected_mp), f"case {case_name} mismatch"
-    if equip_ids:
-        assert trace["get_instance_calls"] == 1
-        if manager_ptr:
+    assert trace["get_instance_calls"] == 1
+    if manager_ptr:
+        assert [idx for _this, idx, _m in trace["get_equipment_calls"]] == list(range(15))
+        if equip_ids:
             non_null_within_15 = [eid for eid in equip_ids[:15] if eid is not None]
             assert [eid for _mgr, eid in trace["get_bonus_calls"]] == non_null_within_15
+    else:
+        assert trace["get_equipment_calls"] == []
+        assert trace["get_bonus_calls"] == []
+
+
+@pytest.mark.parametrize(
+    ("container_label", "vtable_rvas"),
+    [
+        ("npc_data_container", (RVA_NPC_GET_EQUIPMENT,)),
+        ("empty_data_container", (RVA_EMPTY_GET_EQUIPMENT,)),
+        ("map_object_data_container", (RVA_MAP_OBJ_GET_EQUIPMENT,)),
+        (
+            "mixed_unrelated_vtable",
+            (RVA_NPC_GET_EQUIPMENT, RVA_EMPTY_GET_EQUIPMENT, RVA_MAP_OBJ_GET_EQUIPMENT),
+        ),
+    ],
+)
+def test_unicorn_non_creature_container_bails_without_touching_f8(
+    container_label: str,
+    vtable_rvas: tuple[int, ...],
+) -> None:
+    uc_mod = pytest.importorskip("unicorn")
+    arm64 = pytest.importorskip("unicorn.arm64_const")
+    uc, trace = _make_unicorn_env(
+        client_site_words=_valid_stock_prologue(),
+        stock_result=61.25,
+        gem_mp_by_equip_id={9001: 180},
+    )
+    uc.reg_write(arm64.UC_ARM64_REG_X30, RET_SENTINEL)
+    uc.emu_start(INSTALL_FN_VADDR, RET_SENTINEL)
+    assert uc.reg_read(arm64.UC_ARM64_REG_W0) == 1
+
+    container_ptr = _build_fake_container(
+        uc,
+        trace,
+        HEAP_BASE + 0x4000,
+        [9001],
+        vtable_count=160,
+        match_slot=None,
+        unrelated_method_rvas=vtable_rvas,
+        poison_f8=UNMAPPED_POISON_PTR,
+    )
+
+    f8_addr = container_ptr + OFF_CREATURE_EQUIPMENT_POISON
+    f8_reads: list[int] = []
+
+    def _watch_f8(_emu: Any, _access: int, address: int, size: int, _val: int, _user: Any) -> None:
+        if address < f8_addr + 8 and address + size > f8_addr:
+            f8_reads.append(address)
+
+    uc.hook_add(uc_mod.UC_HOOK_MEM_READ, _watch_f8)
+
+    actual_mp, _ = _call_hooked_get_max_mp(uc, container_ptr)
+    assert actual_mp == pytest.approx(61.25), f"{container_label} must return exact stock float"
+    assert f8_reads == [], f"{container_label} must never read +0xF8"
+    assert trace["get_equipment_calls"] == []
+    assert trace["get_instance_calls"] == 0
+    assert trace["get_bonus_calls"] == []
+
+
+@pytest.mark.parametrize(
+    ("vtable_count", "match_slot"),
+    [
+        (1, 0),
+        (12, 7),
+        (162, 146),
+        (255, 254),
+    ],
+)
+def test_unicorn_creature_container_sums_at_arbitrary_vtable_slot(
+    vtable_count: int,
+    match_slot: int,
+) -> None:
+    arm64 = pytest.importorskip("unicorn.arm64_const")
+    uc, trace = _make_unicorn_env(
+        client_site_words=_valid_stock_prologue(),
+        stock_result=55.5,
+        gem_mp_by_equip_id={8001: 40, 8002: -1, 8003: 180},
+    )
+    uc.reg_write(arm64.UC_ARM64_REG_X30, RET_SENTINEL)
+    uc.emu_start(INSTALL_FN_VADDR, RET_SENTINEL)
+    assert uc.reg_read(arm64.UC_ARM64_REG_W0) == 1
+
+    expected_method_info = 0x20000CC0 + match_slot * 0x10
+    container_ptr = _build_fake_container(
+        uc,
+        trace,
+        HEAP_BASE + 0x4000,
+        [8001, 8002, None, 8003],
+        vtable_count=vtable_count,
+        match_slot=match_slot,
+        method_info=expected_method_info,
+        poison_f8=UNMAPPED_POISON_PTR,
+    )
+
+    actual_mp, _ = _call_hooked_get_max_mp(uc, container_ptr)
+    assert actual_mp == pytest.approx(55.5 + 220.0)
+    assert trace["get_instance_calls"] == 1
+    assert trace["get_equipment_calls"] == [
+        (container_ptr, idx, expected_method_info) for idx in range(15)
+    ]
+    assert [eid for _mgr, eid in trace["get_bonus_calls"]] == [8001, 8002, 8003]
+
+
+def test_unicorn_vtable_count_zero_bails_safely() -> None:
+    uc_mod = pytest.importorskip("unicorn")
+    arm64 = pytest.importorskip("unicorn.arm64_const")
+    uc, trace = _make_unicorn_env(
+        client_site_words=_valid_stock_prologue(),
+        stock_result=47.0,
+        gem_mp_by_equip_id={9101: 180},
+    )
+    uc.reg_write(arm64.UC_ARM64_REG_X30, RET_SENTINEL)
+    uc.emu_start(INSTALL_FN_VADDR, RET_SENTINEL)
+    assert uc.reg_read(arm64.UC_ARM64_REG_W0) == 1
+
+    # Put a matching methodPtr at slot 0, but set vtable_count == 0; slot 0 must not be read.
+    container_ptr = _build_fake_container(
+        uc,
+        trace,
+        HEAP_BASE + 0x4000,
+        [9101],
+        vtable_count=0,
+        match_slot=0,
+        poison_f8=UNMAPPED_POISON_PTR,
+    )
+    klass_ptr = HEAP_BASE + 0x4200
+    vtable0_addr = klass_ptr + OFF_CLASS_VTABLE
+    vtable_reads: list[int] = []
+
+    def _watch_vtable(_emu: Any, _access: int, address: int, _size: int, _val: int, _user: Any) -> None:
+        if address >= vtable0_addr and address < vtable0_addr + VIRTUAL_INVOKE_DATA_SIZE:
+            vtable_reads.append(address)
+
+    uc.hook_add(uc_mod.UC_HOOK_MEM_READ, _watch_vtable)
+
+    actual_mp, _ = _call_hooked_get_max_mp(uc, container_ptr)
+    assert actual_mp == pytest.approx(47.0)
+    assert vtable_reads == []
+    assert trace["get_equipment_calls"] == []
+    assert trace["get_instance_calls"] == 0
+
+
+@pytest.mark.parametrize("vtable_count", [256, 300, 0xFFFF])
+def test_unicorn_vtable_count_over_255_clamps_and_bails_safely(vtable_count: int) -> None:
+    arm64 = pytest.importorskip("unicorn.arm64_const")
+    uc, trace = _make_unicorn_env(
+        client_site_words=_valid_stock_prologue(),
+        stock_result=73.5,
+        gem_mp_by_equip_id={9201: 180},
+    )
+    uc.reg_write(arm64.UC_ARM64_REG_X30, RET_SENTINEL)
+    uc.emu_start(INSTALL_FN_VADDR, RET_SENTINEL)
+    assert uc.reg_read(arm64.UC_ARM64_REG_W0) == 1
+
+    # Place Il2CppClass so vtable[254] ends exactly at HEAP_BASE + HEAP_SIZE and
+    # vtable[255] starts on an UNMAPPED page: any unclamped read past slot 254 faults.
+    klass_at_boundary = (HEAP_BASE + HEAP_SIZE) - (
+        OFF_CLASS_VTABLE + MAX_VTABLE_SLOTS * VIRTUAL_INVOKE_DATA_SIZE
+    )
+    container_ptr = _build_fake_container(
+        uc,
+        trace,
+        HEAP_BASE + 0x4000,
+        [9201],
+        vtable_count=vtable_count,
+        match_slot=None,
+        klass_addr=klass_at_boundary,
+        poison_f8=UNMAPPED_POISON_PTR,
+    )
+
+    actual_mp, _ = _call_hooked_get_max_mp(uc, container_ptr)
+    assert actual_mp == pytest.approx(73.5)
+    assert trace["get_equipment_calls"] == []
+    assert trace["get_instance_calls"] == 0
+    assert trace["get_bonus_calls"] == []
+
+
+def test_unicorn_vtable_match_beyond_255_ignored_and_bails() -> None:
+    arm64 = pytest.importorskip("unicorn.arm64_const")
+    uc, trace = _make_unicorn_env(
+        client_site_words=_valid_stock_prologue(),
+        stock_result=29.0,
+        gem_mp_by_equip_id={9301: 180},
+    )
+    uc.reg_write(arm64.UC_ARM64_REG_X30, RET_SENTINEL)
+    uc.emu_start(INSTALL_FN_VADDR, RET_SENTINEL)
+    assert uc.reg_read(arm64.UC_ARM64_REG_W0) == 1
+
+    # Even with mapped memory and a match at slot 255, min(count, 255) stops at slot 254.
+    container_ptr = _build_fake_container(
+        uc,
+        trace,
+        HEAP_BASE + 0x4000,
+        [9301],
+        vtable_count=300,
+        match_slot=255,
+        poison_f8=UNMAPPED_POISON_PTR,
+    )
+
+    actual_mp, _ = _call_hooked_get_max_mp(uc, container_ptr)
+    assert actual_mp == pytest.approx(29.0)
+    assert trace["get_equipment_calls"] == []
+    assert trace["get_instance_calls"] == 0
+
+
+def test_unicorn_cave_null_klass_returns_stock() -> None:
+    arm64 = pytest.importorskip("unicorn.arm64_const")
+    uc, trace = _make_unicorn_env(
+        client_site_words=_valid_stock_prologue(),
+        stock_result=19.5,
+    )
+    uc.reg_write(arm64.UC_ARM64_REG_X30, RET_SENTINEL)
+    uc.emu_start(INSTALL_FN_VADDR, RET_SENTINEL)
+    assert uc.reg_read(arm64.UC_ARM64_REG_W0) == 1
+
+    container_ptr = _build_fake_container(
+        uc,
+        trace,
+        HEAP_BASE + 0x4000,
+        [9401],
+        klass_addr=0,
+        poison_f8=UNMAPPED_POISON_PTR,
+    )
+    actual_mp, _ = _call_hooked_get_max_mp(uc, container_ptr)
+    assert actual_mp == pytest.approx(19.5)
+    assert trace["get_equipment_calls"] == []
+    assert trace["get_instance_calls"] == 0
 
 
 def test_unicorn_cave_null_data_container_returns_stock() -> None:
@@ -676,6 +977,7 @@ def test_unicorn_cave_null_data_container_returns_stock() -> None:
 
     actual_mp, _ = _call_hooked_get_max_mp(uc, 0)
     assert actual_mp == pytest.approx(33.0)
+    assert trace["get_equipment_calls"] == []
     assert trace["get_instance_calls"] == 0
 
 

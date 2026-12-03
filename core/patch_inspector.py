@@ -2015,7 +2015,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             "MP Gem Bonus (Max MP from MP gems)",
             active,
             "Active (Max MP bonus from MP gems)" if active else "Original",
-            "0xAB336C -> 0xB30D98 installer + 0xB30C88..0xB30FF4 cave checked",
+            "0xAB336C -> 0xB30DB0 installer + 0xB30C88..0xB30FFC cave checked",
         )
     except Exception as exc:
         _feature(

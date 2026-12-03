@@ -79,7 +79,7 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB30990..0xB30B24` | 404 B | same (`0xB301F8..0xB3101C`) | `guild_raid_skill_turn_gate` (07.10: boot word `0xAB3374` -> per-turn gate at `Player$$ExecuteReservedLordSkill` `0x018E6FF0`; preserves `x0..x3`; state `{instance, turn, mask}` at `0xBE62C8..0xBE62D8`) |
 | `0xB30B24..0xB30BC4` | 160 B | same (`0xB301F8..0xB3101C`) | `sione_heros_mark` (12.06: five 32-byte `fwt_valid_soulgear_idx::kIds` stubs) |
 | `0xB30BC4..0xB30C88` | 196 B | same (`0xB301F8..0xB3101C`) | `convert_hex_guard_server` (08.07: server-side `items_for_client_json` non-hex item filter hooked at `0x913A64`) |
-| `0xB30C88..0xB30FF4` | 876 B | same (`0xB301F8..0xB3101C`; `0xB30FF4..0xB3101C` 40 B free tail) | `mp_gem_bonus` (12.07, opt-in: boot word `0xAB336C` -> `0xB30D98` self-relocating installer + `0xB30C88..0xB30D98` `StatContainer.GetMaxMPBonusConstant` `0x16E4EBC` hook body + `0xB30FD0..0xB30FF0` 32 B runtime replay buffer + `0xB30FF0..0xB30FF4` 4 B idempotence flag) |
+| `0xB30C88..0xB30FFC` | 884 B | same (`0xB301F8..0xB3101C`; `0xB30FFC..0xB3101C` 32 B free tail) | `mp_gem_bonus` (12.07, opt-in: boot word `0xAB336C` -> `0xB30DB0` self-relocating installer + `0xB30C88..0xB30DB0` type-safe `StatContainer.GetMaxMPBonusConstant` `0x16E4EBC` hook body + `0xB30FD8..0xB30FF8` 32 B runtime replay buffer + `0xB30FF8..0xB30FFC` 4 B idempotence flag) |
 | `0xB33314..0xB33624` | 784 B | `itanium_demangle::NewExpr::printLeft` (`0xB33314..0xB3384C`) | `campaign_gold` (gold/gene/mana), `recycle_completion_ticket` (+ tail), `event_coin`, `expedition_x10`, `dimension_x10`, `patch_flags`, `guild_raid_client`, `guild_raid_sentinel` |
 | `0xB33634..0xB33724` | 240 B | same (shared exclusive slot) | `battle_arena_save` (`0xB33634..0xB3367C`) + `single_gem_fang_client` (`0xB3367C..0xB336C8`) + `guild_raid_mercenary_client` (`0xB336D8..0xB33724`) |
 | `0xB33724..0xB3384C` | 296 B | same | `campaign_gold` (items at `0xB33734`), `dimension_gene_x10`, `recycle_reward_flag`, `gem_mining_x10`, `honor_points_x2`; `0xB337B4..0xB33800` is the One Modification Stone client cave (0x4C); `0xB33724..0xB33734` (16 B) and `0xB33800..0xB33820` (32 B) are free |
@@ -111,11 +111,11 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
   `alex_awakening_scratch`, beyond the last PT_LOAD `p_memsz` and outside
   every symbol): `guild_raid_skill_turn_gate` per-battle state
   (`{GameStage instance, currentTurnNo, cast bitmask}`).
-- `0xB30FD0..0xB30FF4` (36 B inside `mp_gem_bonus` cave on 16 KB page
+- `0xB30FD8..0xB30FFC` (36 B inside `mp_gem_bonus` cave on 16 KB page
   `0xB30000`, temporarily flipped `PROT_READ|PROT_WRITE|PROT_EXEC` via
   `mprotect` PLT `0xB476D0` during boot installation and restored to
-  `PROT_READ|PROT_EXEC`): 32 B runtime replay buffer (`0xB30FD0..0xB30FF0`) and
-  4 B idempotence magic flag (`0xB30FF0..0xB30FF4`, `0x4D504742`).
+  `PROT_READ|PROT_EXEC`): 32 B runtime replay buffer (`0xB30FD8..0xB30FF8`) and
+  4 B idempotence magic flag (`0xB30FF8..0xB30FFC`, `0x4D504742`).
 
 Two very different bets:
 
@@ -202,7 +202,7 @@ Both `dev_dispatch_log` (`0xB29EBC..0xB2A1BC`) and `dev_handler_timing`
 2. the remaining tail of `AbstractManglingParser::parseUnnamedTypeName`
    (`0xB34F50..0xB34F78`, **40 B** after the Alex reservation);
 3. the remaining tail of `AbstractManglingParser::parseEncoding`
-   (`0xB30FF4..0xB3101C`, **40 B** after `guild_raid_skill_turn_gate`,
+   (`0xB30FFC..0xB3101C`, **32 B** after `guild_raid_skill_turn_gate`,
    `sione_heros_mark`, `convert_hex_guard_server`, and `mp_gem_bonus`);
 4. other verified `demangler-only` candidates from `tools/dead_code_map.py`
    that do not overlap any range registered in `validate_cave_layout()`.
@@ -298,31 +298,34 @@ values intact and charging only 1 Dragon Fang (`0x7F5148` + client gate cave
 
 ### MP Gem Bonus (12.07, opt-in)
 
-`mp_gem_bonus` reserves `0xB30C88..0xB30FF4` (876 B) in the remaining
+`mp_gem_bonus` reserves `0xB30C88..0xB30FFC` (884 B) in the remaining
 `AbstractManglingParser::parseEncoding` tail right after
 `convert_hex_guard_server` (`0xB30BC4..0xB30C88`), staying strictly below
 `0xB31000` so the entire cave, replay buffer, and idempotence flag reside on
 the single 4 KB and 16 KB page `0xB30000`:
 
-- **Boot hook**: `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30D98`) in
+- **Boot hook**: `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30DB0`) in
   `finalize_covault_code_permissions_after_startup` (between `0xAB335C` Fire
   Support and `0xAB3370` `convert_hex_guard`). Preserves live `x0..x3` and
   replays `add x2, x2, #0x3fd` on return.
-- **Self-relocating installer (`0xB30DBC..0xB30F8C`)**: reads the 4 words at
+- **Self-relocating installer (`0xB30DD4..0xB30FA0`)**: reads the 4 words at
   `libil2cpp_base + 0x16E4EBC` (`StatContainer.GetMaxMPBonusConstant`),
   validates prologue structure (rejects all branches, `ret`, `adr`, `adrp`,
   `ldr <literal>`; requires `str d.., [sp, #-N]!` or `stp [sp, ...]` in word 0
   and `stp [sp, ...]` in words 1..3), flips `0xB30000` RWX via `mprotect` PLT
   `0xB476D0` (16 KB aligned), populates the 32 B replay buffer at
-  `0xB30FD0..0xB30FF0`, patches the runtime `replay_buf` and `libil2cpp_base`
+  `0xB30FD8..0xB30FF8`, patches the runtime `replay_buf` and `libil2cpp_base`
   addresses into `cave_body`'s `movz/movk` slots, flushes icache via
   `__clear_cache` (`0xB41794`), installs the 4-word absolute trampoline through
-  `PATCH_IL2CPP_HELPER` (`0xAB575C`), sets `0xB30FF0 = 0x4D504742`, and
+  `PATCH_IL2CPP_HELPER` (`0xAB575C`), sets `0xB30FF8 = 0x4D504742`, and
   restores `PROT_READ|PROT_EXEC`.
-- **Cave body (`0xB30C88..0xB30D98`, 272 B)**: zero PC-relative addressing or
-  literal loads; calls the replay buffer for the stock float result, sums
-  positive `GemAttributes._mp` (`+0x4C`) across `CreatureDataContainer.equipment`
-  (`+0xF8`, capped at `min(max_length, 15)`), and returns `stock + gem_mp`.
+- **Cave body (`0xB30C88..0xB30DB0`, 296 B)**: zero PC-relative addressing or
+  literal loads; calls the replay buffer for the stock float result, walks
+  `dataContainer->klass->vtable[0..min(vtable_count, 255)-1]` (`+0x122` /
+  `+0x130`) to verify `CreatureDataContainer.GetEquipment(int)` (`0x1F714E0`)
+  and bail safely on non-creature `ICharDataContainer` types without reading
+  `+0xF8`, dispatches the matched vtable slot for `i = 0..14`, sums positive
+  `GemAttributes._mp` (`+0x4C`), and returns `stock + gem_mp`.
 
 ### Hero EXP Cap & Limit Break Floor (08.06)
 
