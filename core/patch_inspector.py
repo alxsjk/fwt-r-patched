@@ -311,6 +311,7 @@ from core.guild_raid_protection_persist import inspect_guild_raid_protection_per
 from core.guild_raid_skill_turn_gate import inspect_guild_raid_skill_turn_gate
 from core.hero_shop_offers import inspect_hero_shop_offers
 from core.merlin_auto_support import inspect_merlin_auto_support
+from core.mp_gem_bonus import inspect_mp_gem_bonus
 from core.mythical_shop import inspect_mythical_shop
 from core.perfect_gene_shop import inspect_perfect_gene_shop
 from core.riddle_merc_cancel_fix import (
@@ -2000,6 +2001,27 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "merlin_auto_support",
             "Merlin Slot-1 Auto Support (Magic infusion on Awake CD==1)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 12r. MP Gem Bonus Check (12.07)
+    try:
+        active = inspect_mp_gem_bonus(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "mp_gem_bonus",
+            "MP Gem Bonus (Max MP from MP gems)",
+            active,
+            "Active (Max MP bonus from MP gems)" if active else "Original",
+            "0xAB336C -> 0xB30D98 installer + 0xB30C88..0xB30FF4 cave checked",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "mp_gem_bonus",
+            "MP Gem Bonus (Max MP from MP gems)",
             False,
             "Unknown",
             str(exc),
@@ -3888,6 +3910,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["sione_rebalance"] = "Sione Passive & Poison Terrain Rebalance"
     if options.sione_heros_mark:
         expected["sione_heros_mark"] = "Sione's Hero's Mark — Black Bride's Book"
+    if options.mp_gem_bonus:
+        expected["mp_gem_bonus"] = "MP Gem Bonus (Max MP from MP gems)"
     if options.costume_packages_all:
         expected["costume_packages_all"] = "Complete Costume Packages"
     if options.recycle_six_star:

@@ -165,6 +165,7 @@ FEATURE_GROUPS = (
         Feature("12.04", "sione_awakening", "var_sione_awakening", "--sione-awakening", "Sione Awakening: Your worst nightmare"),
         Feature("12.05", "sione_rebalance", "var_sione_rebalance", "--sione-rebalance", "Sione Passive (30k Atk stack) & Poison Terrain Rebalance"),
         Feature("12.06", "sione_heros_mark", "var_sione_heros_mark", "--sione-heros-mark", "Sione's Hero's Mark — Black Bride's Book"),
+        Feature("12.07", "mp_gem_bonus", "var_mp_gem_bonus", "--mp-gem-bonus", "MP Gem Bonus (Max MP from MP gems)"),
     )),
     FeatureGroup("13", "Heroes and traits", (
         Feature("13.01", "trait_max_quality", "var_trait_max_quality", "--trait-max-quality", "Traits: Max quality on every roll"),

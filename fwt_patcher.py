@@ -382,6 +382,7 @@ def run_cli(args: argparse.Namespace) -> int:
         guild_raid_skill_turn_gate=(args.all or args.guild_raid_skill_turn_gate),
         alex_heros_mark=(args.all or args.alex_heros_mark),
         sione_heros_mark=(args.all or args.sione_heros_mark),
+        mp_gem_bonus=bool(args.mp_gem_bonus),
         guild_raid_skills_max=(args.all or args.guild_raid_skills_max),
         guild_raid_boss_no_counter=(args.all or args.guild_raid_boss_no_counter),
         guild_raid_boss_no_debuff_resist=(
@@ -653,6 +654,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sione-awakening", action="store_true", help="Enable Sione's original Awakening and Your worst nightmare")
     parser.add_argument("--sione-rebalance", action="store_true", help="Rebalance Sione's Passive (30k Attack stack) and add Poison terrain advantage")
     parser.add_argument("--sione-heros-mark", action="store_true", help="Give Sione a Hero's Mark (Black Bride's Book): Skill 1 +4%%-40%% and >=2 Scissors party set effects")
+    parser.add_argument("--mp-gem-bonus", action="store_true", help="Enable Max MP bonus from MP gems via StatContainer.GetMaxMPBonusConstant client hook (opt-in; not included in --all)")
     parser.add_argument("--costume-packages-all", action="store_true", help="Give one copy of each eligible owned costume from packages 3 and 4, up to ten times daily per package")
     parser.add_argument(
         "--recycle-six-star",

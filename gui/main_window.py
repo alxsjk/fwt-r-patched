@@ -643,6 +643,7 @@ class MainWindow(tk.Tk):
         self.var_sione_awakening = tk.BooleanVar(value=True)
         self.var_sione_rebalance = tk.BooleanVar(value=True)
         self.var_sione_heros_mark = tk.BooleanVar(value=True)
+        self.var_mp_gem_bonus = tk.BooleanVar(value=False)
         self.var_costume_packages_all = tk.BooleanVar(value=True)
         self.var_recycle_six_star = tk.BooleanVar(value=True)
         self.var_campaign_shop_discount = tk.BooleanVar(value=True)
@@ -730,6 +731,7 @@ class MainWindow(tk.Tk):
             (self.var_sione_awakening, "Sione Awakening: Your worst nightmare", "Awaken Sione to 6★ and unlock Your worst nightmare (4-turn CD, S3 range/FX, Heuksa AoE/icon, 600-1200% damage, 300% DoT, conditional 16-25% current HP Poison)"),
             (self.var_sione_rebalance, "Sione Passive & Poison Terrain Rebalance", "Adds Poison as Sione's 2nd terrain advantage; From Death restores MP and permanently stacks +3,000 Atk on kill / +6,000 Atk on ally death up to 30,000"),
             (self.var_sione_heros_mark, "Sione's Hero's Mark — Black Bride's Book", "Skill 1 gains +4% to +40% damage (Lv1-10); with >=2 Scissors allies, grants +10% Final Skill Power and +20% Reflect Damage to all party members"),
+            (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (self.var_costume_packages_all, "Complete Costume Packages", "Packages 3 and 4 each give one copy of every eligible owned costume; up to 10 purchases per package daily"),
             (self.var_recycle_six_star, "Recycling Grants 6★ Equipment", "Keeps the native equipment grant and turns all alchemy reward rows into a 6★ piece (grade 5 + secret grade 3, e.g. Absolute Gavel of Defense)"),
             (self.var_campaign_shop_discount, "90% Campaign Shop Discount", "90% discount across campaign shops (Honor, Ancient Coins, Guild Raid, Unknown Paradise, and Friend Shop)"),
@@ -1774,6 +1776,7 @@ class MainWindow(tk.Tk):
             sione_awakening=self.var_sione_awakening.get(),
             sione_rebalance=self.var_sione_rebalance.get(),
             sione_heros_mark=self.var_sione_heros_mark.get(),
+            mp_gem_bonus=self.var_mp_gem_bonus.get(),
             trait_max_quality=self.var_trait_max_quality.get(),
             trait_allow_duplicates=self.var_trait_allow_duplicates.get(),
             trait_multi_unique=self.var_trait_multi_unique.get(),

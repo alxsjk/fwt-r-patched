@@ -105,6 +105,22 @@ from core.merlin_auto_support import (
     TAIL_CAVE_VADDR as MERLIN_AUTO_SUPPORT_TAIL_CAVE_VADDR,
 )
 from core.merlin_auto_support import apply_merlin_auto_support
+from core.mp_gem_bonus import (
+    CAVE_SIZE as MP_GEM_BONUS_CAVE_SIZE,
+)
+from core.mp_gem_bonus import (
+    CAVE_VADDR as MP_GEM_BONUS_CAVE_VADDR,
+)
+from core.mp_gem_bonus import (
+    FLAG_SIZE as MP_GEM_BONUS_FLAG_SIZE,
+)
+from core.mp_gem_bonus import (
+    FLAG_VADDR as MP_GEM_BONUS_FLAG_VADDR,
+)
+from core.mp_gem_bonus import (
+    REPLAY_VADDR as MP_GEM_BONUS_REPLAY_VADDR,
+)
+from core.mp_gem_bonus import apply_mp_gem_bonus
 from core.mythical_shop import apply_mythical_shop
 from core.perfect_gene_shop import apply_perfect_gene_shop
 from core.riddle_merc_cancel_fix import apply_riddle_merc_cancel_fix
@@ -2022,6 +2038,7 @@ EXPECTED_PATCH_COUNTS = {
     "alex_heros_mark": 8,
     "sione_awakening": 1,
     "sione_heros_mark": 5,
+    "mp_gem_bonus": 2,
     "costume_packages_all": 10,
     "equipment_tier_upgrades": 4,
     "recycle_six_star": RECYCLE_SIX_STAR_EXPECTED_ROWS,
@@ -2162,6 +2179,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "guild_raid_skill_turn_gate",
     "alex_heros_mark",
     "sione_heros_mark",
+    "mp_gem_bonus",
     "dev_log_dispatch",
     "dev_build_marker",
     "dev_dispatch_hook",
@@ -2400,6 +2418,7 @@ class PatchOptions:
     guild_raid_skill_turn_gate: bool = False  # One auto-cast per turn for the 3 non-Fire-Support guild skills
     alex_heros_mark: bool = False  # Alex's Hero's Mark "The Unbroken Lance" (12.03)
     sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
+    mp_gem_bonus: bool = False  # MP gems grant Max MP bonus via StatContainer hook (12.07, opt-in)
     trait_max_quality: bool = False  # hero trait rolls always land on top quality (grade 5)
     trait_allow_duplicates: bool = False  # allow repeating the same trait type across slots
     trait_multi_unique: bool = False  # multi-roll trait batches never repeat attribute types
@@ -3803,6 +3822,11 @@ def validate_cave_layout() -> None:
         CONVERT_HEX_GUARD_SERVER_CAVE_VADDR + CONVERT_HEX_GUARD_SERVER_CAVE_SIZE,
     ))
     common_ranges.append((
+        "mp_gem_bonus",
+        MP_GEM_BONUS_CAVE_VADDR,
+        MP_GEM_BONUS_CAVE_VADDR + MP_GEM_BONUS_CAVE_SIZE,
+    ))
+    common_ranges.append((
         "merlin_auto_support",
         MERLIN_AUTO_SUPPORT_CAVE_VADDR,
         MERLIN_AUTO_SUPPORT_CAVE_VADDR + MERLIN_AUTO_SUPPORT_CAVE_SIZE,
@@ -3887,6 +3911,11 @@ def validate_cave_layout() -> None:
             + GUILD_RAID_SKILL_TURN_GATE_STATE_SLOT_SIZE,
         ),
         ("sione_awakening_scratch", 0xBE62D8, 0xBE6338),
+        (
+            "mp_gem_bonus_replay_and_flag",
+            MP_GEM_BONUS_REPLAY_VADDR,
+            MP_GEM_BONUS_FLAG_VADDR + MP_GEM_BONUS_FLAG_SIZE,
+        ),
         # Reserved ELF .data globals bordering our scratch slots
         ("g_manual_setequip_rotation_pair", 0xBE2CB8, 0xBE2CBC),
         ("__emutls_weighted_summon_rng", 0xBE2CC0, 0xBE2CE0),
@@ -7831,6 +7860,9 @@ def apply_all_patches(
 
         so_buf[:] = apply_sione_heros_mark_native(canonical_before, bytes(so_buf))
         record("sione_heros_mark", 5)
+
+    if options.mp_gem_bonus:
+        record("mp_gem_bonus", apply_mp_gem_bonus(so_buf, seg_offset))
 
     if options.merlin_auto_support:
         record(

@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.63. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.64. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -135,6 +135,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 12.04 | Sione Awakening: Your worst nightmare | `--sione-awakening` | `sione_awakening` | `var_sione_awakening` | Yes |
 | 12.05 | Sione Passive (30k Atk stack) & Poison Terrain Rebalance | `--sione-rebalance` | `sione_rebalance` | `var_sione_rebalance` | Yes |
 | 12.06 | Sione's Hero's Mark — Black Bride's Book | `--sione-heros-mark` | `sione_heros_mark` | `var_sione_heros_mark` | Yes |
+| 12.07 | MP Gem Bonus (Max MP from MP gems) | `--mp-gem-bonus` | `mp_gem_bonus` | `var_mp_gem_bonus` | No (opt-in) |
 
 ## 13 — Heroes and traits
 

@@ -7,6 +7,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.64] - 2026-12-03
+
+### Added
+- **MP Gem Bonus (`12.07`, `--mp-gem-bonus`, opt-in / excluded from `--all`)**:
+  - Hooks `StatContainer.GetMaxMPBonusConstant` (0.682 client RVA `0x16E4EBC`) via a self-relocating post-Covault installer at `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30D98`) in the free `AbstractManglingParser::parseEncoding` tail (`0xB30C88..0xB30FF4`, 876 B: 272 B hook body + 549 B installer/helpers + 32 B runtime replay buffer `0xB30FD0` + 4 B idempotence flag `0xB30FF0`).
+  - Reads and structurally validates the 4 stock prologue words at boot (rejecting branches, `ret`, `adr`, `adrp`, and `ldr <literal>`) without baking client bytes, copies them into the replay buffer with an absolute jump back to `RVA + 0x10`, and sums positive `GemAttributes._mp` (`+0x4C`, ignoring stock `-1` sentinels) across `CreatureDataContainer.equipment` (`+0xF8`, capped at `min(max_length, 15)`) via `InventoryGemsManager.get_Instance()` (`0x1EF3778`) and `GetBonusAttributes(long)` (`0x1EF0168`) for all heroes and Guild Raid mercenaries.
+  - Ships opt-in (`--mp-gem-bonus` / GUI toggle `12.07`, disabled by default and omitted from `--all`) until device-validated; covered by Keystone/Capstone checks and Unicorn emulation in `tests/test_mp_gem_bonus.py`.
+
 ## [2.5.63] - 2026-12-02
 
 ### Added
