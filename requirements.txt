@@ -11,7 +11,7 @@ lief==1.0.0
 
 # Runtime client / IL2CPP instrumentation
 # (keeps websockets 13.1 because frida-tools requires websockets<14)
-frida-tools==14.13.1
+frida-tools==14.13.2
 websockets==13.1
 
 # Asset datatable patching (internal flask schedule / honor rewards)
@@ -32,8 +32,8 @@ jmespath==1.1.0
 
 # CLI / configuration / Android helpers
 rich==15.0.0
-typer==0.29.1
+typer==0.29.3
 click==8.5.1
 python-dotenv==1.2.4
-pydantic-settings==2.16.2
+pydantic-settings==2.16.3
 adbutils==2.12.0
