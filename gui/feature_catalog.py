@@ -153,6 +153,13 @@ FEATURE_GROUPS = (
             "--guild-raid-boss-no-resist",
             "Guild Raid boss 0% debuff resistance (effect 127), so non-immune debuffs always land",
         ),
+        Feature(
+            "07.14",
+            "guild_raid_mercenary_gems",
+            "var_guild_raid_mercenary_gems",
+            "--guild-raid-mercenary-gems",
+            "Guild Raid mercenary gem bridge (remaps synthetic negative equip_idx so gems apply)",
+        ),
     )),
     FeatureGroup("08", "Language, network and build", (
         Feature("08.01", "english_localization", "var_english", "--english", "English localization"),

@@ -307,6 +307,7 @@ from core.english_localization import (
 )
 from core.equipment_tier_upgrades import inspect_equipment_tiers
 from core.guild_raid_fire_support import inspect_guild_raid_fire_support
+from core.guild_raid_mercenary_gems import inspect_guild_raid_mercenary_gems
 from core.guild_raid_protection_persist import inspect_guild_raid_protection_persist
 from core.guild_raid_skill_turn_gate import inspect_guild_raid_skill_turn_gate
 from core.hero_shop_offers import inspect_hero_shop_offers
@@ -2022,6 +2023,27 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "mp_gem_bonus",
             "MP Gem Bonus (Max MP from MP gems)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 12s. Guild Raid Mercenary Gem Bridge Check (07.14)
+    try:
+        active = inspect_guild_raid_mercenary_gems(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "guild_raid_mercenary_gems",
+            "Guild Raid Mercenary Gem Bridge (synthetic -> original equip_idx)",
+            active,
+            "Active (mercenary gem remap hooks)" if active else "Original",
+            "0xAB3364 -> 0xB3BD7C installer + 0xB3BC10..0xB3C16C cave checked",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "guild_raid_mercenary_gems",
+            "Guild Raid Mercenary Gem Bridge (synthetic -> original equip_idx)",
             False,
             "Unknown",
             str(exc),
@@ -4002,6 +4024,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.guild_raid_skill_turn_gate:
         expected["guild_raid_skill_turn_gate"] = (
             "Guild Raid Lord-Skill Auto-Cast Once per Turn"
+        )
+    if options.guild_raid_mercenary_gems:
+        expected["guild_raid_mercenary_gems"] = (
+            "Guild Raid Mercenary Gem Bridge (synthetic -> original equip_idx)"
         )
     if options.merlin_auto_support:
         expected["merlin_auto_support"] = (

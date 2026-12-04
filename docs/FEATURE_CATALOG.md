@@ -105,10 +105,11 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 07.11 | Guild Raid boss 0% DR (damage reduction / defence), opt-in; not debuff resistance | `--guild-raid-boss-no-debuff-resist` | `guild_raid_boss_no_debuff_resist` | `var_guild_raid_boss_no_debuff_resist` | Opt-in |
 | 07.12 | Guild Raid boss remove Decrease Defense, HP% DMG, and Weakening immunities | `--guild-raid-boss-no-immunities` | `guild_raid_boss_no_immunities` | `var_guild_raid_boss_no_immunities` | Yes |
 | 07.13 | Guild Raid boss 0% debuff resistance (effect 127), so non-immune debuffs always land | `--guild-raid-boss-no-resist` | `guild_raid_boss_no_resist` | `var_guild_raid_boss_no_resist` | Yes |
+| 07.14 | Guild Raid mercenary gem bridge (remaps synthetic negative equip_idx so gems apply) | `--guild-raid-mercenary-gems` | `guild_raid_mercenary_gems` | `var_guild_raid_mercenary_gems` | Yes |
 
 07.03 uses the configured weekday hero; if absent or invalid, it keeps the
-selected guild mercenary. A hero without a costume remains valid. Socketed gem
-bonuses are still under investigation and are not yet guaranteed.
+selected guild mercenary. A hero without a costume remains valid. Enable 07.14
+(included in `--all`) so socketed gems apply on cloned Guild Raid mercenaries.
 
 ## 08 — Language, network and build
 

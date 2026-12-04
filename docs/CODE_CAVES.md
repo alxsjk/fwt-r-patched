@@ -87,6 +87,7 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB2EA8C..0xB2FAA0` | 4,116 B | `itanium_demangle::AbstractManglingParser::parseExpr` | Alex Awakening (`12.01`) client hooks (currently 4,012 B used) |
 | `0xB2FAA0..0xB2FBA0` | 256 B | same (`0xB2EA8C..0xB2FB9F`) | `alex_heros_mark` (12.03: post-Covault installer at `0xAB3304` plus the `Skill::GetCurrentCoolTime` cooltime-0 payload; 255 B used) |
 | `0xB3981C..0xB39860` | 68 B | `itanium_demangle::DtorName::printLeft` (`0xB3981C..0xB398AC`) | `rune_box_random_roll` (xorshift32 `-slot` + type seed; 76 B free) |
+| `0xB3BC10..0xB3C16C` | 1,372 B | `itanium_demangle::AbstractManglingParser::parseFunctionType` (`0xB3BC10..0xB3C220`; `0xB3C16C..0xB3C220` 180 B free tail) | `guild_raid_mercenary_gems` (07.14: boot word `0xAB3364` -> `0xB3BD7C` self-relocating dual installer + `0xB3BC10..0xB3BCBC` capture stub for `0x16041B4..0x16041C0` + `0xB3BCBC..0xB3BD3C` remap stub for `0x1EF0168` + `0xB3BD40..0xB3BD7C` replay buffers & idempotence flag) |
 
 ### Writable Scratch Slots
 
@@ -111,6 +112,22 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
   `alex_awakening_scratch`, beyond the last PT_LOAD `p_memsz` and outside
   every symbol): `guild_raid_skill_turn_gate` per-battle state
   (`{GameStage instance, currentTurnNo, cast bitmask}`).
+- `0xBE62D8..0xBE6338` (96 B, `sione_awakening_scratch`): writable runtime
+  scratch allocated by extending the final RW `PT_LOAD` segment's `p_memsz`
+  for `sione_awakening` (`12.04`).
+- `0xBE6338..0xBE6B40` (2,056 B, mapped RW page tail right after
+  `sione_awakening_scratch`, ending 1,216 B before 4 KB page end `0xBE7000`
+  and 5,312 B before 16 KB page end `0xBE8000`; `LOAD[4].p_memsz` left
+  untouched to preserve `alex_awakening`'s exact `== 0xBE6268` guard):
+  `guild_raid_mercenary_gems` (`07.14`) 128-entry × 16 B ring-buffer side table
+  (`0xBE6338..0xBE6B38`, `{int64 synthetic_id, int64 original_equip_idx}`) plus
+  monotonic 8-byte write cursor (`0xBE6B38..0xBE6B40`).
+- `0xB3BD40..0xB3BD7C` (60 B inside `guild_raid_mercenary_gems` cave on single
+  16 KB page `0xB38000`, temporarily flipped `PROT_READ|PROT_WRITE|PROT_EXEC`
+  via `mprotect` PLT `0xB476D0` during boot installation and restored to
+  `PROT_READ|PROT_EXEC`): 20 B `replay_a_buf` (`0xB3BD40..0xB3BD54`), 32 B
+  `replay_b_buf` (`0xB3BD58..0xB3BD78`), and 4 B idempotence flag
+  (`0xB3BD78..0xB3BD7C`, `0x47524D47`).
 - `0xB30FD8..0xB30FFC` (36 B inside `mp_gem_bonus` cave on 16 KB page
   `0xB30000`, temporarily flipped `PROT_READ|PROT_WRITE|PROT_EXEC` via
   `mprotect` PLT `0xB476D0` during boot installation and restored to
@@ -326,6 +343,39 @@ the single 4 KB and 16 KB page `0xB30000`:
   and bail safely on non-creature `ICharDataContainer` types without reading
   `+0xF8`, dispatches the matched vtable slot for `i = 0..14`, sums positive
   `GemAttributes._mp` (`+0x4C`), and returns `stock + gem_mp`.
+
+### Guild Raid Mercenary Gem Bridge (07.14)
+
+`guild_raid_mercenary_gems` reserves `0xB3BC10..0xB3C16C` (1,372 B) inside
+`AbstractManglingParser::parseFunctionType` (`0xB3BC10..0xB3C220`, 1,552 B,
+`demangler-only` static candidate; `brk #0` device trap status: NOT DETERMINED
+without a device). All runtime-modified bytes (`hook_a_body`, `hook_b_body`,
+`replay_a_buf`, `replay_b_buf`, `installed_flag`: `0xB3BC10..0xB3BD7C`, 364 B)
+lie strictly below the 16 KB boundary `0xB3C000`, so a single 16 KB
+`mprotect(0xB38000, 0x4000, RWX/RX)` covers every self-patched instruction and
+buffer while the read-only installer (`0xB3BD7C..0xB3C16C`) stays `RX`:
+
+- **Boot hook**: `0xAB3364` (`add x1, x1, #0xeb7` -> `bl 0xB3BD7C`) in
+  `finalize_covault_code_permissions_after_startup` (unused word between
+  `0xAB335C` Fire Support and `0xAB336C` `mp_gem_bonus`, executed on both
+  `w19 == 0` and `w19 != 0` exit paths). Preserves `x0..x3` and replays
+  `add x1, x1, #0xeb7` on return.
+- **Self-relocating dual installer (`0xB3BDA0..0xB3C16C`)**: reads and
+  structurally validates both 4-word client sites at boot (`0x16041B4..0x16041C0`
+  requiring word 3 == `str x8, [x21, #0x10]` and no branches/PC-rel/SP ops;
+  `0x1EF0168..0x1EF0174` requiring a non-PC-relative AArch64 prologue), flips
+  `0xB38000` RWX via `mprotect` PLT `0xB476D0`, zeroes the RW side table and
+  cursor (`0xBE6338..0xBE6B40`), populates `replay_a_buf` (`0xB3BD40`, 20 B)
+  and `replay_b_buf` (`0xB3BD58`, 32 B), patches 5 ASLR-resolved `movz/movk`
+  slots across both bodies, flushes icache via `__clear_cache` (`0xB41794`),
+  installs both 4-word absolute trampolines through `PATCH_IL2CPP_HELPER`
+  (`0xAB575C`), marks `0xB3BD78 = 0x47524D47`, and restores `PROT_READ|PROT_EXEC`.
+- **Hook A capture body (`0xB3BC10..0xB3BCBC`, 172 B)** and **Hook B remap body
+  (`0xB3BCBC..0xB3BD3C`, 128 B)**: zero PC-relative addressing or literal
+  loads. Hook A records `{synthetic < 0, original > 0}` into the 128-slot ring
+  buffer at `0xBE6338..0xBE6B38` (cursor `0xBE6B38..0xBE6B40`); Hook B scans
+  the live window newest-to-oldest when `x1 < 0` and replaces `x1` with the
+  stored original index on hit before replaying the 4 displaced prologue words.
 
 ### Hero EXP Cap & Limit Break Floor (08.06)
 

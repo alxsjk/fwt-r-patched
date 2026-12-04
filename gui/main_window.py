@@ -678,6 +678,7 @@ class MainWindow(tk.Tk):
         self.var_guild_raid_boss_no_resist = tk.BooleanVar(value=True)
         self.var_guild_raid_protection_persist = tk.BooleanVar(value=True)
         self.var_guild_raid_skill_turn_gate = tk.BooleanVar(value=True)
+        self.var_guild_raid_mercenary_gems = tk.BooleanVar(value=True)
         self.var_single_black_hammer = tk.BooleanVar(value=True)
         self.var_equipment_tier_upgrades = tk.BooleanVar(value=True)
         self.var_single_gem_fang = tk.BooleanVar(value=True)
@@ -798,6 +799,11 @@ class MainWindow(tk.Tk):
                 self.var_guild_raid_skill_turn_gate,
                 "Guild Raid Lord Skills Auto-Cast Once per Turn",
                 "Auto-casts Guild Shelling, Absolute Protection and Combat Support at most once per raid turn while reserved; Fire Support keeps its minion gate",
+            ),
+            (
+                self.var_guild_raid_mercenary_gems,
+                "Guild Raid Mercenary Gem Bridge",
+                "Captures cloned mercenary synthetic negative equip_idx values and remaps them in InventoryGemsManager.GetBonusAttributes so socketed gems apply",
             ),
             (self.var_single_black_hammer, "Single Black Hammer (+16..+26)", "Uses one black hammer per transcendence attempt instead of scaling 1, 2, 3..."),
             (self.var_equipment_tier_upgrades, "One Hammer per Equipment Tier", "One hammer advances equipment to +15, +20 or +26, depending on its current tier"),
@@ -1825,6 +1831,7 @@ class MainWindow(tk.Tk):
             guild_raid_boss_no_resist=self.var_guild_raid_boss_no_resist.get(),
             guild_raid_protection_persist=self.var_guild_raid_protection_persist.get(),
             guild_raid_skill_turn_gate=self.var_guild_raid_skill_turn_gate.get(),
+            guild_raid_mercenary_gems=self.var_guild_raid_mercenary_gems.get(),
             single_black_hammer=self.var_single_black_hammer.get(),
             equipment_tier_upgrades=self.var_equipment_tier_upgrades.get(),
             single_gem_fang=self.var_single_gem_fang.get(),

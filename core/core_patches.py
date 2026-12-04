@@ -65,6 +65,28 @@ from core.guild_raid_fire_support import (
     CAVE_VADDR as GUILD_RAID_FIRE_SUPPORT_CAVE_VADDR,
 )
 from core.guild_raid_fire_support import apply_guild_raid_fire_support
+from core.guild_raid_mercenary_gems import (
+    CAVE_SIZE as GUILD_RAID_MERCENARY_GEMS_CAVE_SIZE,
+)
+from core.guild_raid_mercenary_gems import (
+    CAVE_VADDR as GUILD_RAID_MERCENARY_GEMS_CAVE_VADDR,
+)
+from core.guild_raid_mercenary_gems import (
+    FLAG_SIZE as GUILD_RAID_MERCENARY_GEMS_FLAG_SIZE,
+)
+from core.guild_raid_mercenary_gems import (
+    FLAG_VADDR as GUILD_RAID_MERCENARY_GEMS_FLAG_VADDR,
+)
+from core.guild_raid_mercenary_gems import (
+    REPLAY_A_VADDR as GUILD_RAID_MERCENARY_GEMS_REPLAY_A_VADDR,
+)
+from core.guild_raid_mercenary_gems import (
+    SCRATCH_SIZE as GUILD_RAID_MERCENARY_GEMS_SCRATCH_SIZE,
+)
+from core.guild_raid_mercenary_gems import (
+    SCRATCH_VADDR as GUILD_RAID_MERCENARY_GEMS_SCRATCH_VADDR,
+)
+from core.guild_raid_mercenary_gems import apply_guild_raid_mercenary_gems
 from core.guild_raid_protection_persist import (
     CAVE_SIZE as GUILD_RAID_PROTECTION_PERSIST_CAVE_SIZE,
 )
@@ -2055,6 +2077,7 @@ EXPECTED_PATCH_COUNTS = {
     "guild_raid_fire_support": 2,
     "guild_raid_protection_persist": 2,
     "guild_raid_skill_turn_gate": 2,
+    "guild_raid_mercenary_gems": 2,
     "single_black_hammer": 1,
     "single_gem_fang": 5,
     "upgrade_no_fail_above_20": 5,
@@ -2177,6 +2200,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "guild_raid_fire_support",
     "guild_raid_protection_persist",
     "guild_raid_skill_turn_gate",
+    "guild_raid_mercenary_gems",
     "alex_heros_mark",
     "sione_heros_mark",
     "mp_gem_bonus",
@@ -2417,6 +2441,7 @@ class PatchOptions:
     guild_raid_boss_no_immunities: bool = False  # Remove Decrease Defense, HP% DMG & Weakening immunities on Guild Raid bosses
     guild_raid_protection_persist: bool = False  # Absolute Protection DR covers all hits until expiry
     guild_raid_skill_turn_gate: bool = False  # One auto-cast per turn for the 3 non-Fire-Support guild skills
+    guild_raid_mercenary_gems: bool = False  # Bridge synthetic negative equip_idx on Guild Raid mercenaries so socketed gems apply
     alex_heros_mark: bool = False  # Alex's Hero's Mark "The Unbroken Lance" (12.03)
     sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
     mp_gem_bonus: bool = False  # MP gems grant Max MP bonus via StatContainer hook (12.07, opt-in)
@@ -3793,6 +3818,11 @@ def validate_cave_layout() -> None:
         GUILD_RAID_SKILL_TURN_GATE_CAVE_VADDR + GUILD_RAID_SKILL_TURN_GATE_CAVE_SIZE,
     ))
     common_ranges.append((
+        "guild_raid_mercenary_gems",
+        GUILD_RAID_MERCENARY_GEMS_CAVE_VADDR,
+        GUILD_RAID_MERCENARY_GEMS_CAVE_VADDR + GUILD_RAID_MERCENARY_GEMS_CAVE_SIZE,
+    ))
+    common_ranges.append((
         "alex_heros_mark_server",
         ALEX_MARK_SERVER_CAVE_VADDR,
         ALEX_MARK_SERVER_CAVE_VADDR + ALEX_MARK_SERVER_CAVE_SIZE,
@@ -3912,6 +3942,17 @@ def validate_cave_layout() -> None:
             + GUILD_RAID_SKILL_TURN_GATE_STATE_SLOT_SIZE,
         ),
         ("sione_awakening_scratch", 0xBE62D8, 0xBE6338),
+        (
+            "guild_raid_mercenary_gems_table",
+            GUILD_RAID_MERCENARY_GEMS_SCRATCH_VADDR,
+            GUILD_RAID_MERCENARY_GEMS_SCRATCH_VADDR
+            + GUILD_RAID_MERCENARY_GEMS_SCRATCH_SIZE,
+        ),
+        (
+            "guild_raid_mercenary_gems_replay_and_flag",
+            GUILD_RAID_MERCENARY_GEMS_REPLAY_A_VADDR,
+            GUILD_RAID_MERCENARY_GEMS_FLAG_VADDR + GUILD_RAID_MERCENARY_GEMS_FLAG_SIZE,
+        ),
         (
             "mp_gem_bonus_replay_and_flag",
             MP_GEM_BONUS_REPLAY_VADDR,
@@ -7848,6 +7889,12 @@ def apply_all_patches(
         record(
             "guild_raid_skill_turn_gate",
             apply_guild_raid_skill_turn_gate(so_buf, seg_offset),
+        )
+
+    if options.guild_raid_mercenary_gems:
+        record(
+            "guild_raid_mercenary_gems",
+            apply_guild_raid_mercenary_gems(so_buf, seg_offset),
         )
 
     if options.alex_heros_mark:

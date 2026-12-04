@@ -1838,3 +1838,51 @@ handling.
 - Reference patch count: 2 (hook + cave). Ships opt-in (`--mp-gem-bonus`, not
   enabled by `--all`) until device-validated. Emulated end-to-end with Unicorn
   in `tests/test_mp_gem_bonus.py`.
+
+#### 63. `guild_raid_mercenary_gems` — Guild Raid Mercenary Gem Bridge (`07.14`, in `--all`)
+
+- Stock `GameRule.CreateDummyInventoryCreature` (0.682 `dump.cs:391713`,
+  overload at `0x1603CDC`) overwrites each cloned `EquipmentInfo.equip_idx`
+  (`+0x10`, `dump.cs:605969`) with a synthetic negative ID from
+  `GameRule.localInstanceID` (`+0xF0`, `dump.cs:390635`) at `0x16041C0`
+  (`str x8, [x21, #0x10]`). Consequently,
+  `InventoryGemsManager.GetBonusAttributes(long equipIdx)` (0.682 RVA
+  `0x1EF0168`, `dump.cs:505978`) misses `m_equipGems` and returns
+  `EmptyGemAttributes`, zeroing all 9 gem stats on Guild Raid self-mercenaries.
+- Boot hook at `0xAB3364` (`add x1, x1, #0xeb7` -> `bl 0xB3BD7C`, unused word
+  in `finalize_covault_code_permissions_after_startup` reached on both
+  `w19 == 0` and `w19 != 0` exit paths) preserves `x0..x3` and calls
+  `install_mercenary_gems` (`0xB3BDA0`) inside the free
+  `AbstractManglingParser::parseFunctionType` cave (`0xB3BC10..0xB3C16C`,
+  1,372 B).
+- At boot, the self-relocating installer reads and structurally validates both
+  4-word client sites (exact 0.682 bytes are not baked in because
+  `libil2cpp.so` is Covault-encrypted on disk):
+  - **Hook A (`0x16041B4..0x16041C0`, resumes at `0x16041C4`)**: displaces the
+    4-word block ending at `0x16041C0` (`str x8, [x21, #0x10]`, `0xF9000AA8`)
+    so the PC-relative instruction following `0x16041C0` is untouched; rejects
+    branches, PC-relative instructions, and SP-indexed instructions. Reads
+    original `[x21, #0x10]` before calling `replay_a_buf` (`0xB3BD40`, 20 B:
+    4 displaced words + `ret`), then reads the newly written synthetic ID at
+    `[x21, #0x10]`. When `original > 0` (server `equip_idx` starts at `1`;
+    `0` is uninitialized, `-1` is empty) and `synthetic < 0`, records
+    `{synthetic, original}` in the 128-entry ring buffer at
+    `0xBE6338..0xBE6B38` using the monotonic 8-byte cursor at
+    `0xBE6B38..0xBE6B40` (overwriting the oldest slot on wraparound), restores
+    all live registers, and continues at `client_base + 0x16041C4`.
+  - **Hook B (`0x1EF0168..0x1EF0174`, resumes at `0x1EF0178`)**: validates a
+    non-PC-relative AArch64 prologue and copies it into `replay_b_buf`
+    (`0xB3BD58`, 32 B: 4 words + absolute jump to `0x1EF0178`). When `x1 < 0`,
+    scans `min(cursor, 128)` entries newest-to-oldest and replaces `x1` with
+    the stored positive original `equip_idx` on match; non-negative `x1` and
+    misses pass through untouched.
+- Both bodies contain zero PC-relative instructions or literal pools; all
+  runtime-modified cave bytes (`0xB3BC10..0xB3BD7C`) stay strictly on single
+  16 KB page `0xB38000` so one `mprotect(0xB38000, 0x4000, RWX/RX)` suffices.
+  RW scratch `0xBE6338..0xBE6B40` (2,056 B) uses the loader-mapped `LOAD[4]`
+  RW tail page (`0xBE6000..0xBE7000` on 4 KB kernels, `0xBE4000..0xBE8000` on
+  16 KB kernels) without modifying `LOAD[4].p_memsz`, preserving compatibility
+  with `core/alex_awakening.py`'s exact `p_vaddr + p_memsz == 0xBE6268` guard.
+- Reference patch count: 2 (unified cave + boot hook word; client hooks are
+  installed at runtime via `PATCH_IL2CPP_HELPER`). Emulated end-to-end with
+  Unicorn and audited with Capstone in `tests/test_guild_raid_mercenary_gems.py`.

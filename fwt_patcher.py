@@ -380,6 +380,7 @@ def run_cli(args: argparse.Namespace) -> int:
         guild_raid_fire_support=(args.all or args.guild_raid_fire_support),
         guild_raid_protection_persist=(args.all or args.guild_raid_protection_persist),
         guild_raid_skill_turn_gate=(args.all or args.guild_raid_skill_turn_gate),
+        guild_raid_mercenary_gems=(args.all or args.guild_raid_mercenary_gems),
         alex_heros_mark=(args.all or args.alex_heros_mark),
         sione_heros_mark=(args.all or args.sione_heros_mark),
         mp_gem_bonus=bool(args.mp_gem_bonus),
@@ -734,6 +735,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--guild-raid-skill-turn-gate",
         action="store_true",
         help="Auto-cast each of the 3 non-Fire-Support Guild Raid skills at most once per raid turn while reserved",
+    )
+    parser.add_argument(
+        "--guild-raid-mercenary-gems",
+        action="store_true",
+        help="Bridge synthetic negative equip_idx values on Guild Raid mercenaries back to original positive IDs so socketed gems apply",
     )
     parser.add_argument("--single-black-hammer", action="store_true", help="Use 1 black hammer per +16..+26 transcendence attempt")
     parser.add_argument("--equipment-tier-upgrades", action="store_true", help="Use one hammer to complete an equipment transcendence tier")
