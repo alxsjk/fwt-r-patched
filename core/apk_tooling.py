@@ -78,7 +78,6 @@ from core.guild_raid_qol_assets import (
     patch_monsterdata_boss_car_rows,
     patch_monsterdata_boss_dr_rows,
     patch_powermon_boss_immunities_rows,
-    patch_skilleffect_boss_resist_rows,
 )
 from core.version import BUILD_IDENTITY_ENTRY
 

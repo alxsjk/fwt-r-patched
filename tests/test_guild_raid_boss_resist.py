@@ -7,8 +7,8 @@ import pytest
 from core.guild_raid_qol_assets import (
     GUILD_RAID_BOSS_RESIST_EFFECT_ID,
     GUILD_RAID_BOSS_RESIST_EFFECT_TYPE,
-    patch_skilleffect_boss_resist_rows,
     inspect_skilleffect_boss_resist_rows,
+    patch_skilleffect_boss_resist_rows,
 )
 
 
@@ -48,12 +48,15 @@ def test_patch_requires_the_effect_row() -> None:
 def test_inspect_reports_state() -> None:
     rows = [_row()]
     active, message = inspect_skilleffect_boss_resist_rows(rows)
-    assert active is False and "0.300" in message
+    assert active is False
+    assert "0.300" in message
     patch_skilleffect_boss_resist_rows(rows)
     active, message = inspect_skilleffect_boss_resist_rows(rows)
-    assert active is True and "zeroed" in message
+    assert active is True
+    assert "zeroed" in message
 
 
 def test_inspect_reports_missing_row() -> None:
     active, message = inspect_skilleffect_boss_resist_rows([{"_skillEffectId": 1}])
-    assert active is False and "not found" in message
+    assert active is False
+    assert "not found" in message
