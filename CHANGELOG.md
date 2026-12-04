@@ -10,6 +10,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [2.5.64] - 2026-12-03
 
 ### Added
+- **Guild Raid boss 0% debuff resistance (`07.13`, `--guild-raid-boss-no-resist`, in `--all`)**: debuff *resistance* (effect type `127`, `저항력`) is a percentage chance to shrug off a debuff the unit is not fully immune to — distinct from immunity. The 70 Guild Raid boss rows reach exactly one such effect through their skills (`_skillEffectId 36179971`, stock `_effectValue 0.30` + `0.01/level`), and no skill outside the Guild Raid boss set references it, so zeroing that row in all 8 `skilleffecttable*.unity3d` bundles removes the resistance without touching any hero, potential or equipment. Combined with `07.12`, debuffs the bosses are not immune to now land 100% of the time.
+
+### Fixed
+- **`07.11` was zeroing boss DEF, not debuff resistance**: the feature labelled "Guild Raid boss 0% Debuff Resist" writes `_dr = 0.0` in `monsterdata.unity3d`, and `_dr` is the DR (damage reduction / defence) stat — the same stat `StatContainer.GetDRBonusConstant` returns and the DEF gem (`4678`) feeds. It shipped inside `--all` in 2.5.63, so Guild Raid bosses lost 10%–25% DR (about +11% to +33% damage taken). It is now **opt-in only**, out of `--all`, and relabelled in the CLI, GUI and inspector as `0% DR (Defence), not debuff resist`.
+
+### Added
 - **MP Gem Bonus (`12.07`, `--mp-gem-bonus`, opt-in / excluded from `--all`)**:
   - Hooks `StatContainer.GetMaxMPBonusConstant` (0.682 client RVA `0x16E4EBC`) via a self-relocating post-Covault installer at `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30DB0`) in the free `AbstractManglingParser::parseEncoding` tail (`0xB30C88..0xB30FFC`, 884 B: 296 B hook body + 552 B installer/helpers + 32 B runtime replay buffer `0xB30FD8` + 4 B idempotence flag `0xB30FF8`).
   - Reads and structurally validates the 4 stock prologue words at boot (rejecting branches, `ret`, `adr`, `adrp`, and `ldr <literal>`) without baking client bytes, copies them into the replay buffer with an absolute jump back to `RVA + 0x10`, type-checks `dataContainer->klass->vtable` (`+0x122` / `+0x130`, clamped to 255) for `CreatureDataContainer.GetEquipment(int)` (`0x1F714E0`) so non-creature `ICharDataContainer` types bail safely without touching `+0xF8`, dispatches `i = 0..14` through the matched vtable slot, and sums positive `GemAttributes._mp` (`+0x4C`, ignoring stock `-1` sentinels) via `InventoryGemsManager.get_Instance()` (`0x1EF3778`) and `GetBonusAttributes(long)` (`0x1EF0168`) for all heroes and Guild Raid mercenaries.

@@ -66,16 +66,19 @@ from core.guild_raid_qol_assets import (
     GUILD_SKILL_INFO_CLIENT_ASSETS,
     MONSTER_DATA_CLIENT_ASSET_PATH,
     POWERMON_CLIENT_ASSET_PATH,
+    SKILLEFFECT_CLIENT_ASSET_PATH,
     inspect_guildskilldata_max_rows,
     inspect_guildskillinfo_max_rows,
     inspect_monsterdata_boss_car_rows,
     inspect_monsterdata_boss_dr_rows,
     inspect_powermon_boss_immunities_rows,
+    inspect_skilleffect_boss_resist_rows,
     patch_guildskilldata_max_rows,
     patch_guildskillinfo_max_rows,
     patch_monsterdata_boss_car_rows,
     patch_monsterdata_boss_dr_rows,
     patch_powermon_boss_immunities_rows,
+    patch_skilleffect_boss_resist_rows,
 )
 from core.version import BUILD_IDENTITY_ENTRY
 
@@ -1049,6 +1052,20 @@ def inspect_guild_raid_boss_no_immunities_assets(
     if rows is None:
         return False, error or "powermon.unity3d unavailable"
     return inspect_powermon_boss_immunities_rows(rows)
+
+
+def inspect_guild_raid_boss_no_resist_assets(
+    archive: zipfile.ZipFile,
+) -> tuple[bool, str]:
+    """Checks zeroed Guild Raid boss debuff resistance in skilleffecttable.unity3d."""
+    rows, error = _read_datatable_rows(
+        archive,
+        SKILLEFFECT_CLIENT_ASSET_PATH,
+        label="skilleffecttable.unity3d",
+    )
+    if rows is None:
+        return False, error or "skilleffecttable.unity3d unavailable"
+    return inspect_skilleffect_boss_resist_rows(rows)
 
 
 def _worldboss_cycle_client_digest(rows: list[dict[str, Any]]) -> tuple[int, str]:
@@ -2610,6 +2627,11 @@ def _patch_resources_zip_file(
                 "powermon.unity3d",
                 r"files/Resources/datatable/powermon\.unity3d$",
             ),
+            (
+                options.guild_raid_boss_no_resist,
+                "skilleffecttable",
+                r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$",
+            ),
             (options.english_localization, "stringtableenglish.unity3d", r"files/Resources/datatable/stringtableenglish\.unity3d$"),
             (options.english_localization, "shipyarddataenglish.unity3d", r"files/Resources/datatable/shipyarddataenglish\.unity3d$"),
             (
@@ -2726,6 +2748,25 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Sione Hero's Mark resources: {exc}")
 
+        if options.guild_raid_boss_no_resist:
+            from core.guild_raid_qol_assets import prepare_guild_raid_boss_resist_assets
+
+            try:
+                resist_assets = prepare_guild_raid_boss_resist_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if resist_assets:
+                    replacements.update(resist_assets)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared Guild Raid boss 0% debuff resistance in {len(resist_assets)} skilleffecttable bundles"
+                        )
+                elif log_fn:
+                    log_fn("Skipped Guild Raid boss resistance: already zeroed")
+            except Exception as exc:
+                failures.append(f"Guild Raid boss resistance: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -2804,6 +2845,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.guild_raid_boss_no_counter
         or options.guild_raid_boss_no_debuff_resist
         or options.guild_raid_boss_no_immunities
+        or options.guild_raid_boss_no_resist
     )
 
 

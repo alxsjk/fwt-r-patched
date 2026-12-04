@@ -102,8 +102,9 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 07.08 | Guild Raid boss 0% counterattack rate | `--guild-raid-boss-no-counter` | `guild_raid_boss_no_counter` | `var_guild_raid_boss_no_counter` | Yes |
 | 07.09 | Guild Raid Absolute Protection persists for all hits | `--guild-raid-protection-persist` | `guild_raid_protection_persist` | `var_guild_raid_protection_persist` | Yes |
 | 07.10 | Guild Raid lord skills auto-cast at most once per turn (Fire Support untouched) | `--guild-raid-skill-turn-gate` | `guild_raid_skill_turn_gate` | `var_guild_raid_skill_turn_gate` | Yes |
-| 07.11 | Guild Raid boss 0% debuff resistance across all spawn levels | `--guild-raid-boss-no-debuff-resist` | `guild_raid_boss_no_debuff_resist` | `var_guild_raid_boss_no_debuff_resist` | Yes |
+| 07.11 | Guild Raid boss 0% DR (damage reduction / defence), opt-in; not debuff resistance | `--guild-raid-boss-no-debuff-resist` | `guild_raid_boss_no_debuff_resist` | `var_guild_raid_boss_no_debuff_resist` | Opt-in |
 | 07.12 | Guild Raid boss remove Decrease Defense, HP% DMG, and Weakening immunities | `--guild-raid-boss-no-immunities` | `guild_raid_boss_no_immunities` | `var_guild_raid_boss_no_immunities` | Yes |
+| 07.13 | Guild Raid boss 0% debuff resistance (effect 127), so non-immune debuffs always land | `--guild-raid-boss-no-resist` | `guild_raid_boss_no_resist` | `var_guild_raid_boss_no_resist` | Yes |
 
 07.03 uses the configured weekday hero; if absent or invalid, it keeps the
 selected guild mercenary. A hero without a costume remains valid. Socketed gem

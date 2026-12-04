@@ -210,6 +210,114 @@ def inspect_monsterdata_boss_car_rows(rows: list[dict[str, Any]]) -> tuple[bool,
 
 
 POWERMON_CLIENT_ASSET_PATH = "files/Resources/datatable/powermon.unity3d"
+
+# Feature 07.13 — Guild Raid boss debuff RESISTANCE (not immunity, not DR).
+# Resistance is effect type 127 ("저항력"): a percentage chance to shrug off a
+# debuff the unit is not fully immune to. The 70 Guild Raid boss rows reach
+# exactly ONE such effect through their skills (boss -> creaturedata -> skill ->
+# effect), and no skill outside the Guild Raid boss set references it:
+#   effect 36179971 (_skillEffectId), stock _effectValue 0.30 + 0.01/level
+# so zeroing that row in skilleffecttable*.unity3d removes the resistance
+# without touching any hero, potential or equipment.
+SKILLEFFECT_CLIENT_ASSET_PATH = "files/Resources/datatable/skilleffecttable.unity3d"
+GUILD_RAID_BOSS_RESIST_EFFECT_ID = 36179971
+GUILD_RAID_BOSS_RESIST_EFFECT_TYPE = 127
+GUILD_RAID_BOSS_RESIST_STOCK_VALUE = 0.30
+GUILD_RAID_BOSS_RESIST_STOCK_FACTOR = 0.01
+
+
+def patch_skilleffect_boss_resist_rows(rows: list[dict[str, Any]]) -> int:
+    """Zeroes the Guild Raid boss debuff-resistance effect row (07.13)."""
+    changed = 0
+    found = 0
+    for row in rows:
+        if int(row.get("_skillEffectId", -1)) != GUILD_RAID_BOSS_RESIST_EFFECT_ID:
+            continue
+        found += 1
+        if int(row.get("_skillEffectType", -1)) != GUILD_RAID_BOSS_RESIST_EFFECT_TYPE:
+            raise ValueError(
+                f"effect {GUILD_RAID_BOSS_RESIST_EFFECT_ID} is type "
+                f"{row.get('_skillEffectType')!r}, expected {GUILD_RAID_BOSS_RESIST_EFFECT_TYPE}"
+            )
+        value = float(row.get("_effectValue", 0.0))
+        factor = float(row.get("_effectValueFactor", 0.0))
+        if math.isclose(value, 0.0, abs_tol=1e-6) and math.isclose(factor, 0.0, abs_tol=1e-6):
+            continue
+        if not (
+            math.isclose(value, GUILD_RAID_BOSS_RESIST_STOCK_VALUE, abs_tol=1e-4)
+            and math.isclose(factor, GUILD_RAID_BOSS_RESIST_STOCK_FACTOR, abs_tol=1e-4)
+        ):
+            raise ValueError(
+                f"Unexpected stock resistance values for effect "
+                f"{GUILD_RAID_BOSS_RESIST_EFFECT_ID}: value={value!r} factor={factor!r}"
+            )
+        row["_effectValue"] = 0.0
+        row["_effectValueFactor"] = 0.0
+        changed += 1
+    if not found:
+        raise ValueError(
+            f"effect {GUILD_RAID_BOSS_RESIST_EFFECT_ID} not found in skilleffecttable"
+        )
+    return changed
+
+
+def prepare_guild_raid_boss_resist_assets(archive, existing_replacements=None):
+    """Builds the 07.13 skilleffecttable replacements, composing with pending edits.
+
+    Uses the same contract as the other multi-feature table owners
+    (``prepare_*_assets(archive, existing_replacements=...)``): a bundle that
+    another feature already rewrote is patched on top of *that* byte stream, so
+    two features can own the same datatable without losing each other's rows.
+    """
+    import re
+
+    import UnityPy
+
+    from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
+
+    existing_replacements = existing_replacements or {}
+    pattern = re.compile(r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$")
+    result: dict[str, bytes] = {}
+    for name in archive.namelist():
+        if not pattern.match(name):
+            continue
+        data = existing_replacements.get(name) or archive.read(name)
+        clear, key, iv = _decrypt_datatable(data)
+        env = UnityPy.load(clear)
+        changed = 0
+        for obj in env.objects:
+            if obj.type.name != "MonoBehaviour":
+                continue
+            tree = obj.read_typetree()
+            rows = tree.get("_data") or []
+            if not isinstance(rows, list):
+                continue
+            delta = patch_skilleffect_boss_resist_rows(rows)
+            if delta:
+                obj.save_typetree(tree)
+                changed += delta
+        if changed:
+            new_clear = bytes(getattr(env.file, "save")(packer="original"))  # noqa: B009
+            patched = _encrypt_datatable(new_clear, key, iv)
+            if patched != data:
+                result[name] = patched
+    return result
+
+
+def inspect_skilleffect_boss_resist_rows(rows: list[dict[str, Any]]) -> tuple[bool, str]:
+    """Inspects the Guild Raid boss debuff-resistance effect row (07.13)."""
+    matched = [
+        r for r in rows
+        if int(r.get("_skillEffectId", -1)) == GUILD_RAID_BOSS_RESIST_EFFECT_ID
+    ]
+    if not matched:
+        return False, f"effect {GUILD_RAID_BOSS_RESIST_EFFECT_ID} not found"
+    value = float(matched[0].get("_effectValue", -1.0))
+    factor = float(matched[0].get("_effectValueFactor", -1.0))
+    if math.isclose(value, 0.0, abs_tol=1e-6) and math.isclose(factor, 0.0, abs_tol=1e-6):
+        return True, "Guild Raid boss debuff resistance zeroed (0.0 flat, 0.0/level)"
+    return False, f"Guild Raid boss debuff resistance still {value:.3f} flat + {factor:.3f}/level"
+
 GUILD_RAID_BOSS_REMOVED_IMMUNITIES: frozenset[int] = frozenset({22, 33, 72, 79, 132})
 _STOCK_BOSS_DR_VALUES = (-1.0, 10.0, 15.0, 20.0, 22.5, 25.0)
 

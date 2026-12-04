@@ -2412,7 +2412,8 @@ class PatchOptions:
     guild_raid_fire_support: bool = False  # Fire Support 100% HP + minion-aware auto-cast
     guild_raid_skills_max: bool = False    # Max remaining 3 Guild Raid skills (1M/100%)
     guild_raid_boss_no_counter: bool = False  # Zero Guild Raid boss counter rate (0%)
-    guild_raid_boss_no_debuff_resist: bool = False  # Zero Guild Raid boss debuff resist (0%)
+    guild_raid_boss_no_debuff_resist: bool = False  # Zero Guild Raid boss DR/defence (0%), opt-in; NOT debuff resistance
+    guild_raid_boss_no_resist: bool = False  # Zero Guild Raid boss debuff resistance (effect 127, id 36179971)
     guild_raid_boss_no_immunities: bool = False  # Remove Decrease Defense, HP% DMG & Weakening immunities on Guild Raid bosses
     guild_raid_protection_persist: bool = False  # Absolute Protection DR covers all hits until expiry
     guild_raid_skill_turn_gate: bool = False  # One auto-cast per turn for the 3 non-Fire-Support guild skills

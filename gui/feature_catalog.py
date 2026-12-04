@@ -137,7 +137,7 @@ FEATURE_GROUPS = (
             "guild_raid_boss_no_debuff_resist",
             "var_guild_raid_boss_no_debuff_resist",
             "--guild-raid-boss-no-debuff-resist",
-            "Guild Raid boss 0% debuff resistance across all spawn levels",
+            "Guild Raid boss 0% DR (damage reduction / defence), opt-in; not debuff resistance",
         ),
         Feature(
             "07.12",
@@ -145,6 +145,13 @@ FEATURE_GROUPS = (
             "var_guild_raid_boss_no_immunities",
             "--guild-raid-boss-no-immunities",
             "Guild Raid boss remove Decrease Defense, HP% DMG, and Weakening immunities",
+        ),
+        Feature(
+            "07.13",
+            "guild_raid_boss_no_resist",
+            "var_guild_raid_boss_no_resist",
+            "--guild-raid-boss-no-resist",
+            "Guild Raid boss 0% debuff resistance (effect 127), so non-immune debuffs always land",
         ),
     )),
     FeatureGroup("08", "Language, network and build", (

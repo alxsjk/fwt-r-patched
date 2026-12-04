@@ -675,6 +675,7 @@ class MainWindow(tk.Tk):
         self.var_guild_raid_boss_no_counter = tk.BooleanVar(value=True)
         self.var_guild_raid_boss_no_debuff_resist = tk.BooleanVar(value=True)
         self.var_guild_raid_boss_no_immunities = tk.BooleanVar(value=True)
+        self.var_guild_raid_boss_no_resist = tk.BooleanVar(value=True)
         self.var_guild_raid_protection_persist = tk.BooleanVar(value=True)
         self.var_guild_raid_skill_turn_gate = tk.BooleanVar(value=True)
         self.var_single_black_hammer = tk.BooleanVar(value=True)
@@ -775,13 +776,18 @@ class MainWindow(tk.Tk):
             ),
             (
                 self.var_guild_raid_boss_no_debuff_resist,
-                "Guild Raid Boss 0% Debuff Resist",
-                "Sets all Guild Raid boss debuff resistance (_dr) to 0% across all spawn levels",
+                "Guild Raid Boss 0% DR (Defence) — NOT debuff resist",
+                "Sets all Guild Raid boss DR (damage reduction, _dr) to 0% across all spawn levels. This is the damage-reduction stat, not debuff resistance.",
             ),
             (
                 self.var_guild_raid_boss_no_immunities,
                 "Guild Raid Boss Remove DD/HP%/Weakening Immunities",
                 "Removes Decrease Defense, HP% DMG, and Weakening immunities from all 70 Guild Raid bosses",
+            ),
+            (
+                self.var_guild_raid_boss_no_resist,
+                "Guild Raid Boss 0% Debuff Resistance",
+                "Zeros the bosses' debuff resistance (effect 127, id 36179971), so debuffs they are not immune to land 100% of the time",
             ),
             (
                 self.var_guild_raid_protection_persist,
@@ -1816,6 +1822,7 @@ class MainWindow(tk.Tk):
             guild_raid_boss_no_counter=self.var_guild_raid_boss_no_counter.get(),
             guild_raid_boss_no_debuff_resist=self.var_guild_raid_boss_no_debuff_resist.get(),
             guild_raid_boss_no_immunities=self.var_guild_raid_boss_no_immunities.get(),
+            guild_raid_boss_no_resist=self.var_guild_raid_boss_no_resist.get(),
             guild_raid_protection_persist=self.var_guild_raid_protection_persist.get(),
             guild_raid_skill_turn_gate=self.var_guild_raid_skill_turn_gate.get(),
             single_black_hammer=self.var_single_black_hammer.get(),

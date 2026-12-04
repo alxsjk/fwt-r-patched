@@ -3357,6 +3357,7 @@ def _inspect_apk_resources(
         inspect_guild_raid_boss_no_counter_assets,
         inspect_guild_raid_boss_no_debuff_resist_assets,
         inspect_guild_raid_boss_no_immunities_assets,
+        inspect_guild_raid_boss_no_resist_assets,
         inspect_guild_raid_fire_support_assets,
         inspect_guild_raid_skills_max_assets,
         inspect_limit_break_cost_assets,
@@ -3632,7 +3633,7 @@ def _inspect_apk_resources(
         ),
         (
             "guild_raid_boss_no_debuff_resist",
-            "Guild Raid Boss 0% Debuff Resist",
+            "Guild Raid Boss 0% DR (Defence), not debuff resist",
             "Active (all 70 Guild Raid bosses at 0% debuff resist across all spawns)",
             inspect_guild_raid_boss_no_debuff_resist_assets,
         ),
@@ -3641,6 +3642,12 @@ def _inspect_apk_resources(
             "Guild Raid Boss Remove DD/HP%/Weakening Immunities",
             "Active (Decrease Defense, HP% DMG, and Weakening enabled on all 70 bosses)",
             inspect_guild_raid_boss_no_immunities_assets,
+        ),
+        (
+            "guild_raid_boss_no_resist",
+            "Guild Raid Boss 0% Debuff Resistance",
+            "Active (boss resistance effect 36179971 zeroed)",
+            inspect_guild_raid_boss_no_resist_assets,
         ),
         (
             "alex_rebalance",
@@ -4005,9 +4012,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.guild_raid_boss_no_counter:
         expected["guild_raid_boss_no_counter"] = "Guild Raid Boss 0% Counter Rate"
     if options.guild_raid_boss_no_debuff_resist:
-        expected["guild_raid_boss_no_debuff_resist"] = "Guild Raid Boss 0% Debuff Resist"
+        expected["guild_raid_boss_no_debuff_resist"] = "Guild Raid Boss 0% DR (Defence), not debuff resist"
     if options.guild_raid_boss_no_immunities:
         expected["guild_raid_boss_no_immunities"] = "Guild Raid Boss Remove DD/HP%/Weakening Immunities"
+        expected["guild_raid_boss_no_resist"] = "Guild Raid Boss 0% Debuff Resistance"
     if options.single_black_hammer:
         expected["single_black_hammer"] = "Single Black Hammer (+16..+26)"
     if options.equipment_tier_upgrades:

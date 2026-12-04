@@ -385,12 +385,17 @@ def run_cli(args: argparse.Namespace) -> int:
         mp_gem_bonus=bool(args.mp_gem_bonus),
         guild_raid_skills_max=(args.all or args.guild_raid_skills_max),
         guild_raid_boss_no_counter=(args.all or args.guild_raid_boss_no_counter),
-        guild_raid_boss_no_debuff_resist=(
-            args.all or args.guild_raid_boss_no_debuff_resist
-        ),
+        # Opt-in only: this zeroes the boss's DR (damage reduction / defence) stat,
+        # NOT its debuff resistance. It was mislabelled as "debuff resist" and was
+        # part of --all by mistake, which made Guild Raid bosses take +11%..+33%
+        # more damage. Debuff resistance is effect type 127 (see the
+        # guild_raid_boss_no_resist feature), a different thing entirely.
+        guild_raid_boss_no_debuff_resist=bool(args.guild_raid_boss_no_debuff_resist),
+
         guild_raid_boss_no_immunities=(
             args.all or args.guild_raid_boss_no_immunities
         ),
+        guild_raid_boss_no_resist=(args.all or args.guild_raid_boss_no_resist),
         single_black_hammer=(args.all or args.single_black_hammer),
         equipment_tier_upgrades=(args.all or args.equipment_tier_upgrades),
         single_gem_fang=(args.all or args.single_gem_fang),
@@ -708,12 +713,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--guild-raid-boss-no-debuff-resist",
         action="store_true",
-        help="Set Guild Raid boss debuff resistance (_dr) to 0%% across all spawn levels",
+        help="Set Guild Raid boss DR (damage reduction / defence) to 0%% across all spawn levels; this is NOT debuff resistance",
     )
     parser.add_argument(
         "--guild-raid-boss-no-immunities",
         action="store_true",
         help="Remove Decrease Defense, HP%% DMG, and Weakening immunities from all Guild Raid bosses",
+    )
+    parser.add_argument(
+        "--guild-raid-boss-no-resist",
+        action="store_true",
+        help="Zero the Guild Raid bosses' debuff resistance (effect 127, id 36179971) so non-immune debuffs always land",
     )
     parser.add_argument(
         "--guild-raid-protection-persist",
