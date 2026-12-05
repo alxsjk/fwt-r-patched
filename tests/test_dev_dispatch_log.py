@@ -53,6 +53,7 @@ from core.core_patches import (
     encode_ldr_x,
     encode_ldrb,
     encode_mov_w,
+    encode_mov_x,
     encode_movk_x,
     encode_movz_w,
     encode_movz_x,
@@ -96,6 +97,7 @@ def test_encoders_round_trip_through_capstone():
         (encode_strb(8, 9, 0), "strb", "w8, [x9]"),
         (encode_movz_x(1, 0x1000), "mov", "x1, #0x1000"),
         (encode_mov_w(3, 11), "add", "w3, w11, #0"),  # mov w3, w11
+        (encode_mov_x(4, 5), "add", "x4, x5, #0"),  # mov x4, x5 (64-bit)
         (encode_add_w_imm(11, 11, 1), "add", "w11, w11, #1"),
         (encode_movz_w(0, 4), "mov", "w0, #4"),
         (encode_add_imm(1, 1, 0x120), "add", "x1, x1, #0x120"),
@@ -254,6 +256,7 @@ def _emulate(
     log: bool = True,
     marker: str = "",
     mprotect_succeeds: bool = True,
+    payload_addr: int = 0x7F0000,
 ) -> Emulation:
     pytest.importorskip("unicorn")
     from unicorn import UC_ARCH_ARM64, UC_HOOK_CODE, UC_MODE_ARM, Uc
@@ -275,10 +278,11 @@ def _emulate(
     )
 
     stack_top = 0x10080000
-    payload_addr = 0x7F0000
     sentinel = 0x20000000
     uc = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
     uc.mem_map(0x700000, 0x100000)  # hook site + payload
+    if not (0x700000 <= payload_addr < 0x800000):
+        uc.mem_map(payload_addr & ~0xFFF, 0x1000)
     uc.mem_map(0xB00000, 0x200000)  # cave + PLT stubs
     uc.mem_map(stack_top - 0x100000, 0x100000)
     uc.mem_map(sentinel, 0x1000)
@@ -431,6 +435,18 @@ def test_cave_logs_the_whole_body_when_limit_is_zero():
     result = _emulate(limit=0, payload=payload)
     assert result.fmt == b"%u %s"
     assert result.arg3 == 1
+    assert result.payload == payload
+
+
+@pytest.mark.parametrize(
+    ("limit", "counters"),
+    [(0, True), (0, False), (24, False)],
+)
+def test_cave_preserves_64bit_payload_pointer_above_4gib(limit: int, counters: bool):
+    """ARM64 heap pointers above 4 GiB must not be truncated by mov w<rd>, w5."""
+    payload = b'{"cmd":"GAME_RESULT","is_win":false}'
+    high_addr = 0x70_7E2D_3130
+    result = _emulate(limit=limit, payload=payload, counters=counters, payload_addr=high_addr)
     assert result.payload == payload
 
 

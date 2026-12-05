@@ -47,7 +47,13 @@ def _server_ranges(reference: bytes) -> list[tuple[int, int]]:
     ]
 
 
-def apply_alex_awakening(reference: bytes, patched: bytes, *, diagnostics: bool = False) -> bytes:
+def apply_alex_awakening(
+    reference: bytes,
+    patched: bytes,
+    *,
+    diagnostics: bool = False,
+    use_skill3_anim: bool = False,
+) -> bytes:
     """Compose native and client hooks, rejecting overlap with other patches."""
     from core.alex_awakening_client import (
         CLIENT_CAVE_START,
@@ -66,7 +72,10 @@ def apply_alex_awakening(reference: bytes, patched: bytes, *, diagnostics: bool 
             raise ValueError(f"Alex Awakening overlaps an existing patch at {offset:#x}")
         output[offset:offset + size] = candidate[offset:offset + size]
 
-    late_branch, cave_bytes = assemble_client_cave(diagnostics=diagnostics)
+    late_branch, cave_bytes = assemble_client_cave(
+        diagnostics=diagnostics,
+        use_skill3_anim=use_skill3_anim,
+    )
     loads = read_load_segments(reference)
     cave_offset = translate_vaddr(loads, CLIENT_CAVE_START, len(cave_bytes))
     late_offset = translate_vaddr(loads, RELEASE_LATE_HOOK_SITE, len(late_branch))
@@ -82,11 +91,17 @@ def apply_alex_awakening(reference: bytes, patched: bytes, *, diagnostics: bool 
 
 def inspect_alex_awakening_native(data: bytes | bytearray) -> bool:
     """Independently check the fixed reference-build native patch fingerprints."""
+    from core.alex_awakening_client import assemble_client_cave
+
     raw = bytes(data)
     loads = read_load_segments(raw)
-    hashes = (
-        (0xB2EA8C, 4012, "cde20c9ae09969390e68cb6fa36894a18e5d97fe243737f14f86137841ac0aa4"),
-        (0xB34D44, 524, "080c6b41acf00777b178b811ff2cb34e65b79427e6a75605535a874327508091"),
+    valid_client_hashes = {
+        "cde20c9ae09969390e68cb6fa36894a18e5d97fe243737f14f86137841ac0aa4",
+        hashlib.sha256(assemble_client_cave(use_skill3_anim=True)[1]).hexdigest(),
+    }
+    hashes: tuple[tuple[int, int, set[str]], ...] = (
+        (0xB2EA8C, 4012, valid_client_hashes),
+        (0xB34D44, 524, {"080c6b41acf00777b178b811ff2cb34e65b79427e6a75605535a874327508091"}),
     )
     signatures = (
         (0x6DADFC, "860113008101100082011000840110008301100085011000"),
@@ -95,26 +110,26 @@ def inspect_alex_awakening_native(data: bytes | bytearray) -> bool:
         (0x8C3B70, "cdc40914"), (0xA11EF4, "fc8b0414"),
         (0xAB3378, "c5ed0194"),
     )
-    for address, size, expected_digest in hashes:
+    for address, size, expected_digests in hashes:
         offset = translate_vaddr(loads, address, size)
-        if hashlib.sha256(raw[offset:offset + size]).hexdigest() != expected_digest:
+        if hashlib.sha256(raw[offset:offset + size]).hexdigest() not in expected_digests:
             return False
-    chained_signatures = {
-        0x9029B8: "4c9a0814",   # b 0xB292E8 (Sione -> Alex)
-        0x8C39D0: "ac960914",   # b 0xB29480
-        0x800E00: "aca10c14",   # b 0xB294B0
-        0xA3608C: "cdcc0314",   # b 0xB293C0
-        0x8C3B70: "24960914",   # b 0xB29400
-        0xA11EF4: "535d0414",   # b 0xB29440
-        0xAB3378: "66d80194",   # bl 0xB29510
+    chained_signatures: dict[int, set[str]] = {
+        0x9029B8: {"4c9a0814"},   # b 0xB292E8 (Sione -> Alex)
+        0x8C39D0: {"ac960914"},   # b 0xB29480
+        0x800E00: {"aca10c14"},   # b 0xB294B0
+        0xA3608C: {"cdcc0314"},   # b 0xB293C0
+        0x8C3B70: {"24960914"},   # b 0xB29400
+        0xA11EF4: {"535d0414"},   # b 0xB29440
+        0xAB3378: {"66d80194", "22d90194"},   # bl 0xB29510 (Sione) or bl 0xB29800 (awake clips)
     }
     for address, expected_hex in signatures:
         expected = bytes.fromhex(expected_hex)
         offset = translate_vaddr(loads, address, len(expected))
         actual = raw[offset:offset + len(expected)]
         if actual != expected:
-            chained_hex = chained_signatures.get(address)
-            if not chained_hex or actual != bytes.fromhex(chained_hex):
+            chained_hexes = chained_signatures.get(address, set())
+            if actual.hex() not in chained_hexes:
                 return False
     if len(raw) < 64 or raw[:4] != b"\x7fELF" or raw[4] != 2 or raw[5] != 1:
         return False

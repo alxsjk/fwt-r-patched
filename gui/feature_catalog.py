@@ -52,7 +52,7 @@ FEATURE_GROUPS = (
         Feature("02.10", "surprise_transcendence_package", "var_surprise_transcendence_package", "--surprise-transcendence-package", "Surprise Transcendence Package 2"),
         Feature("02.11", "event_perfect_gene_1000", "var_event_perfect_gene_1000", "--event-perfect-gene-1000", "Event Shop Perfect Gene (10x100/day = 1,000/day)"),
     )),
-    FeatureGroup("03", "Equipment and soulgear", (
+    FeatureGroup("03", "Equipment, soulgear and costumes", (
         Feature("03.01", "recycle_six_star", "var_recycle_six_star", "--recycle-six-star", "Recycling grants 6-star equipment"),
         Feature("03.02", "option_max_attributes", "var_option_max_attributes", "--option-max-attributes", "Max quality on every option roll"),
         Feature("03.03", "equipment_lock_fix", "var_equipment_lock_fix", "--equipment-lock-fix", "Preserve locked equipment options"),
@@ -64,6 +64,11 @@ FEATURE_GROUPS = (
         Feature("03.09", "soulgear_enchant_always", "var_soulgear_enchant_always", "--soulgear-enchant-always", "Guaranteed soulgear enchant"),
         Feature("03.10", "sacred_lands_restore", "var_sacred_lands_restore", "--sacred-lands-restore", "Restore Sacred Lands set"),
         Feature("03.11", "equipment_tier_upgrades", "var_equipment_tier_upgrades", "--equipment-tier-upgrades", "One hammer per equipment tier"),
+        Feature("03.12", "equipment_guaranteed_10", "var_equipment_guaranteed_10", "--equipment-guaranteed-10", "Equipment Guaranteed Enhancement reaches +10"),
+        Feature("03.13", "soulgear_enhance_max", "var_soulgear_enhance_max", "--soulgear-enhance-max", "Soul Gear Enhance one-click max (+10, total cost)"),
+        Feature("03.14", "soulgear_upgrade_max", "var_soulgear_upgrade_max", "--soulgear-upgrade-max", "Soul Gear Upgrade one-click max (Lv 5, step-1 price)"),
+        Feature("03.15", "costume_enchant_max", "var_costume_enchant_max", "--costume-enchant-max", "Costume Enchant one-click max (+10, step-1 price)"),
+        Feature("03.16", "costume_upgrade_max", "var_costume_upgrade_max", "--costume-upgrade-max", "Costume Upgrade one-click max (Lv 5, step-1 price)"),
     )),
     FeatureGroup("04", "Runes", (
         Feature("04.01", "rune_box_random_type", "var_rune_box_random_type", "--rune-box-random-type", "Rune box random type"),
@@ -71,6 +76,8 @@ FEATURE_GROUPS = (
         Feature("04.03", "rune_quality_factor", "var_rune_quality_x10", "--rune-quality-factor", "Rune attribute mastery bias and percentage-only rolls"),
         Feature("04.04", "rune_option_quality", "var_rune_option_quality", "--rune-option-quality", "Rune maximum mastery row"),
         Feature("04.05", "rune_upgrade_discount", "var_rune_upgrade_discount", "--rune-upgrade", "Rune upgrades +12..+15 always succeed and cost a tenth"),
+        Feature("04.06", "rune_reveal", "var_rune_reveal", "--rune-reveal", "Rune attribute reveal (+12 server profile at grant)"),
+        Feature("04.07", "rune_max_upgrade", "var_rune_max_upgrade", "--rune-max-upgrade", "Rune max-level gold upgrade (one-click jump to max)"),
     )),
     FeatureGroup("05", "Gems", (
         Feature("05.01", "gem_mining_x10", "var_gem_mining_x10", "--gem-mining-x10", "Gem mining x10"),
@@ -171,6 +178,7 @@ FEATURE_GROUPS = (
         Feature("08.07", "convert_hex_guard", None, "always on", "Non-hex inventory sync guard (KB-001)"),
         Feature("08.08", "dungeon_recom_info", None, "always on", "Mercenary auto-select recommendations"),
         Feature("08.09", "riddle_merc_cancel_fix", None, "always on", "VIP Mystery Dungeon mercenary cancel ticket fix"),
+        Feature("08.10", "dungeon_retreat_fix", None, "always on", "Dungeon retreat/defeat result fix (no false -101)"),
     )),
     FeatureGroup("12", "Original hero modifications", (
         Feature("12.01", "alex_awakening", "var_alex_awakening", "--alex-awakening", "Alex Awakening: Destiny Lance"),
@@ -180,6 +188,7 @@ FEATURE_GROUPS = (
         Feature("12.05", "sione_rebalance", "var_sione_rebalance", "--sione-rebalance", "Sione Passive (30k Atk stack) & Poison Terrain Rebalance"),
         Feature("12.06", "sione_heros_mark", "var_sione_heros_mark", "--sione-heros-mark", "Sione's Hero's Mark — Black Bride's Book"),
         Feature("12.07", "mp_gem_bonus", "var_mp_gem_bonus", "--mp-gem-bonus", "MP Gem Bonus (Max MP from MP gems)"),
+        Feature("12.08", "awake_animation_clips", "var_awake_animation_clips", "--awake-animation-clips", "Alex & Sione Simplified Awake Animations"),
     )),
     FeatureGroup("13", "Heroes and traits", (
         Feature("13.01", "trait_max_quality", "var_trait_max_quality", "--trait-max-quality", "Traits: Max quality on every roll"),
@@ -187,6 +196,7 @@ FEATURE_GROUPS = (
         Feature("13.03", "limit_break_step_10", "var_limit_break_step_10", "--limit-break-step-10", "Limit Break opens +10 levels per step (to Lv 120)"),
         Feature("13.04", "trait_multi_unique", "var_trait_multi_unique", "--trait-multi-unique", "Traits: Multi-roll batch never repeats attributes"),
         Feature("13.05", "trait_immunity_weight_x2", "var_trait_immunity_weight_x2", "--trait-immunity-weight-x2", "Traits: Double immunity weights (Slots 3-5)"),
+        Feature("13.06", "basic_skill_max", "var_basic_skill_max", "--basic-skill-max", "Basic skills 1-4 one-click max upgrade toward Lv. 10"),
     )),
     FeatureGroup("14", "Auto-battle AI", (
         Feature("14.01", "merlin_auto_support", "var_merlin_auto_support", "--merlin-auto-support", "Merlin Slot-1 Auto Mode: Awake, then Magic infusion (strongest Awakening first), before bonus or item cells"),

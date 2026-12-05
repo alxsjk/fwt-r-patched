@@ -62,6 +62,8 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xAC8240..0xAC8250` | 16 B | same | `recycle_hammer_rewards` (grade capture) |
 | `0xAC8260..0xAC8289` | 41 B | same | `gem_mining_types` (5 allowed gem indices) |
 | `0xAC8290..0xAC82C8` | 56 B | same | `recycle_hammer_rewards` (pick wrapper) |
+| `0xB292E8..0xB29800` | 1,304 B | `itanium_demangle::AbstractManglingParser::parseEncoding` (`0xB292E8..0xB29D74`) | `sione_awakening_native` (`12.04`: client animation hooks at `0xB29510..0xB29800`, 661 B used) |
+| `0xB29800..0xB29980` | 384 B | same (`0xB292E8..0xB29D74`) | `awake_animation_clips` (`12.08`: Auto-Battle `ExcuteAttackStateWithAwakeningSkill` wrapper chained via `0xAB3378` -> client `0x1A3901C` -> `0x1A390F8` `AttackState`) |
 | `0xB29EBC..0xB2A1BC` | 768 B | `itanium_demangle::AbstractManglingParser::parseType` | `dev_dispatch_log` (+ `0xB2A13C..0xB2A164` RW scratch) |
 | `0xB2A1BC..0xB2A35C` | 416 B | same (`0xB29EBC..0xB2B098`) | `dev_handler_timing`; `rune_upgrade_client` at `0xB2A360..0xB2A3AC`; `costume_packages_all` at `0xB2A3AC..0xB2A6B8`; `equipment_tier_upgrades` at `0xB2A700..0xB2A75C` and `0xB2A800..0xB2AB00` |
 | `0xB2AB00..0xB2ABC0` | 192 B | same | `wb_daily_kraken` (`mode_drops_x10`, fixed 500 Kraken Scales per Unknown Paradise attack) |
@@ -84,9 +86,15 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB33634..0xB33724` | 240 B | same (shared exclusive slot) | `battle_arena_save` (`0xB33634..0xB3367C`) + `single_gem_fang_client` (`0xB3367C..0xB336C8`) + `guild_raid_mercenary_client` (`0xB336D8..0xB33724`) |
 | `0xB33724..0xB3384C` | 296 B | same | `campaign_gold` (items at `0xB33734`), `dimension_gene_x10`, `recycle_reward_flag`, `gem_mining_x10`, `honor_points_x2`; `0xB337B4..0xB33800` is the One Modification Stone client cave (0x4C); `0xB33724..0xB33734` (16 B) and `0xB33800..0xB33820` (32 B) are free |
 | `0xB34860..0xB34F50` | 1,776 B | `itanium_demangle::AbstractManglingParser::parseUnnamedTypeName` (`0xB34860..0xB34F78`) | `guild_raid_mercenary`; `gold_cylinder_x10` at `0xB34CD8..0xB34CE4`; `event_shop_count` at `0xB34CE4..0xB34D44`; Alex Awakening (`12.01`) at `0xB34D44..0xB34F50` |
-| `0xB2EA8C..0xB2FAA0` | 4,116 B | `itanium_demangle::AbstractManglingParser::parseExpr` | Alex Awakening (`12.01`) client hooks (currently 4,012 B used) |
+| `0xB2EA8C..0xB2FAA0` | 4,116 B | `itanium_demangle::AbstractManglingParser::parseExpr` | Alex Awakening (`12.01`) client hooks (4,012 B used; `SkillContainer::get_animationType` `0x2022FA0` switches `mov w0, #3` -> `mov w0, #0x10` when `12.08` is enabled) |
 | `0xB2FAA0..0xB2FBA0` | 256 B | same (`0xB2EA8C..0xB2FB9F`) | `alex_heros_mark` (12.03: post-Covault installer at `0xAB3304` plus the `Skill::GetCurrentCoolTime` cooltime-0 payload; 255 B used) |
 | `0xB3981C..0xB39860` | 68 B | `itanium_demangle::DtorName::printLeft` (`0xB3981C..0xB398AC`) | `rune_box_random_roll` (xorshift32 `-slot` + type seed; 76 B free) |
+| `0xB358C0..0xB35CC4` | 1,028 B | `itanium_demangle::FloatLiteralImpl<long double>::printLeft` | `costume_packages_all` (`02.08`: `upgrade_costume >= 5` max-level filter hooked at `0x987C50`, 152 B used) |
+| `0xB35DE4..0xB36080` | 668 B | `itanium_demangle::AbstractManglingParser::parseTemplateParamDecl` | `equipment_guaranteed_10` (`03.12`: relocated 50-row `kFwtDecidedEnchantRows` 600 B + target clamp stub 36 B at `0xB3603C`) |
+| `0xB36080..0xB36100` | 128 B | same (`parseTemplateParamDecl`) | `rune_max_upgrade` (`04.07`: `RUNE_ENCHANT` max-level jump + forced success at `0x828338`, 36 B used) |
+| `0xB36100..0xB362C8` | 456 B | same (`parseTemplateParamDecl`) | `rune_reveal` (`04.06`: `grant_rune_json` `+12` reveal stub at `0xA2E320`, 180 B used) |
+| `0xB37724..0xB37B4C` | 1,064 B | `itanium_demangle::FoldExpr::printLeft` | `soulgear_enhance_max` (`03.13`: Soul Gear Enhance remaining-cost accumulator at `0x8B2E80`, 60 B used) |
+| `0xB3B608..0xB3BA84` | 1,148 B | `itanium_demangle::FunctionEncoding::printRight` | `basic_skill_max` (`13.06`: `SKILL_LEVELUP_CREATURE` single-type capped jump at `0x800E40` + no-mix split at `0x8C4CF0`, 592 B used) |
 | `0xB3BC10..0xB3C16C` | 1,372 B | `itanium_demangle::AbstractManglingParser::parseFunctionType` (`0xB3BC10..0xB3C220`; `0xB3C16C..0xB3C220` 180 B free tail) | `guild_raid_mercenary_gems` (07.14: boot word `0xAB3364` -> `0xB3BD7C` self-relocating dual installer + `0xB3BC10..0xB3BCBC` capture stub for `0x16041B4..0x16041C0` + `0xB3BCBC..0xB3BD3C` remap stub for `0x1EF0168` + `0xB3BD40..0xB3BD7C` replay buffers & idempotence flag) |
 
 ### Writable Scratch Slots

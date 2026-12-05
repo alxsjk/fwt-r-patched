@@ -384,6 +384,15 @@ def run_cli(args: argparse.Namespace) -> int:
         alex_heros_mark=(args.all or args.alex_heros_mark),
         sione_heros_mark=(args.all or args.sione_heros_mark),
         mp_gem_bonus=bool(args.mp_gem_bonus),
+        awake_animation_clips=bool(args.awake_animation_clips),
+        basic_skill_max=bool(args.basic_skill_max),
+        rune_reveal=bool(args.rune_reveal),
+        rune_max_upgrade=bool(args.rune_max_upgrade),
+        equipment_guaranteed_10=bool(args.equipment_guaranteed_10),
+        soulgear_enhance_max=bool(args.soulgear_enhance_max),
+        soulgear_upgrade_max=bool(args.soulgear_upgrade_max),
+        costume_enchant_max=bool(args.costume_enchant_max),
+        costume_upgrade_max=bool(args.costume_upgrade_max),
         guild_raid_skills_max=(args.all or args.guild_raid_skills_max),
         guild_raid_boss_no_counter=(args.all or args.guild_raid_boss_no_counter),
         # Opt-in only: this zeroes the boss's DR (damage reduction / defence) stat,
@@ -661,6 +670,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sione-rebalance", action="store_true", help="Rebalance Sione's Passive (30k Attack stack) and add Poison terrain advantage")
     parser.add_argument("--sione-heros-mark", action="store_true", help="Give Sione a Hero's Mark (Black Bride's Book): Skill 1 +4%%-40%% and >=2 Scissors party set effects")
     parser.add_argument("--mp-gem-bonus", action="store_true", help="Enable Max MP bonus from MP gems via StatContainer.GetMaxMPBonusConstant client hook (opt-in; not included in --all)")
+    parser.add_argument("--awake-animation-clips", action="store_true", help="Inject donor simplified Awake animations (Paladin_Skill3 / Scione_Skill3) for Alex and Sione (opt-in; not included in --all)")
+    parser.add_argument("--basic-skill-max", action="store_true", help="Basic skills 1-4 advance toward Lv. 10 in one click using one gene type per request (opt-in; not included in --all)")
+    parser.add_argument("--rune-reveal", action="store_true", help="Newly granted runes with random attributes arrive at +12 so all attributes are immediately revealed (opt-in; not included in --all)")
+    parser.add_argument("--rune-max-upgrade", action="store_true", help="First normal gold rune upgrade jumps straight to the rune's max level with forced success (opt-in; not included in --all)")
+    parser.add_argument("--equipment-guaranteed-10", action="store_true", help="Equipment Guaranteed Enhancement reaches +10 in one click instead of stopping at +9 (opt-in; not included in --all)")
+    parser.add_argument("--soulgear-enhance-max", action="store_true", help="Soul Gear Enhance jumps to +10 in one click, charging total remaining gold + Soul Stones (opt-in; not included in --all)")
+    parser.add_argument("--soulgear-upgrade-max", action="store_true", help="Soul Gear Upgrade jumps to level 5 in one click at first-step price (opt-in; not included in --all)")
+    parser.add_argument("--costume-enchant-max", action="store_true", help="Costume Enchant jumps to +10 in one click at first-step price (opt-in; not included in --all)")
+    parser.add_argument("--costume-upgrade-max", action="store_true", help="Costume Upgrade jumps to level 5 in one click at first-step price (opt-in; not included in --all)")
     parser.add_argument("--costume-packages-all", action="store_true", help="Give one copy of each eligible owned costume from packages 3 and 4, up to ten times daily per package")
     parser.add_argument(
         "--recycle-six-star",

@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.64. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.65. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -32,12 +32,12 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 02.05 | Daily event shop limits | `--event-limits-daily` | `event_limits_daily` | `var_event_limits_daily` | Yes |
 | 02.06 | Campaign shop 90% discount (including valid category-6 coin prices) | `--campaign-shop-discount` | `campaign_shop_discount` | `var_campaign_shop_discount` | Yes |
 | 02.07 | Mythical Stone in Event Shop | `--mythical-stone-shop` | `mythical_stone_shop` | `var_mythical_stone_shop` | Yes ([KB-001](KNOWN_BUGS.md), resolved in 2.5.55) |
-| 02.08 | Complete Costume Packages: one copy of each eligible owned costume; each package up to 10 times daily | `--costume-packages-all` | `costume_packages_all` | `var_costume_packages_all` | Yes |
+| 02.08 | Complete Costume Packages: one copy of each eligible owned costume (skipping costumes with `upgrade_costume >= 5`); each package up to 10 times daily | `--costume-packages-all` | `costume_packages_all` | `var_costume_packages_all` | Yes |
 | 02.09 | Evan and Alex Shop Offers: unlimited genes (5 event coins / 1 medal); Honor Shop 100 Diamonds | `--hero-shop-offers` | `hero_shop_offers` | `var_hero_shop_offers` | Yes |
 | 02.10 | Surprise Transcendence Package 2 (10 Ultimate and 10 Universal tickets for 500 diamonds) | `--surprise-transcendence-package` | `surprise_transcendence_package` | `var_surprise_transcendence_package` | Yes |
 | 02.11 | Event Shop Perfect Gene (10x100/day = 1,000/day) | `--event-perfect-gene-1000` | `event_perfect_gene_1000` | `var_event_perfect_gene_1000` | Yes |
 
-## 03 — Equipment and soulgear
+## 03 — Equipment, soulgear and costumes
 
 | ID | Feature | CLI | PatchOptions field | GUI variable | `--all` |
 |---|---|---|---|---|---|
@@ -52,6 +52,11 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.09 | Guaranteed soulgear enchant | `--soulgear-enchant-always` | `soulgear_enchant_always` | `var_soulgear_enchant_always` | Yes |
 | 03.10 | Restore Sacred Lands set | `--sacred-lands-restore` | `sacred_lands_restore` | `var_sacred_lands_restore` | Yes |
 | 03.11 | One hammer per equipment tier | `--equipment-tier-upgrades` | `equipment_tier_upgrades` | `var_equipment_tier_upgrades` | Yes |
+| 03.12 | Equipment Guaranteed Enhancement reaches +10 | `--equipment-guaranteed-10` | `equipment_guaranteed_10` | `var_equipment_guaranteed_10` | No (opt-in) |
+| 03.13 | Soul Gear Enhance one-click max (+10, total cost) | `--soulgear-enhance-max` | `soulgear_enhance_max` | `var_soulgear_enhance_max` | No (opt-in) |
+| 03.14 | Soul Gear Upgrade one-click max (Lv 5, step-1 price) | `--soulgear-upgrade-max` | `soulgear_upgrade_max` | `var_soulgear_upgrade_max` | No (opt-in) |
+| 03.15 | Costume Enchant one-click max (+10, step-1 price) | `--costume-enchant-max` | `costume_enchant_max` | `var_costume_enchant_max` | No (opt-in) |
+| 03.16 | Costume Upgrade one-click max (Lv 5, step-1 price) | `--costume-upgrade-max` | `costume_upgrade_max` | `var_costume_upgrade_max` | No (opt-in) |
 
 ## 04 — Runes
 
@@ -62,6 +67,8 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 04.03 | Rune attribute mastery bias and percentage-only rolls | `--rune-quality-factor N` | `rune_quality_factor` | `var_rune_quality_x10` | Yes, N=10 |
 | 04.04 | Rune maximum mastery row and top-quality rolls | `--rune-option-quality` | `rune_option_quality` | `var_rune_option_quality` | Yes |
 | 04.05 | Rune upgrades +12..+15 always succeed and cost a tenth | `--rune-upgrade` | `rune_upgrade_discount` | `var_rune_upgrade_discount` | Yes |
+| 04.06 | Rune attribute reveal (+12 server profile at grant) | `--rune-reveal` | `rune_reveal` | `var_rune_reveal` | No (opt-in) |
+| 04.07 | Rune max-level gold upgrade (one-click jump to max) | `--rune-max-upgrade` | `rune_max_upgrade` | `var_rune_max_upgrade` | No (opt-in) |
 
 ## 05 — Gems
 
@@ -124,6 +131,7 @@ selected guild mercenary. A hero without a costume remains valid. Enable 07.14
 | 08.07 | Non-hex inventory sync guard (KB-001) | Always on | Built-in fix | None | Always |
 | 08.08 | Mercenary auto-select recommendations (`DUNGEON_RECOM_INFO`) | Always on | Built-in fix | None | Always |
 | 08.09 | VIP Mystery Dungeon mercenary cancel ticket fix | Always on | Built-in fix | None | Always |
+| 08.10 | Dungeon retreat/defeat result fix (no false -101) | Always on | Built-in fix | None | Always |
 
 ## 12 — Original hero modifications
 
@@ -138,6 +146,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 12.05 | Sione Passive (30k Atk stack) & Poison Terrain Rebalance | `--sione-rebalance` | `sione_rebalance` | `var_sione_rebalance` | Yes |
 | 12.06 | Sione's Hero's Mark — Black Bride's Book | `--sione-heros-mark` | `sione_heros_mark` | `var_sione_heros_mark` | Yes |
 | 12.07 | MP Gem Bonus (Max MP from MP gems) | `--mp-gem-bonus` | `mp_gem_bonus` | `var_mp_gem_bonus` | No (opt-in) |
+| 12.08 | Alex & Sione Simplified Awake Animations (`Paladin_Skill3` <- `Dominic_Skill3`, `Scione_Skill3` <- `Dojin_Skill3`) | `--awake-animation-clips` | `awake_animation_clips` | `var_awake_animation_clips` | No (opt-in) |
 
 ## 13 — Heroes and traits
 
@@ -148,6 +157,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 13.03 | Limit Break opens +10 levels per step (to Lv 120) | `--limit-break-step-10` | `limit_break_step_10` | `var_limit_break_step_10` | Yes |
 | 13.04 | Traits: Multi-roll batch never repeats attributes in one rolled list | `--trait-multi-unique` | `trait_multi_unique` | `var_trait_multi_unique` | Yes |
 | 13.05 | Traits: Double immunity weights (Slots 3-5) (20,000 vs 10,000 normal) | `--trait-immunity-weight-x2` | `trait_immunity_weight_x2` | `var_trait_immunity_weight_x2` | Yes |
+| 13.06 | Basic skills 1-4 one-click max upgrade toward Lv. 10 (one gene type per request; Awake stays +1) | `--basic-skill-max` | `basic_skill_max` | `var_basic_skill_max` | No (opt-in) |
 
 ## 14 — Auto-battle AI
 

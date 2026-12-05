@@ -217,6 +217,11 @@ def test_stage_apk_only_accepts_patched_apk_and_main_default(
                 active=True,
                 status="Patched (allows re-entry after merc cancel)",
             ),
+            "dungeon_retreat_fix": FeatureReport(
+                name="Dungeon Retreat/Defeat Result Fix",
+                active=True,
+                status="Patched (4/4 is_win==0 gates relaxed)",
+            ),
             "campaign_gold": FeatureReport(
                 name="10x Campaign Gold & Drops",
                 active=True,

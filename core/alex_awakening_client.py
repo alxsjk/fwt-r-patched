@@ -220,7 +220,11 @@ def _check_skill_id_eq_candidate(skill_reg: str, tmp_reg: str, fail_label: str) 
         cmp w17, w16
         b.ne {fail_label}"""
 
-def assemble_client_cave(*, diagnostics: bool = False) -> tuple[bytes, bytes]:
+def assemble_client_cave(
+    *,
+    diagnostics: bool = False,
+    use_skill3_anim: bool = False,
+) -> tuple[bytes, bytes]:
     """Build (late_branch_4B, client_cave_bytes) for libfwt_local_server.so."""
     install_lines = [
         "installer_entry:",
@@ -643,7 +647,7 @@ def assemble_client_cave(*, diagnostics: bool = False) -> tuple[bytes, bytes]:
     // Hook 3: SkillContainer::get_animationType @ 0x2022FA0 (x0=Skill*, x1=xzr)
     hook_get_anim_type:
         {_check_skill_id_eq_candidate('x0', 'x8', 'hgat_orig')}
-        mov w0, #3
+        mov w0, #{0x10 if use_skill3_anim else 3}
     hgat_ret_0x10_epilogue:
         ldp x29, x30, [sp, #0x20]
         ldp x20, x19, [sp, #0x10]

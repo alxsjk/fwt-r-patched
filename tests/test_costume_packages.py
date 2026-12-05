@@ -42,8 +42,9 @@ def test_generated_code_matches_frozen_payload() -> None:
     pytest.importorskip("keystone")
     from tools.gen_costume_claim_hook_v3 import generate as claim
     from tools.gen_owned_costume_caves import generate as rewards
+    from tools.gen_owned_costume_caves import generate_max_filter
 
-    assert tuple(row[1] for row in CAVES) == (*rewards(), b"".join(claim()))
+    assert tuple(row[1] for row in CAVES) == (*rewards(), b"".join(claim()), generate_max_filter())
 
 @pytest.mark.parametrize("rune_upgrade", [False, True])
 def test_reference_engine_and_inspector(

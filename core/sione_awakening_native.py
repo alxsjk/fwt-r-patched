@@ -275,7 +275,11 @@ def _make_skill_stubs(*, chain_alex: bool) -> tuple[bytes, bytes, bytes]:
     return recognition, cost, cost_row
 
 
-def _make_client_anim_cave(*, chain_alex: bool) -> bytes:
+def _make_client_anim_cave(
+    *,
+    chain_alex: bool,
+    use_skill3_anim: bool = False,
+) -> bytes:
     """Assemble Sione's post-Covault installer and animation hooks.
 
     If ``chain_alex`` is True, Alex's installer at 0xB2EA8C is called first,
@@ -387,7 +391,7 @@ def _make_client_anim_cave(*, chain_alex: bool) -> bytes:
     hook_get_anim_type:
         {_check_skill_ids('x0', 'x8', 'hgat_s3', 'hgat_orig')}
     hgat_s3:
-        mov w0, #3
+        mov w0, #{0x10 if use_skill3_anim else 3}
     hgat_ret_epilogue:
         ldp x29, x30, [sp, #0x20]
         ldp x20, x19, [sp, #0x10]
@@ -455,7 +459,12 @@ def _make_client_anim_cave(*, chain_alex: bool) -> bytes:
     return code
 
 
-def apply_sione_awakening_native(reference: bytes, patched: bytes) -> bytes:
+def apply_sione_awakening_native(
+    reference: bytes,
+    patched: bytes,
+    *,
+    use_skill3_anim: bool = False,
+) -> bytes:
     """Apply Sione 5★->6★ native server & client animation patches."""
     if hashlib.sha256(reference).hexdigest() != __import__("core.core_patches", fromlist=["REFERENCE_SO_SHA256"]).REFERENCE_SO_SHA256:
         raise ValueError("Reference server is not the supported original reference SO")
@@ -529,7 +538,10 @@ def apply_sione_awakening_native(reference: bytes, patched: bytes) -> bytes:
     rebirth_stub = _make_rebirth_stub(chain_alex=chain_alex_server)
     backwalk_stubs = _make_backwalk_stubs(chain_alex=chain_alex_server)
     id_stub, cost_stub, cost_row = _make_skill_stubs(chain_alex=chain_alex_server)
-    client_cave = _make_client_anim_cave(chain_alex=chain_alex_client)
+    client_cave = _make_client_anim_cave(
+        chain_alex=chain_alex_client,
+        use_skill3_anim=use_skill3_anim,
+    )
 
     for vaddr, blob in (
         (SIONE_REBIRTH_CAVE, rebirth_stub),
@@ -572,10 +584,17 @@ def inspect_sione_awakening_native(data: bytes | bytearray) -> bool:
     if raw[row_off:row_off + 24] != bytes(expected_row):
         return False
 
-    # Check branch sites point to Sione caves
+    # Check branch sites point to Sione caves (or Awake Auto wrapper at 0xB29800 for 0xAB3378)
+    late_off = translate_vaddr(loads, RELEASE_LATE_HOOK_SITE, 4)
+    valid_late_words = {
+        _asm(f"bl {SIONE_CLIENT_CAVE:#x}", RELEASE_LATE_HOOK_SITE),
+        _asm("bl 0xb29800", RELEASE_LATE_HOOK_SITE),
+    }
+    if raw[late_off:late_off + 4] not in valid_late_words:
+        return False
+
     checks = [
         (_MISS, _asm(f"b {SIONE_REBIRTH_CAVE:#x}", _MISS)),
-        (RELEASE_LATE_HOOK_SITE, _asm(f"bl {SIONE_CLIENT_CAVE:#x}", RELEASE_LATE_HOOK_SITE)),
         (_ID_HOOK_VADDR, _asm(f"b {SIONE_ID_CAVE:#x}", _ID_HOOK_VADDR)),
         (_COST_HOOK_VADDR, _asm(f"b {SIONE_COST_CAVE:#x}", _COST_HOOK_VADDR)),
     ]

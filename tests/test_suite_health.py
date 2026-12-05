@@ -105,6 +105,12 @@ def test_limit_break_profile_reconciliation_gates_verify_report() -> None:
             status="Active",
             details="always-on bug fix",
         ),
+        "dungeon_retreat_fix": FeatureReport(
+            name="dungeon_retreat_fix",
+            active=True,
+            status="Active",
+            details="always-on bug fix",
+        ),
     }
     _reconcile_limit_break_reports(
         features,
@@ -140,6 +146,7 @@ def test_limit_break_profile_reconciliation_gates_verify_report() -> None:
         "convert_hex_guard": features["convert_hex_guard"],
         "dungeon_recom_info": features["dungeon_recom_info"],
         "riddle_merc_cancel_fix": features["riddle_merc_cancel_fix"],
+        "dungeon_retreat_fix": features["dungeon_retreat_fix"],
     }
     _reconcile_limit_break_reports(
         matching,

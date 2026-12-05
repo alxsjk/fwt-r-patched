@@ -301,6 +301,10 @@ from core.dungeon_recom_info import (
     HOOK_VADDR as DUNGEON_RECOM_INFO_HOOK_SITE,
 )
 from core.dungeon_recom_info import inspect_dungeon_recom_info
+from core.dungeon_retreat_fix import (
+    DUNGEON_RETREAT_FIX_SITES,
+    inspect_dungeon_retreat_fix,
+)
 from core.english_localization import (
     inspect_english_localization_assets,
     inspect_english_server_catalog,
@@ -858,6 +862,77 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         )
     except Exception as exc:
         _feature(reports, "sione_awakening", "Sione Awakening: Your worst nightmare", False, "Unknown", str(exc))
+
+    try:
+        from core.awake_animation_clips import inspect_awake_animation_so
+
+        active, details = inspect_awake_animation_so(raw_so)
+        _feature(
+            reports,
+            "awake_animation_clips",
+            "Alex & Sione Simplified Awake Animations",
+            active,
+            "Active (SO slot-16 + Auto AttackState)" if active else "Original",
+            details,
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "awake_animation_clips",
+            "Alex & Sione Simplified Awake Animations",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    for _key, _label, _mod, _fn in (
+        ("basic_skill_max", "Basic Skill One-Click Max Upgrade", "core.basic_skill_max", "inspect_basic_skill_max"),
+        ("rune_reveal", "Rune Attribute Reveal (+12 Server Profile)", "core.rune_reveal_max", "inspect_rune_reveal"),
+        ("rune_max_upgrade", "Rune Max-Level Gold Upgrade", "core.rune_reveal_max", "inspect_rune_max_upgrade"),
+        (
+            "equipment_guaranteed_10",
+            "Equipment Guaranteed Enhancement to +10",
+            "core.equipment_guaranteed_10",
+            "inspect_equipment_guaranteed_10",
+        ),
+        (
+            "soulgear_enhance_max",
+            "Soul Gear Enhance One-Click Max (+10)",
+            "core.soulgear_costume_max",
+            "inspect_soulgear_enhance_max",
+        ),
+        (
+            "soulgear_upgrade_max",
+            "Soul Gear Upgrade One-Click Max (Lv 5)",
+            "core.soulgear_costume_max",
+            "inspect_soulgear_upgrade_max",
+        ),
+        (
+            "costume_enchant_max",
+            "Costume Enchant One-Click Max (+10)",
+            "core.soulgear_costume_max",
+            "inspect_costume_enchant_max",
+        ),
+        (
+            "costume_upgrade_max",
+            "Costume Upgrade One-Click Max (Lv 5)",
+            "core.soulgear_costume_max",
+            "inspect_costume_upgrade_max",
+        ),
+    ):
+        try:
+            _insp = getattr(__import__(_mod, fromlist=[_fn]), _fn)
+            _active = bool(_insp(so_bytes))
+            _feature(
+                reports,
+                _key,
+                _label,
+                _active,
+                "Active" if _active else "Original",
+                "Verified native hooks" if _active else "Not applied",
+            )
+        except Exception as exc:
+            _feature(reports, _key, _label, False, "Unknown", str(exc))
 
     try:
         from core.sione_heros_mark import inspect_sione_heros_mark_native
@@ -1465,6 +1540,32 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "riddle_merc_cancel_fix",
             "VIP Mystery Dungeon Mercenary Cancel Fix",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-e. Dungeon retreat/defeat result -101 fix
+    try:
+        active, patched = inspect_dungeon_retreat_fix(so_bytes, seg_offset)
+        total = len(DUNGEON_RETREAT_FIX_SITES)
+        _feature(
+            reports,
+            "dungeon_retreat_fix",
+            "Dungeon Retreat/Defeat Result Fix",
+            active,
+            (
+                f"Patched ({patched}/{total} is_win==0 gates relaxed)"
+                if active
+                else f"Original ({patched}/{total} patched)"
+            ),
+            ", ".join(f"0x{site.vaddr:x}" for site in DUNGEON_RETREAT_FIX_SITES),
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "dungeon_retreat_fix",
+            "Dungeon Retreat/Defeat Result Fix",
             False,
             "Unknown",
             str(exc),
@@ -3443,6 +3544,27 @@ def _inspect_apk_resources(
         missing_status=missing_status,
     )
 
+    from core.awake_animation_clips import inspect_awake_animation_assets
+
+    alex_active = bool(features.get("alex_awakening") and features["alex_awakening"].active)
+    sione_active = bool(features.get("sione_awakening") and features["sione_awakening"].active)
+    check_alex = alex_active or not (alex_active or sione_active)
+    check_sione = sione_active or not (alex_active or sione_active)
+    _reconcile_so_and_resource_report(
+        features,
+        key="awake_animation_clips",
+        name="Alex & Sione Simplified Awake Animations",
+        active_status="Active (slot-16 clips + SO hooks)",
+        inner_zip=inner_zip,
+        inspector=lambda z: inspect_awake_animation_assets(
+            z,
+            check_alex=check_alex,
+            check_sione=check_sione,
+        ),
+        missing_archive_detail=missing_detail or "Awake animation character resource archive missing",
+        missing_status=missing_status,
+    )
+
     shop_names = {
         "event_discount": "90% Event Shop Discount",
         "campaign_shop_discount": "90% Campaign Shop Discount",
@@ -3941,6 +4063,24 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["sione_heros_mark"] = "Sione's Hero's Mark — Black Bride's Book"
     if options.mp_gem_bonus:
         expected["mp_gem_bonus"] = "MP Gem Bonus (Max MP from MP gems)"
+    if options.awake_animation_clips:
+        expected["awake_animation_clips"] = "Alex & Sione Simplified Awake Animations"
+    if options.basic_skill_max:
+        expected["basic_skill_max"] = "Basic Skill One-Click Max Upgrade"
+    if options.rune_reveal:
+        expected["rune_reveal"] = "Rune Attribute Reveal (+12 Server Profile)"
+    if options.rune_max_upgrade:
+        expected["rune_max_upgrade"] = "Rune Max-Level Gold Upgrade"
+    if options.equipment_guaranteed_10:
+        expected["equipment_guaranteed_10"] = "Equipment Guaranteed Enhancement to +10"
+    if options.soulgear_enhance_max:
+        expected["soulgear_enhance_max"] = "Soul Gear Enhance One-Click Max (+10)"
+    if options.soulgear_upgrade_max:
+        expected["soulgear_upgrade_max"] = "Soul Gear Upgrade One-Click Max (Lv 5)"
+    if options.costume_enchant_max:
+        expected["costume_enchant_max"] = "Costume Enchant One-Click Max (+10)"
+    if options.costume_upgrade_max:
+        expected["costume_upgrade_max"] = "Costume Upgrade One-Click Max (Lv 5)"
     if options.costume_packages_all:
         expected["costume_packages_all"] = "Complete Costume Packages"
     if options.recycle_six_star:
@@ -3981,6 +4121,7 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         "Mercenary Auto-Select Recommendations (DUNGEON_RECOM_INFO)"
     )
     expected["riddle_merc_cancel_fix"] = "VIP Mystery Dungeon Mercenary Cancel Fix"
+    expected["dungeon_retreat_fix"] = "Dungeon Retreat/Defeat Result Fix"
     if options.rune_box_random_type:
         expected["rune_box_random_type"] = "4★ Rune Box Random Type"
     if options.rune_quality_factor:
@@ -4127,6 +4268,7 @@ BASELINE_BUGFIX_KEYS = frozenset({
     "convert_hex_guard",
     "dungeon_recom_info",
     "riddle_merc_cancel_fix",
+    "dungeon_retreat_fix",
 })
 
 

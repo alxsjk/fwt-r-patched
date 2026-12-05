@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.64`, `--all` enables **74** selectable features (plus default 16 KB alignment and the 4 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, and `dungeon_recom_info` fixes; see [FEATURE_CATALOG.md](FEATURE_CATALOG.md)).
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.65`, `--all` enables **74** selectable features (plus default 16 KB alignment and the 6 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, `dungeon_recom_info`, `riddle_merc_cancel_fix`, and `dungeon_retreat_fix` fixes; see [FEATURE_CATALOG.md](FEATURE_CATALOG.md)).
 
 ## Original hero modifications (12.01–12.03)
 
@@ -304,6 +304,9 @@ Status legend:
 
 | 61 | `guild_raid_skill_turn_gate` | Guild Raid Lord Skills Auto-Cast Once per Turn | SO + client (runtime) | boot word `0xAB3374` (`mov w4, w19` -> `bl` cave `0xB30990`, 388 B) installs the 4-word absolute stub over `Player$$ExecuteReservedLordSkill` RVA `0x018E6FF0` (expected `0x2A1403E0, 0xAA1F03E1, 0x97FC1B68, 0x370019C0`) via `PATCH_IL2CPP_HELPER`; the body replays the block and gates `0x20000001/0x20000003/0x20000004` on `{instance, turn, mask}` at `0xBE62C8` -> hold `0x018E7334` / mark + resume `0x018E7000` | Active (07.10; shipped in `--all`; Fire Support `0x20000002` untouched) |
 | 62 | `mp_gem_bonus` | MP Gem Bonus (Max MP from MP gems) | SO + client (runtime) | boot word `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30DB0`) in cave `0xB30C88..0xB30FFC` (884 B) self-relocates the 4 stock prologue words of `StatContainer.GetMaxMPBonusConstant` (`0x16E4EBC`) after structural validation into replay buffer `0xB30FD8..0xB30FF8`, installs a 4-word absolute stub via `PATCH_IL2CPP_HELPER`, type-checks `dataContainer->klass->vtable` (`+0x122` / `+0x130`, clamped to 255) for `CreatureDataContainer.GetEquipment(int)` (`0x1F714E0`), dispatches `i = 0..14` through the matched vtable slot, and adds positive `GemAttributes._mp` (`+0x4C`) via `InventoryGemsManager.get_Instance` (`0x1EF3778`) and `GetBonusAttributes` (`0x1EF0168`) | Opt-in (12.07; excluded from `--all` pending device validation) |
+| 63 | `riddle_merc_cancel_fix` | VIP Mystery Dungeon Mercenary Cancel Fix | SO | `RIDDLE_START` `pending_battles` gate `0x804C84` (`tbz w19, #0, #0x804d24` -> `b #0x804d24`) | Always-on bug fix (`08.09`); prevents ticket lockout when cancelling mercenary selection |
+| 64 | `dungeon_retreat_fix` | Dungeon Retreat/Defeat Result Fix | SO | `dispatch_json_impl`: `0x8080B0` (`GAME_RESULT` `cbz w8, #0x810740` -> `nop`), `0x81115C` (`INFINITY_RESULT_GAME` `b.ne #0x8117e0` -> `nop`), `0x812B80` (`TOG_RESULT_GAME` `cbz w8, #0x813168` -> `nop`), `0x8167BC` (`RIDDLE_RESULT` `cbz w8, #0x81d7f0` -> `nop`) | Always-on bug fix (`08.10`); prevents false `ERROR: -101` (`"Not enough Crystals."`) when giving up or losing in battle while suppressing win rewards and clearing `pending_battles` |
+| 65 | `awake_animation_clips` | Alex & Sione Simplified Awake Animations | SO (runtime client) + Resources (`assets/fwt_resources_v1.zip` -> `character/player/{paladin,scione}.unity3d`) | Clones `Dominic_Skill3` -> `Paladin_Skill3` (`3.57s`) and `Dojin_Skill3` -> `Scione_Skill3` (`3.67s`) at `_animationNames[16]`; switches `SkillContainer::get_animationType` (`0x2022FA0`) return from `3` (`Skill2`) to `0x10` (slot 16) in `12.01`/`12.04`; chains `0xAB3378` -> cave `0xB29800..0xB29980` to redirect Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) -> `0x1A390F8` (`AttackState`) | Opt-in (`12.08`; excluded from `--all`, requires `--alex-awakening` and/or `--sione-awakening`) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -1404,6 +1407,29 @@ bootstrap's integrity contract must be updated in the same build:
 - Reference count: **2** (hook site + cave). Always-on bug fix (08.08), no
   CLI flag and no GUI control; idempotent.
 
+#### 64. `dungeon_retreat_fix` — Dungeon Retreat/Defeat Result Fix (`08.10`)
+
+- **Root cause (`specs/024-not-enough-crystals-exit/spec.md`)**: live capture
+  on `2.5.64-dev` showed that giving up regular dungeon `"700100"` sends
+  `GAME_RESULT` with `is_win: false`, `score_type: 1`, `score: 0`,
+  `score_bonus: 0`, and `replay_data: null`. `0x8080B0` (`cbz w8, #0x810740`)
+  branched into `0x810740..0x810770`, which cleared error flag `w19` **only**
+  when `score_type == 4 && score == 0 && score_bonus == 0 && replay_data == "null"`,
+  returning `ERROR: -101` (`ERROR_NOT_ENOUGH_JEWELRY` -> client `"Not enough Crystals."`).
+- **Sibling gates**: `INFINITY_RESULT_GAME` (`0x81115C`), `TOG_RESULT_GAME`
+  (`0x812B80`), and `RIDDLE_RESULT` (`0x8167BC`) share the same conditional
+  `cbz`/`b.ne` defeat gate pattern returning `-101` unless `score == 0`,
+  `score_bonus == 0`, and `replay_data == "null"`.
+- **Patch**: replaces those four conditional branches (`0x8080B0`, `0x81115C`,
+  `0x812B80`, `0x8167BC`) with `nop` (`1f2003d5`) in [`core/dungeon_retreat_fix.py`](../core/dungeon_retreat_fix.py).
+  Downstream `is_win == 0` handlers (`0x81EC38` admits skip, `0x817084`/`0x817230`/
+  `make_game_reward_json` reward suppression, `0x818DE4` `clear_stage`/`infinity_clear_list`
+  skip, `0x81C558` riddle reward skip, and `*GameResultStateAccess::finish`)
+  already close `pending_battles` without granting clears or rewards.
+- **Reference count**: **4** (in-place `nop` sites, zero code caves). Always-on bug
+  fix (`08.10`), no CLI flag and no GUI control; idempotent and validated with
+  Capstone and Unicorn in `tests/test_dungeon_retreat_fix.py`.
+
 ---
 
 ## 4. Reverse-Engineering Findings (Modifiable Code Map)
@@ -1886,3 +1912,30 @@ handling.
 - Reference patch count: 2 (unified cave + boot hook word; client hooks are
   installed at runtime via `PATCH_IL2CPP_HELPER`). Emulated end-to-end with
   Unicorn and audited with Capstone in `tests/test_guild_raid_mercenary_gems.py`.
+
+#### 65. `awake_animation_clips` — Alex & Sione Simplified Awake Animations (`12.08`, opt-in)
+
+- Asset injection ([`core/awake_animation_clips.py`](../core/awake_animation_clips.py))
+  clones `Dominic_Skill3` -> `Paladin_Skill3` and `Dojin_Skill3` ->
+  `Scione_Skill3`, appends the new clip `PPtr` to the 7 hero prefab
+  `Animation.m_Animations` components (leaving empty attachment `Animation`
+  components untouched), populates `_animationNames[16]`, and registers the
+  `.anim` entry in `AssetBundle.m_Container`.
+- Runtime client hooks (`libfwt_local_server.so`):
+  - **Manual (`SkillContainer::get_animationType`, `0x2022FA0`)**:
+    `use_skill3_anim=True` switches Alex (`0xB2EA8C..0xB2FAA0`) and Sione
+    (`0xB29510..0xB29800`) client caves from `mov w0, #3` (`Skill2`) to
+    `mov w0, #0x10` (slot `16`), matching `_animationNames[16]` when
+    `AttackState` calls `GetAnimationName(16)`.
+  - **Auto-Battle (`ExcuteAttackStateWithAwakeningSkill`, `0x1A3901C`)**:
+    because `_useParameterKind == 5` uses `AwakeningAttackVer2State`
+    (`get_playAnimationAtAwake() == 0`), `apply_awake_animation_so()` chains
+    `0xAB3378` (`RELEASE_LATE_HOOK_SITE`) through `0xB29800..0xB29980` (`bl` to
+    the prior Sione/Alex installer, then installs a 4-word trampoline over
+    `0x1A3901C`) so `0x100185`/`0x100307` load `[x20 + 0x18]` into `x22` and
+    jump to `0x1A390F8` (`AttackState`, or `0x1A3927C` on null), while all
+    other skill IDs replay `Skill::IsAwakeningSkill` (`0x1B6F560`) and follow
+    stock branches (`0x1A3902C` / `0x1A390F8`).
+- Reference patch count: 1 (auto wrapper cave + chained `0xAB3378` branch).
+  Covered by Capstone + Unicorn emulation and APK inspection tests in
+  `tests/test_awake_animation_clips.py`.

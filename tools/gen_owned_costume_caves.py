@@ -9,6 +9,66 @@ from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
 
 CAVES = (0xB2A3AC, 0xB2A4AC)
 HOOKS = (0x9846A8, 0x9846B8)
+MAX_FILTER_CAVE = 0xB358C0
+MAX_FILTER_HOOK = 0x987C50
+
+
+def generate_max_filter() -> bytes:
+    """Generate the 02.08 helper cave skipping costumes with upgrade_costume >= 5."""
+    upg_lo = int.from_bytes(b"upgrade_", "little")
+    upg_hi = int.from_bytes(b"costume\x00", "little")
+
+    def _mov64(reg: str, val: int) -> str:
+        parts = [f"movz {reg}, #{val & 0xFFFF:#x}"]
+        for shift in (16, 32, 48):
+            chunk = (val >> shift) & 0xFFFF
+            if chunk:
+                parts.append(f"movk {reg}, #{chunk:#x}, lsl #{shift}")
+        return "\n        ".join(parts)
+
+    code = f"""
+        sub sp, sp, #0x60
+        stp x29, x30, [sp, #0x50]
+        stp x0, x1, [sp, #0x00]
+        stp x2, x8, [sp, #0x10]
+        add x29, sp, #0x50
+
+        add x12, sp, #0x20
+        str xzr, [x12]
+        str xzr, [x12, #8]
+        str xzr, [x12, #16]
+        mov w9, #0x1e
+        strb w9, [x12]
+        {_mov64('x10', upg_lo)}
+        stur x10, [x12, #1]
+        {_mov64('x11', upg_hi)}
+        stur x11, [x12, #9]
+
+        add x1, sp, #0x20
+        mov x2, xzr
+        bl 0x7e08b8
+        cmp x0, #5
+        b.lt not_maxed
+
+        ldp x2, x8, [sp, #0x10]
+        str xzr, [x8]
+        str xzr, [x8, #8]
+        str xzr, [x8, #16]
+        ldp x29, x30, [sp, #0x50]
+        add sp, sp, #0x60
+        ret
+
+    not_maxed:
+        ldp x0, x1, [sp, #0x00]
+        ldp x2, x8, [sp, #0x10]
+        ldp x29, x30, [sp, #0x50]
+        add sp, sp, #0x60
+        b 0x7e3f74
+    """
+    blob = _assemble(code, MAX_FILTER_CAVE)
+    if len(blob) > 0x404:
+        raise ValueError("02.08 max-filter cave exceeds budget")
+    return blob
 
 
 def _context(eligible: bool, address: int) -> str:

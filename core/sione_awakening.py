@@ -8,9 +8,14 @@ from core.sione_awakening_native import (
 )
 
 
-def apply_sione_awakening(reference: bytes, patched: bytes) -> bytes:
+def apply_sione_awakening(
+    reference: bytes,
+    patched: bytes,
+    *,
+    use_skill3_anim: bool = False,
+) -> bytes:
     """Apply Sione Awakening native ELF patches onto ``patched``."""
-    return apply_sione_awakening_native(reference, patched)
+    return apply_sione_awakening_native(reference, patched, use_skill3_anim=use_skill3_anim)
 
 
 def inspect_sione_awakening(data: bytes | bytearray) -> bool:

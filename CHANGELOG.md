@@ -7,6 +7,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.65] - 2026-12-05
+
+### Added
+- **Alex & Sione Simplified Awake Animations (`12.08`, `--awake-animation-clips`, opt-in / excluded from `--all`)**:
+  - Added [`core/awake_animation_clips.py`](core/awake_animation_clips.py) to inject donor Biped `_Skill3` `AnimationClip` assets with matching body and weapon bone hierarchies (`Dominic_Skill3` -> `Paladin_Skill3` in `paladin.unity3d`; `Dojin_Skill3` -> `Scione_Skill3` in `scione.unity3d`), append their PPtr to all 7 hero prefab `Animation.m_Animations` lists (leaving empty attachment `Animation` components untouched), populate `_animationNames[16]` (extending Paladin's 16-element array to 17 and preserving Sione's existing 17-element `Scione_Cos_03` layout), and register the `.anim` asset in `AssetBundle.m_Container`.
+  - Updated [`core/alex_awakening_client.py`](core/alex_awakening_client.py), [`core/sione_awakening_native.py`](core/sione_awakening_native.py), and [`core/awake_animation_clips.py`](core/awake_animation_clips.py) so `use_skill3_anim=True` switches `SkillContainer::get_animationType` (`0x2022FA0`) from `mov w0, #3` (`Skill2`) to `mov w0, #0x10` (slot 16) and chains `0xAB3378` through cave `0xB29800..0xB29980` to redirect Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) for `0x100185`/`0x100307` into `AttackState` (`0x1A390F8`), making simplified `_Skill3` playback work in both Manual and Auto-Battle without touching `--all` or stock builds (`use_skill3_anim=False`). Requires `--alex-awakening` and/or `--sione-awakening`.
+
+### Fixed
+- **Dungeon retreat / defeat `"Not enough Crystals."` popup (`08.10`, `dungeon_retreat_fix`, always on)**:
+  - Device capture on `2.5.64-dev` and `libfwt_local_server.so` disassembly confirmed that giving up a regular dungeon (`"700100"`) sends `GAME_RESULT` with `"is_win":false` and `"score_type":1`, hitting `0x8080B0` (`cbz w8, #0x810740`) → `0x810740..0x810770` (which rejected `is_win == 0` unless `score_type == 4 && score == 0 && score_bonus == 0 && replay_data == "null"`) and returning `ERROR: -101` (`ERROR_NOT_ENOUGH_JEWELRY` → `"Not enough Crystals."`).
+  - Added [`core/dungeon_retreat_fix.py`](core/dungeon_retreat_fix.py) replacing the four matching `is_win == 0` rejection branches with `nop` (`0x8080B0` `GAME_RESULT`, `0x81115C` `INFINITY_RESULT_GAME`, `0x812B80` `TOG_RESULT_GAME`, `0x8167BC` `RIDDLE_RESULT`), preserving upstream field validation and downstream zero-reward / closed `pending_battles` state handling.
+- **`--dev-log-limit 0` / uncounted `--dev-log` 64-bit pointer truncation (`core/core_patches.py`)**:
+  - Replaced `encode_mov_w` (`add w<rd>, w5, #0`) with 64-bit `encode_mov_x` (`add x<rd>, x5, #0`) in `_build_dev_log_cave` so ARM64 heap payload pointers above 4 GiB are never truncated.
+
 ## [2.5.64] - 2026-12-03
 
 ### Added

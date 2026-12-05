@@ -6,10 +6,10 @@ import re
 from pathlib import Path
 
 APP_NAME = "FWT Reborn Patch"
-APP_VERSION = "2.5.64"
+APP_VERSION = "2.5.65"
 BUILD_IDENTITY_ENTRY = "assets/fwt_re_patched_build_type.txt"
 APP_VERSION_DISPLAY = f"v{APP_VERSION}"
-APP_RELEASE_DATE = "2026-12-03"
+APP_RELEASE_DATE = "2026-12-05"
 APP_REPO_URL = "https://github.com/alxsjk/fwt-r-patched"
 APP_BASE_GAME = "Fantasy War Tactics 0.682 (v1574)"
 APP_LICENSE = "MIT"

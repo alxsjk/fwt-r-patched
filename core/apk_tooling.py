@@ -2747,6 +2747,27 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Sione Hero's Mark resources: {exc}")
 
+        if options.awake_animation_clips:
+            from core.awake_animation_clips import prepare_awake_animation_assets
+
+            try:
+                awake_clips = prepare_awake_animation_assets(
+                    archive,
+                    alex_awakening=options.alex_awakening,
+                    sione_awakening=options.sione_awakening,
+                    existing_replacements=replacements,
+                )
+                if awake_clips:
+                    replacements.update(awake_clips)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared Awake Animation Clips in {len(awake_clips)} character bundle(s)"
+                        )
+                elif log_fn:
+                    log_fn("Skipped Awake Animation Clips: target bundle(s) already updated")
+            except Exception as exc:
+                failures.append(f"Awake Animation Clips resources: {exc}")
+
         if options.guild_raid_boss_no_resist:
             from core.guild_raid_qol_assets import prepare_guild_raid_boss_resist_assets
 
@@ -2825,6 +2846,10 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.alex_awakening
         or options.alex_rebalance
         or options.alex_heros_mark
+        or options.sione_awakening
+        or options.sione_rebalance
+        or options.sione_heros_mark
+        or options.awake_animation_clips
         or options.limit_break_cost_tenth
         or options.limit_break_cost_fixed
         or options.limit_break_step_10

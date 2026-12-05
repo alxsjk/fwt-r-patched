@@ -54,6 +54,7 @@ from core.dungeon_recom_info import (
     CAVE_VADDR as DUNGEON_RECOM_INFO_CAVE_VADDR,
 )
 from core.dungeon_recom_info import apply_dungeon_recom_info
+from core.dungeon_retreat_fix import apply_dungeon_retreat_fix
 from core.elf_mapping import canonicalize_segments, project_segments
 from core.english_localization import apply_english_server_catalog
 from core.equipment_tier_upgrades import CAVES as EQUIPMENT_TIER_CAVES
@@ -2060,6 +2061,15 @@ EXPECTED_PATCH_COUNTS = {
     "alex_heros_mark": 8,
     "sione_awakening": 1,
     "sione_heros_mark": 5,
+    "awake_animation_clips": 1,
+    "basic_skill_max": 1,
+    "rune_reveal": 1,
+    "rune_max_upgrade": 1,
+    "equipment_guaranteed_10": 1,
+    "soulgear_enhance_max": 1,
+    "soulgear_upgrade_max": 1,
+    "costume_enchant_max": 1,
+    "costume_upgrade_max": 1,
     "mp_gem_bonus": 2,
     "costume_packages_all": 10,
     "equipment_tier_upgrades": 4,
@@ -2115,6 +2125,7 @@ EXPECTED_PATCH_COUNTS = {
     "convert_hex_guard": 4,
     "dungeon_recom_info": 2,
     "riddle_merc_cancel_fix": 1,
+    "dungeon_retreat_fix": 4,
     "merlin_auto_support": 4,
     "rune_option_quality": 1,
     "trait_max_quality": 130,
@@ -2152,6 +2163,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "convert_hex_guard",
     "dungeon_recom_info",
     "riddle_merc_cancel_fix",
+    "dungeon_retreat_fix",
     "merlin_auto_support",
     "rune_option_quality",
     "expedition_bonus",
@@ -2445,6 +2457,15 @@ class PatchOptions:
     alex_heros_mark: bool = False  # Alex's Hero's Mark "The Unbroken Lance" (12.03)
     sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
     mp_gem_bonus: bool = False  # MP gems grant Max MP bonus via StatContainer hook (12.07, opt-in)
+    awake_animation_clips: bool = False  # Inject donor _Skill3 Awake clips for Alex & Sione (12.08, opt-in)
+    basic_skill_max: bool = False  # Basic skills 1-4 one-click max upgrade toward Lv. 10 (13.06, opt-in)
+    rune_reveal: bool = False  # Reveal rolled rune attributes via +12 server profile at grant (04.06, opt-in)
+    rune_max_upgrade: bool = False  # First normal gold rune upgrade jumps to _enchantMax (04.07, opt-in)
+    equipment_guaranteed_10: bool = False  # Equipment Guaranteed Enhancement reaches +10 (03.12, opt-in)
+    soulgear_enhance_max: bool = False  # Soul Gear Enhance jumps to +10 charging remaining total (03.13, opt-in)
+    soulgear_upgrade_max: bool = False  # Soul Gear Upgrade jumps to 5 at first-step price (03.14, opt-in)
+    costume_enchant_max: bool = False  # Costume Enchant jumps to 10 at first-step price (03.15, opt-in)
+    costume_upgrade_max: bool = False  # Costume Upgrade jumps to 5 at first-step price (03.16, opt-in)
     trait_max_quality: bool = False  # hero trait rolls always land on top quality (grade 5)
     trait_allow_duplicates: bool = False  # allow repeating the same trait type across slots
     trait_multi_unique: bool = False  # multi-roll trait batches never repeat attribute types
@@ -2602,6 +2623,11 @@ def encode_movz_x(rd: int, imm: int) -> bytes:
 def encode_mov_w(rd: int, rm: int) -> bytes:
     """Encodes ``mov w<rd>, w<rm>`` (as ``add w<rd>, w<rm>, #0``; capstone shows add)."""
     return encode_add_w_imm(rd, rm, 0)
+
+
+def encode_mov_x(rd: int, rm: int) -> bytes:
+    """Encodes ``mov x<rd>, x<rm>`` (as ``add x<rd>, x<rm>, #0``; preserves 64-bit pointers)."""
+    return encode_add_imm(rd, rm, 0)
 
 
 def encode_add_w_imm(rd: int, rn: int, imm: int) -> bytes:
@@ -3068,12 +3094,12 @@ def _build_dev_log_cave(
             if limit:
                 emit(encode_movz_w(4, limit))
             else:
-                emit(encode_mov_w(4, 5))
+                emit(encode_mov_x(4, 5))
         elif limit:
             emit(encode_movz_w(3, limit))
-            emit(encode_mov_w(4, 5))
+            emit(encode_mov_x(4, 5))
         else:
-            emit(encode_mov_w(3, 5))
+            emit(encode_mov_x(3, 5))
         log_bl = emit(encode_arm64_branch(base + len(code), DEV_LOG_PLT_PRINT, link=True))
 
     # 5. Build marker: once per process, guarded by its own magic byte.
@@ -3305,7 +3331,7 @@ def _build_dev_timing_cave(
         if limit:
             emit(encode_movz_w(4, limit))
         else:
-            emit(encode_add_imm(4, 5, 0))
+            emit(encode_mov_x(4, 5))
         emit(encode_arm64_branch(base + len(code), DEV_LOG_PLT_PRINT, link=True))
 
     emit(encode_ldr_x(0, 31, 0x00))
@@ -3694,7 +3720,13 @@ def validate_cave_layout() -> None:
     common_ranges.append(("alex_awakening_client", 0xB2EA8C, 0xB2FAA0))
     common_ranges.append(("alex_awakening_server", 0xB34D44, 0xB34F50))
     common_ranges.append(("sione_awakening_native", 0xB292E8, 0xB29800))
+    common_ranges.append(("awake_animation_clips_auto", 0xB29800, 0xB29980))
     common_ranges.append(("sione_heros_mark_server", 0xB30B24, 0xB30BC4))
+    common_ranges.append(("equipment_guaranteed_10", 0xB35DE4, 0xB36080))
+    common_ranges.append(("rune_max_upgrade", 0xB36080, 0xB36100))
+    common_ranges.append(("rune_reveal", 0xB36100, 0xB362C8))
+    common_ranges.append(("soulgear_costume_max", 0xB37724, 0xB37B4C))
+    common_ranges.append(("basic_skill_max", 0xB3B608, 0xB3BA84))
 
     common_ranges.append((
         "randoption_table",
@@ -7547,6 +7579,13 @@ def validate_patch_options(options: PatchOptions) -> None:
         raise ValueError("Alex Awakening requires the exact reference build; --force is unsupported.")
     if options.sione_awakening and options.allow_unknown:
         raise ValueError("Sione Awakening requires the exact reference build; --force is unsupported.")
+    if options.awake_animation_clips and not (
+        options.alex_awakening or options.sione_awakening
+    ):
+        raise ValueError(
+            "Awake Animation Clips (--awake-animation-clips) requires --alex-awakening "
+            "and/or --sione-awakening."
+        )
 
     if options.summon_rates and options.summon_rates_50_30_20:
         raise ValueError(
@@ -7860,6 +7899,10 @@ def apply_all_patches(
     # Bug fix, not an option: allow re-entering VIP Mystery Dungeon mercenary
     # selection if the user pressed Cancel during a previous attempt.
     record("riddle_merc_cancel_fix", apply_riddle_merc_cancel_fix(so_buf, seg_offset))
+    # Bug fix, not an option: relax strict is_win == 0 defeat/retreat checks
+    # in GAME_RESULT, INFINITY_RESULT_GAME, TOG_RESULT_GAME, and RIDDLE_RESULT
+    # so giving up a battle does not return ERROR -101 ("Not enough Crystals.").
+    record("dungeon_retreat_fix", apply_dungeon_retreat_fix(so_buf, seg_offset))
 
     if options.gold_cylinder_x10:
         record("gold_cylinder_x10", apply_gold_cylinder_x10(so_buf))
@@ -8029,13 +8072,71 @@ def apply_all_patches(
     if options.alex_awakening:
         from core.alex_awakening import apply_alex_awakening
 
-        patched_so = apply_alex_awakening(so_bytes, patched_so)
+        patched_so = apply_alex_awakening(
+            so_bytes,
+            patched_so,
+            use_skill3_anim=options.awake_animation_clips,
+        )
         record("alex_awakening", 1)
     if options.sione_awakening:
         from core.sione_awakening import apply_sione_awakening
 
-        patched_so = apply_sione_awakening(so_bytes, patched_so)
+        patched_so = apply_sione_awakening(
+            so_bytes,
+            patched_so,
+            use_skill3_anim=options.awake_animation_clips,
+        )
         record("sione_awakening", 1)
+    if options.awake_animation_clips:
+        from core.awake_animation_clips import apply_awake_animation_so
+
+        patched_so = apply_awake_animation_so(
+            so_bytes,
+            patched_so,
+            alex_awakening=options.alex_awakening,
+            sione_awakening=options.sione_awakening,
+        )
+        record("awake_animation_clips", 1)
+    if options.basic_skill_max:
+        from core.basic_skill_max import apply_basic_skill_max
+
+        patched_so = apply_basic_skill_max(so_bytes, patched_so)
+        record("basic_skill_max", 1)
+    if options.rune_reveal:
+        from core.rune_reveal_max import apply_rune_reveal
+
+        patched_so = apply_rune_reveal(so_bytes, patched_so)
+        record("rune_reveal", 1)
+    if options.rune_max_upgrade:
+        from core.rune_reveal_max import apply_rune_max_upgrade
+
+        patched_so = apply_rune_max_upgrade(so_bytes, patched_so)
+        record("rune_max_upgrade", 1)
+    if options.equipment_guaranteed_10:
+        from core.equipment_guaranteed_10 import apply_equipment_guaranteed_10
+
+        patched_so = apply_equipment_guaranteed_10(so_bytes, patched_so)
+        record("equipment_guaranteed_10", 1)
+    if options.soulgear_enhance_max:
+        from core.soulgear_costume_max import apply_soulgear_enhance_max
+
+        patched_so = apply_soulgear_enhance_max(so_bytes, patched_so)
+        record("soulgear_enhance_max", 1)
+    if options.soulgear_upgrade_max:
+        from core.soulgear_costume_max import apply_soulgear_upgrade_max
+
+        patched_so = apply_soulgear_upgrade_max(so_bytes, patched_so)
+        record("soulgear_upgrade_max", 1)
+    if options.costume_enchant_max:
+        from core.soulgear_costume_max import apply_costume_enchant_max
+
+        patched_so = apply_costume_enchant_max(so_bytes, patched_so)
+        record("costume_enchant_max", 1)
+    if options.costume_upgrade_max:
+        from core.soulgear_costume_max import apply_costume_upgrade_max
+
+        patched_so = apply_costume_upgrade_max(so_bytes, patched_so)
+        record("costume_upgrade_max", 1)
     return PatchResult(
         so_bytes=patched_so,
         dex_bytes=bytes(dex_buf),
