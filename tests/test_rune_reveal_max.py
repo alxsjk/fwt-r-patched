@@ -20,10 +20,14 @@ from core.rune_reveal_max import (
     FN_NORMALIZE_RUNE_ROW,
     FN_REPLACE_RAW_VALUE,
     FN_ROLL_RUNE_OPTIONS,
+    FN_RUNE_DECIDED_GOLD,
+    RUNE_G15_CAVE_SIZE,
+    RUNE_G15_CAVE_START,
     RUNE_MAX_CAVE_SIZE,
     RUNE_MAX_CAVE_START,
     RUNE_REVEAL_CAVE_SIZE,
     RUNE_REVEAL_CAVE_START,
+    build_rune_guaranteed_15_cave,
     build_rune_max_cave,
     build_rune_reveal_cave,
 )
@@ -38,12 +42,40 @@ def _read_sso(mu: Uc, addr: int) -> str:
 
 def test_rune_caves_fit_and_disassemble() -> None:
     c_max = build_rune_max_cave()
+    c_g15 = build_rune_guaranteed_15_cave()
     c_rev = build_rune_reveal_cave()
     assert len(c_max) <= RUNE_MAX_CAVE_SIZE
+    assert len(c_g15) <= RUNE_G15_CAVE_SIZE
     assert len(c_rev) <= RUNE_REVEAL_CAVE_SIZE
     md = Cs(CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN)
     assert len(list(md.disasm(c_max, RUNE_MAX_CAVE_START))) == len(c_max) // 4
+    assert len(list(md.disasm(c_g15, RUNE_G15_CAVE_START))) == len(c_g15) // 4
     assert len(list(md.disasm(c_rev, RUNE_REVEAL_CAVE_START))) == len(c_rev) // 4
+
+
+@pytest.mark.parametrize(
+    ("req_target", "expected_target"),
+    [
+        (12, 15),  # guaranteed +12 button -> +15
+        (9, 9),    # explicit +9 target untouched
+        (6, 6),    # explicit +6 target untouched
+        (3, 3),    # explicit +3 target untouched
+    ],
+)
+def test_unicorn_rune_guaranteed_15(req_target: int, expected_target: int) -> None:
+    cave = build_rune_guaranteed_15_cave()
+    mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    mu.mem_map(RUNE_G15_CAVE_START & ~0xFFF, 0x4000)
+    mu.mem_map(FN_RUNE_DECIDED_GOLD & ~0xFFF, 0x2000)
+    mu.mem_write(RUNE_G15_CAVE_START, cave)
+    mu.mem_write(FN_RUNE_DECIDED_GOLD, bytes.fromhex("c0035fd6"))
+
+    mu.reg_write(UC_ARM64_REG_X2, req_target)
+    mu.reg_write(UC_ARM64_REG_X22, req_target)
+    mu.emu_start(RUNE_G15_CAVE_START, FN_RUNE_DECIDED_GOLD)
+
+    assert mu.reg_read(UC_ARM64_REG_X2) == expected_target
+    assert mu.reg_read(UC_ARM64_REG_X22) == expected_target
 
 
 @pytest.mark.parametrize(

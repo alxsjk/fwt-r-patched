@@ -645,14 +645,15 @@ class MainWindow(tk.Tk):
         self.var_sione_heros_mark = tk.BooleanVar(value=True)
         self.var_mp_gem_bonus = tk.BooleanVar(value=False)
         self.var_awake_animation_clips = tk.BooleanVar(value=False)
-        self.var_basic_skill_max = tk.BooleanVar(value=False)
-        self.var_rune_reveal = tk.BooleanVar(value=False)
-        self.var_rune_max_upgrade = tk.BooleanVar(value=False)
-        self.var_equipment_guaranteed_10 = tk.BooleanVar(value=False)
-        self.var_soulgear_enhance_max = tk.BooleanVar(value=False)
-        self.var_soulgear_upgrade_max = tk.BooleanVar(value=False)
-        self.var_costume_enchant_max = tk.BooleanVar(value=False)
-        self.var_costume_upgrade_max = tk.BooleanVar(value=False)
+        self.var_basic_skill_max = tk.BooleanVar(value=True)
+        self.var_rune_reveal = tk.BooleanVar(value=True)
+        self.var_rune_max_upgrade = tk.BooleanVar(value=True)
+        self.var_rune_guaranteed_15 = tk.BooleanVar(value=False)
+        self.var_equipment_guaranteed_10 = tk.BooleanVar(value=True)
+        self.var_soulgear_enhance_max = tk.BooleanVar(value=True)
+        self.var_soulgear_upgrade_max = tk.BooleanVar(value=True)
+        self.var_costume_enchant_max = tk.BooleanVar(value=True)
+        self.var_costume_upgrade_max = tk.BooleanVar(value=True)
         self.var_costume_packages_all = tk.BooleanVar(value=True)
         self.var_recycle_six_star = tk.BooleanVar(value=True)
         self.var_campaign_shop_discount = tk.BooleanVar(value=True)
@@ -744,14 +745,15 @@ class MainWindow(tk.Tk):
             (self.var_sione_heros_mark, "Sione's Hero's Mark — Black Bride's Book", "Skill 1 gains +4% to +40% damage (Lv1-10); with >=2 Scissors allies, grants +10% Final Skill Power and +20% Reflect Damage to all party members"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake (opt-in; not included in --all)"),
-            (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1; opt-in)"),
-            (self.var_rune_reveal, "Rune Attribute Reveal (+12)", "Newly granted runes with random attributes arrive at +12 so all rolled attributes are immediately visible (opt-in; not included in --all)"),
-            (self.var_rune_max_upgrade, "Rune Max-Level Gold Upgrade", "First normal gold rune upgrade jumps straight to the rune's max level (+15 for 4★ shop runes) with forced success at single-step cost (opt-in)"),
-            (self.var_equipment_guaranteed_10, "Equipment Guaranteed Enhancement to +10", "Extends Equipment Guaranteed Enhancement (EQUIPMENT_AUTO_GRADEUP) from +9 to +10 in one click (opt-in; not included in --all)"),
-            (self.var_soulgear_enhance_max, "Soul Gear Enhance One-Click Max (+10)", "Jumps Soul Gear Enhance straight to +10 in one click, charging total remaining gold and Soul Stones atomically (opt-in)"),
-            (self.var_soulgear_upgrade_max, "Soul Gear Upgrade One-Click Max (Lv 5)", "Jumps Soul Gear Upgrade straight to level 5 in one click at first-step price (100k Soul Stones + 10 Perfect Gear Pieces; opt-in)"),
-            (self.var_costume_enchant_max, "Costume Enchant One-Click Max (+10)", "Jumps Costume Enchant straight to +10 in one click at first-step price (5 costume items + 200 Manastone; opt-in)"),
-            (self.var_costume_upgrade_max, "Costume Upgrade One-Click Max (Lv 5)", "Jumps Costume Upgrade straight to level 5 in one click at first-step price (1 costume item + 1,000 Manastone; opt-in)"),
+            (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
+            (self.var_rune_reveal, "Rune Attribute Reveal (+12)", "Newly granted runes arrive at 5★ +12 so all 4 rolled attributes are immediately visible"),
+            (self.var_rune_max_upgrade, "Rune Max-Level Gold Upgrade", "Normal gold rune upgrade jumps straight to 5★ +15 with forced success at single-step cost (guaranteed upgrade stays +12)"),
+            (self.var_rune_guaranteed_15, "Rune Guaranteed Upgrade to +15", "Extends Guaranteed Rune Upgrade (+12 button) to jump straight to 5★ +15 instead of stopping at +12 (opt-in; not included in --all)"),
+            (self.var_equipment_guaranteed_10, "Equipment Guaranteed Enhancement to +10", "Extends Equipment Guaranteed Enhancement (EQUIPMENT_AUTO_GRADEUP) from +9 to +10 in one click"),
+            (self.var_soulgear_enhance_max, "Soul Gear Enhance One-Click Max (+10)", "Jumps Soul Gear Enhance straight to +10 in one click, charging total remaining gold and Soul Stones atomically"),
+            (self.var_soulgear_upgrade_max, "Soul Gear Upgrade One-Click Max (Lv 5)", "Jumps Soul Gear Upgrade straight to level 5 in one click at first-step price (100k Soul Stones + 10 Perfect Gear Pieces)"),
+            (self.var_costume_enchant_max, "Costume Enchant One-Click Max (+10)", "Jumps Costume Enchant straight to +10 in one click at first-step price (5 costume items + 200 Manastone)"),
+            (self.var_costume_upgrade_max, "Costume Upgrade One-Click Max (Lv 5)", "Jumps Costume Upgrade straight to level 5 in one click at first-step price (1 costume item + 1,000 Manastone)"),
             (self.var_costume_packages_all, "Complete Costume Packages", "Packages 3 and 4 each give one copy of every eligible owned costume; up to 10 purchases per package daily"),
             (self.var_recycle_six_star, "Recycling Grants 6★ Equipment", "Keeps the native equipment grant and turns all alchemy reward rows into a 6★ piece (grade 5 + secret grade 3, e.g. Absolute Gavel of Defense)"),
             (self.var_campaign_shop_discount, "90% Campaign Shop Discount", "90% discount across campaign shops (Honor, Ancient Coins, Guild Raid, Unknown Paradise, and Friend Shop)"),
@@ -1811,6 +1813,7 @@ class MainWindow(tk.Tk):
             basic_skill_max=self.var_basic_skill_max.get(),
             rune_reveal=self.var_rune_reveal.get(),
             rune_max_upgrade=self.var_rune_max_upgrade.get(),
+            rune_guaranteed_15=self.var_rune_guaranteed_15.get(),
             equipment_guaranteed_10=self.var_equipment_guaranteed_10.get(),
             soulgear_enhance_max=self.var_soulgear_enhance_max.get(),
             soulgear_upgrade_max=self.var_soulgear_upgrade_max.get(),

@@ -890,6 +890,12 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         ("rune_reveal", "Rune Attribute Reveal (+12 Server Profile)", "core.rune_reveal_max", "inspect_rune_reveal"),
         ("rune_max_upgrade", "Rune Max-Level Gold Upgrade", "core.rune_reveal_max", "inspect_rune_max_upgrade"),
         (
+            "rune_guaranteed_15",
+            "Rune Guaranteed Upgrade to +15",
+            "core.rune_reveal_max",
+            "inspect_rune_guaranteed_15",
+        ),
+        (
             "equipment_guaranteed_10",
             "Equipment Guaranteed Enhancement to +10",
             "core.equipment_guaranteed_10",
@@ -4071,6 +4077,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["rune_reveal"] = "Rune Attribute Reveal (+12 Server Profile)"
     if options.rune_max_upgrade:
         expected["rune_max_upgrade"] = "Rune Max-Level Gold Upgrade"
+    if options.rune_guaranteed_15:
+        expected["rune_guaranteed_15"] = "Rune Guaranteed Upgrade to +15"
     if options.equipment_guaranteed_10:
         expected["equipment_guaranteed_10"] = "Equipment Guaranteed Enhancement to +10"
     if options.soulgear_enhance_max:

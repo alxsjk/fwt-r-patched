@@ -10,9 +10,29 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [2.5.65] - 2026-12-05
 
 ### Added
+- **Basic Hero Skill One-Click Max Upgrade (`13.06`, `--basic-skill-max`, in `--all`)**:
+  - Added [`core/basic_skill_max.py`](core/basic_skill_max.py) (cave `0xB3B608..0xB3BA84`, hooking `0x800E40` in `CreatureSkillStateAccess::level_up` and `0x8C4CF0` no-mix split) so a single gold upgrade takes any basic hero skill (slots 0–2) straight to its maximum level while charging the exact summed stock gold cost (and clamping to the highest affordable level when gold is insufficient). Covered by Capstone and Unicorn tests in `tests/test_basic_skill_max.py`.
+- **Rune Attribute Reveal, Rune Max Upgrade & Guaranteed Equipment +10 (`04.06`, `04.07`, `03.12` in `--all`; `04.08` opt-in / excluded from `--all`)**:
+  - `04.06` (`--rune-reveal`, [`core/rune_reveal_max.py`](core/rune_reveal_max.py), cave `0xB36100..0xB362C8`, in `--all`): hooks `0xA2E310` inside `grant_rune_json` so newly granted runes (mail/boxes) receive `"enchant_cnt":12`, are promoted to 5★ (`max_enchant_cnt = 15`) via `normalize_rune_row_json` (`0x914828`), and roll all 4 random sub-stats via `0xA2E65C` before delivery, leaving existing saves untouched.
+  - `04.07` (`--rune-max-upgrade`, [`core/rune_reveal_max.py`](core/rune_reveal_max.py), cave `0xB36080..0xB360A0`, in `--all`): hooks `0x828338` (`RUNE_ENCHANT`) so one normal gold upgrade takes any rune (`+0`..`+14`) straight to 5★ `+15` with forced success at single-step gold cost, while keeping Guaranteed Rune Upgrade (`RUNE_AUTO_ENCHANT`) at `+12` by default so players can preview attributes and sell unwanted runes.
+  - `04.08` (`--rune-guaranteed-15`, [`core/rune_reveal_max.py`](core/rune_reveal_max.py), cave `0xB360A0..0xB36100`, opt-in / excluded from `--all`): hooks `0x827104` (`RUNE_AUTO_ENCHANT`) so guaranteed rune upgrades targeting `+12` also jump straight to 5★ `+15` (leaving explicit lower targets like `+3/+6/+9` untouched).
+  - `03.12` (`--equipment-guaranteed-10`, [`core/equipment_guaranteed_10.py`](core/equipment_guaranteed_10.py), cave `0xB35DE4..0xB36080`, in `--all`): relocates and extends `kFwtDecidedEnchantRows` from 45 to 50 rows (adding step-9 decided-gold costs for quality grades 1..5), updates `0x89FFBC`/`0x89FFC0` and loop bound `0x8A01A0`, and hooks `0x7EB358` inside `EQUIPMENT_AUTO_GRADEUP` so guaranteed enhancement requests for `+9` upgrade to `min(10, max_enchant_cnt)` across both plan cost calculation and `EquipmentGradeupStateAccess::gradeup`.
+  - Covered by Capstone and Unicorn tests in `tests/test_rune_reveal_max.py` and `tests/test_equipment_guaranteed_10.py`.
+- **Soul Gear & Costume One-Click Max Enhance / Upgrade (`03.13`–`03.16`, in `--all`)**:
+  - Added [`core/soulgear_costume_max.py`](core/soulgear_costume_max.py) (cave `0xB37724..0xB37B4C` plus in-place hooks):
+    - `03.13` (`--soulgear-enhance-max`): takes Soul Gear straight to `+10` in one click while summing the stock per-step enhancement costs (`0x8B2E80` / `0xA1C300`).
+    - `03.14` (`--soulgear-upgrade-max`): upgrades Soul Gear straight to max tier in one click (`0x8B2D60` / `0xA1C368`).
+    - `03.15` (`--costume-enchant-max`): enhances a Costume straight to `+10` in one click (`0xA1B624` / `0xA1B890`).
+    - `03.16` (`--costume-upgrade-max`): upgrades a Costume straight to max rank (`+5`) in one click (`0xA1B704` / `0xA1BA50`).
+  - Covered by Capstone and Unicorn tests in `tests/test_soulgear_costume_max.py`.
 - **Alex & Sione Simplified Awake Animations (`12.08`, `--awake-animation-clips`, opt-in / excluded from `--all`)**:
   - Added [`core/awake_animation_clips.py`](core/awake_animation_clips.py) to inject donor Biped `_Skill3` `AnimationClip` assets with matching body and weapon bone hierarchies (`Dominic_Skill3` -> `Paladin_Skill3` in `paladin.unity3d`; `Dojin_Skill3` -> `Scione_Skill3` in `scione.unity3d`), append their PPtr to all 7 hero prefab `Animation.m_Animations` lists (leaving empty attachment `Animation` components untouched), populate `_animationNames[16]` (extending Paladin's 16-element array to 17 and preserving Sione's existing 17-element `Scione_Cos_03` layout), and register the `.anim` asset in `AssetBundle.m_Container`.
   - Updated [`core/alex_awakening_client.py`](core/alex_awakening_client.py), [`core/sione_awakening_native.py`](core/sione_awakening_native.py), and [`core/awake_animation_clips.py`](core/awake_animation_clips.py) so `use_skill3_anim=True` switches `SkillContainer::get_animationType` (`0x2022FA0`) from `mov w0, #3` (`Skill2`) to `mov w0, #0x10` (slot 16) and chains `0xAB3378` through cave `0xB29800..0xB29980` to redirect Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) for `0x100185`/`0x100307` into `AttackState` (`0x1A390F8`), making simplified `_Skill3` playback work in both Manual and Auto-Battle without touching `--all` or stock builds (`use_skill3_anim=False`). Requires `--alex-awakening` and/or `--sione-awakening`.
+
+### Changed
+- **Owned Costume Package Shop (`02.08`, `--costume-packages-all`, in `--all`)**:
+  - Added a fourth code cave (`0xB358C0..0xB35958`, hooking `0x987C50`) via [`tools/gen_owned_costume_caves.py`](tools/gen_owned_costume_caves.py) and [`core/costume_packages.py`](core/costume_packages.py) to filter out costumes that have already reached max upgrade level (`upgrade_costume >= 5`).
+  - Renamed GUI feature group `03` to `"Equipment, soulgear and costumes"` in [`gui/feature_catalog.py`](gui/feature_catalog.py) and [`docs/FEATURE_CATALOG.md`](docs/FEATURE_CATALOG.md) to accommodate `03.12`–`03.16`.
 
 ### Fixed
 - **Dungeon retreat / defeat `"Not enough Crystals."` popup (`08.10`, `dungeon_retreat_fix`, always on)**:

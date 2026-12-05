@@ -77,7 +77,8 @@ FEATURE_GROUPS = (
         Feature("04.04", "rune_option_quality", "var_rune_option_quality", "--rune-option-quality", "Rune maximum mastery row"),
         Feature("04.05", "rune_upgrade_discount", "var_rune_upgrade_discount", "--rune-upgrade", "Rune upgrades +12..+15 always succeed and cost a tenth"),
         Feature("04.06", "rune_reveal", "var_rune_reveal", "--rune-reveal", "Rune attribute reveal (+12 server profile at grant)"),
-        Feature("04.07", "rune_max_upgrade", "var_rune_max_upgrade", "--rune-max-upgrade", "Rune max-level gold upgrade (one-click jump to max)"),
+        Feature("04.07", "rune_max_upgrade", "var_rune_max_upgrade", "--rune-max-upgrade", "Rune max-level gold upgrade (one-click jump to 5★ +15)"),
+        Feature("04.08", "rune_guaranteed_15", "var_rune_guaranteed_15", "--rune-guaranteed-15", "Rune guaranteed upgrade reaches +15 instead of +12"),
     )),
     FeatureGroup("05", "Gems", (
         Feature("05.01", "gem_mining_x10", "var_gem_mining_x10", "--gem-mining-x10", "Gem mining x10"),

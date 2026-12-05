@@ -2065,6 +2065,7 @@ EXPECTED_PATCH_COUNTS = {
     "basic_skill_max": 1,
     "rune_reveal": 1,
     "rune_max_upgrade": 1,
+    "rune_guaranteed_15": 1,
     "equipment_guaranteed_10": 1,
     "soulgear_enhance_max": 1,
     "soulgear_upgrade_max": 1,
@@ -2458,14 +2459,15 @@ class PatchOptions:
     sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
     mp_gem_bonus: bool = False  # MP gems grant Max MP bonus via StatContainer hook (12.07, opt-in)
     awake_animation_clips: bool = False  # Inject donor _Skill3 Awake clips for Alex & Sione (12.08, opt-in)
-    basic_skill_max: bool = False  # Basic skills 1-4 one-click max upgrade toward Lv. 10 (13.06, opt-in)
-    rune_reveal: bool = False  # Reveal rolled rune attributes via +12 server profile at grant (04.06, opt-in)
-    rune_max_upgrade: bool = False  # First normal gold rune upgrade jumps to _enchantMax (04.07, opt-in)
-    equipment_guaranteed_10: bool = False  # Equipment Guaranteed Enhancement reaches +10 (03.12, opt-in)
-    soulgear_enhance_max: bool = False  # Soul Gear Enhance jumps to +10 charging remaining total (03.13, opt-in)
-    soulgear_upgrade_max: bool = False  # Soul Gear Upgrade jumps to 5 at first-step price (03.14, opt-in)
-    costume_enchant_max: bool = False  # Costume Enchant jumps to 10 at first-step price (03.15, opt-in)
-    costume_upgrade_max: bool = False  # Costume Upgrade jumps to 5 at first-step price (03.16, opt-in)
+    basic_skill_max: bool = False  # Basic skills 1-4 one-click max upgrade toward Lv. 10 (13.06)
+    rune_reveal: bool = False  # Reveal rolled rune attributes via +12 server profile at grant (04.06)
+    rune_max_upgrade: bool = False  # First normal gold rune upgrade jumps to 5★ +15 (04.07)
+    rune_guaranteed_15: bool = False  # Guaranteed rune upgrade (+12 button) jumps to 5★ +15 (04.08, opt-in)
+    equipment_guaranteed_10: bool = False  # Equipment Guaranteed Enhancement reaches +10 (03.12)
+    soulgear_enhance_max: bool = False  # Soul Gear Enhance jumps to +10 charging remaining total (03.13)
+    soulgear_upgrade_max: bool = False  # Soul Gear Upgrade jumps to 5 at first-step price (03.14)
+    costume_enchant_max: bool = False  # Costume Enchant jumps to 10 at first-step price (03.15)
+    costume_upgrade_max: bool = False  # Costume Upgrade jumps to 5 at first-step price (03.16)
     trait_max_quality: bool = False  # hero trait rolls always land on top quality (grade 5)
     trait_allow_duplicates: bool = False  # allow repeating the same trait type across slots
     trait_multi_unique: bool = False  # multi-roll trait batches never repeat attribute types
@@ -3723,7 +3725,8 @@ def validate_cave_layout() -> None:
     common_ranges.append(("awake_animation_clips_auto", 0xB29800, 0xB29980))
     common_ranges.append(("sione_heros_mark_server", 0xB30B24, 0xB30BC4))
     common_ranges.append(("equipment_guaranteed_10", 0xB35DE4, 0xB36080))
-    common_ranges.append(("rune_max_upgrade", 0xB36080, 0xB36100))
+    common_ranges.append(("rune_max_upgrade", 0xB36080, 0xB360A0))
+    common_ranges.append(("rune_guaranteed_15", 0xB360A0, 0xB36100))
     common_ranges.append(("rune_reveal", 0xB36100, 0xB362C8))
     common_ranges.append(("soulgear_costume_max", 0xB37724, 0xB37B4C))
     common_ranges.append(("basic_skill_max", 0xB3B608, 0xB3BA84))
@@ -8112,6 +8115,11 @@ def apply_all_patches(
 
         patched_so = apply_rune_max_upgrade(so_bytes, patched_so)
         record("rune_max_upgrade", 1)
+    if options.rune_guaranteed_15:
+        from core.rune_reveal_max import apply_rune_guaranteed_15
+
+        patched_so = apply_rune_guaranteed_15(so_bytes, patched_so)
+        record("rune_guaranteed_15", 1)
     if options.equipment_guaranteed_10:
         from core.equipment_guaranteed_10 import apply_equipment_guaranteed_10
 

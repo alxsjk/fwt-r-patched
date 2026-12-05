@@ -52,11 +52,11 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.09 | Guaranteed soulgear enchant | `--soulgear-enchant-always` | `soulgear_enchant_always` | `var_soulgear_enchant_always` | Yes |
 | 03.10 | Restore Sacred Lands set | `--sacred-lands-restore` | `sacred_lands_restore` | `var_sacred_lands_restore` | Yes |
 | 03.11 | One hammer per equipment tier | `--equipment-tier-upgrades` | `equipment_tier_upgrades` | `var_equipment_tier_upgrades` | Yes |
-| 03.12 | Equipment Guaranteed Enhancement reaches +10 | `--equipment-guaranteed-10` | `equipment_guaranteed_10` | `var_equipment_guaranteed_10` | No (opt-in) |
-| 03.13 | Soul Gear Enhance one-click max (+10, total cost) | `--soulgear-enhance-max` | `soulgear_enhance_max` | `var_soulgear_enhance_max` | No (opt-in) |
-| 03.14 | Soul Gear Upgrade one-click max (Lv 5, step-1 price) | `--soulgear-upgrade-max` | `soulgear_upgrade_max` | `var_soulgear_upgrade_max` | No (opt-in) |
-| 03.15 | Costume Enchant one-click max (+10, step-1 price) | `--costume-enchant-max` | `costume_enchant_max` | `var_costume_enchant_max` | No (opt-in) |
-| 03.16 | Costume Upgrade one-click max (Lv 5, step-1 price) | `--costume-upgrade-max` | `costume_upgrade_max` | `var_costume_upgrade_max` | No (opt-in) |
+| 03.12 | Equipment Guaranteed Enhancement reaches +10 | `--equipment-guaranteed-10` | `equipment_guaranteed_10` | `var_equipment_guaranteed_10` | Yes |
+| 03.13 | Soul Gear Enhance one-click max (+10, total cost) | `--soulgear-enhance-max` | `soulgear_enhance_max` | `var_soulgear_enhance_max` | Yes |
+| 03.14 | Soul Gear Upgrade one-click max (Lv 5, step-1 price) | `--soulgear-upgrade-max` | `soulgear_upgrade_max` | `var_soulgear_upgrade_max` | Yes |
+| 03.15 | Costume Enchant one-click max (+10, step-1 price) | `--costume-enchant-max` | `costume_enchant_max` | `var_costume_enchant_max` | Yes |
+| 03.16 | Costume Upgrade one-click max (Lv 5, step-1 price) | `--costume-upgrade-max` | `costume_upgrade_max` | `var_costume_upgrade_max` | Yes |
 
 ## 04 — Runes
 
@@ -67,8 +67,9 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 04.03 | Rune attribute mastery bias and percentage-only rolls | `--rune-quality-factor N` | `rune_quality_factor` | `var_rune_quality_x10` | Yes, N=10 |
 | 04.04 | Rune maximum mastery row and top-quality rolls | `--rune-option-quality` | `rune_option_quality` | `var_rune_option_quality` | Yes |
 | 04.05 | Rune upgrades +12..+15 always succeed and cost a tenth | `--rune-upgrade` | `rune_upgrade_discount` | `var_rune_upgrade_discount` | Yes |
-| 04.06 | Rune attribute reveal (+12 server profile at grant) | `--rune-reveal` | `rune_reveal` | `var_rune_reveal` | No (opt-in) |
-| 04.07 | Rune max-level gold upgrade (one-click jump to max) | `--rune-max-upgrade` | `rune_max_upgrade` | `var_rune_max_upgrade` | No (opt-in) |
+| 04.06 | Rune attribute reveal (+12 server profile at grant) | `--rune-reveal` | `rune_reveal` | `var_rune_reveal` | Yes |
+| 04.07 | Rune max-level gold upgrade (one-click jump to 5★ +15) | `--rune-max-upgrade` | `rune_max_upgrade` | `var_rune_max_upgrade` | Yes |
+| 04.08 | Rune guaranteed upgrade reaches +15 instead of +12 | `--rune-guaranteed-15` | `rune_guaranteed_15` | `var_rune_guaranteed_15` | No (opt-in) |
 
 ## 05 — Gems
 
@@ -157,7 +158,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 13.03 | Limit Break opens +10 levels per step (to Lv 120) | `--limit-break-step-10` | `limit_break_step_10` | `var_limit_break_step_10` | Yes |
 | 13.04 | Traits: Multi-roll batch never repeats attributes in one rolled list | `--trait-multi-unique` | `trait_multi_unique` | `var_trait_multi_unique` | Yes |
 | 13.05 | Traits: Double immunity weights (Slots 3-5) (20,000 vs 10,000 normal) | `--trait-immunity-weight-x2` | `trait_immunity_weight_x2` | `var_trait_immunity_weight_x2` | Yes |
-| 13.06 | Basic skills 1-4 one-click max upgrade toward Lv. 10 (one gene type per request; Awake stays +1) | `--basic-skill-max` | `basic_skill_max` | `var_basic_skill_max` | No (opt-in) |
+| 13.06 | Basic skills 1-4 one-click max upgrade toward Lv. 10 (one gene type per request; Awake stays +1) | `--basic-skill-max` | `basic_skill_max` | `var_basic_skill_max` | Yes |
 
 ## 14 — Auto-battle AI
 

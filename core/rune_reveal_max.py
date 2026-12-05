@@ -1,16 +1,20 @@
-"""Native ELF patches for Rune Attribute Reveal (04.06) and Rune Max Upgrade (04.07).
+"""Native ELF patches for Rune Attribute Reveal (04.06), Rune Max Upgrade (04.07),
+and Rune Guaranteed Upgrade to +15 (04.08).
 
 Uses disjoint sub-slices inside the audited ``demangler-only`` cave
 ``0xB35DE4..0xB362C8`` (``parseTemplateParamDecl``):
-  * ``04.07`` (``--rune-max-upgrade``): ``0xB36080..0xB36100`` (128 B).
+  * ``04.07`` (``--rune-max-upgrade``): ``0xB36080..0xB360A0`` (32 B).
     Hooks ``0x828338`` (``bl rune_normal_enchant_success_json`` inside
     ``RUNE_ENCHANT``), raises ``w22`` directly to ``15`` (the universal 5-star
     max across all 270 rows in ``kFwtRuneRows``), and returns ``1`` (forced
     success) while keeping the single-step normal gold cost in ``x3`` and
-    leaving ``RUNE_AUTO_ENCHANT`` untouched. ``RuneEnchantStateAccess::enchant``
-    then calls ``normalize_rune_row_json`` (``0x914828``) to promote the rune's
-    ``rune_code`` to 5-star and ``roll_rune_options`` (``0xA2E65C``) to fill all
-    4 random sub-stats.
+    leaving ``RUNE_AUTO_ENCHANT`` at stock ``+12`` so players can preview
+    sub-stats and sell unwanted runes.
+  * ``04.08`` (``--rune-guaranteed-15``, opt-in): ``0xB360A0..0xB36100`` (96 B).
+    Hooks ``0x827104`` (``bl rune_decided_enchant_gold_json`` inside
+    ``RUNE_AUTO_ENCHANT``) so guaranteed rune upgrades targeting ``+12`` jump
+    straight to 5-star ``+15`` (while explicit lower targets like ``+3/+6/+9``
+    remain untouched).
   * ``04.06`` (``--rune-reveal``, server-only ``+12`` delivery profile):
     ``0xB36100..0xB362C8`` (456 B). Hooks ``0xA2E310`` (``bl roll_rune_options``
     inside ``grant_rune_json``) so newly granted runes receive
@@ -29,8 +33,12 @@ from core.elf_mapping import read_load_segments, translate_vaddr
 
 # Sub-slices inside parseTemplateParamDecl (0xB35DE4..0xB362C8)
 RUNE_MAX_CAVE_START = 0xB36080
-RUNE_MAX_CAVE_END = 0xB36100
-RUNE_MAX_CAVE_SIZE = RUNE_MAX_CAVE_END - RUNE_MAX_CAVE_START  # 128 B
+RUNE_MAX_CAVE_END = 0xB360A0
+RUNE_MAX_CAVE_SIZE = RUNE_MAX_CAVE_END - RUNE_MAX_CAVE_START  # 32 B
+
+RUNE_G15_CAVE_START = 0xB360A0
+RUNE_G15_CAVE_END = 0xB36100
+RUNE_G15_CAVE_SIZE = RUNE_G15_CAVE_END - RUNE_G15_CAVE_START  # 96 B
 
 RUNE_REVEAL_CAVE_START = 0xB36100
 RUNE_REVEAL_CAVE_END = 0xB362C8
@@ -40,11 +48,15 @@ RUNE_REVEAL_CAVE_SIZE = RUNE_REVEAL_CAVE_END - RUNE_REVEAL_CAVE_START  # 456 B
 RUNE_MAX_HOOK_SITE = 0x828338
 RUNE_MAX_HOOK_STOCK = bytes.fromhex("47b30394")  # bl #0x915054
 
+RUNE_G15_HOOK_SITE = 0x827104
+RUNE_G15_HOOK_STOCK = bytes.fromhex("30b70394")  # bl #0x914dc4
+
 RUNE_REVEAL_HOOK_SITE = 0xA2E310
 RUNE_REVEAL_HOOK_STOCK = bytes.fromhex("d3000094")  # bl #0xa2e65c
 
 # Existing server functions
 FN_NORMALIZE_RUNE_ROW = 0x914828
+FN_RUNE_DECIDED_GOLD = 0x914DC4
 FN_REPLACE_RAW_VALUE = 0x880C20
 FN_ROLL_RUNE_OPTIONS = 0xA2E65C
 
@@ -66,7 +78,7 @@ def _mov64(reg: str, value: int) -> str:
 
 
 def build_rune_max_cave() -> bytes:
-    """Assemble the ARM64 stub for Feature 04.07 (``--rune-max-upgrade``)."""
+    """Assemble the ARM64 stub for Feature 04.07 normal gold upgrade (``RUNE_ENCHANT``)."""
     source = """
     rune_max_entry:
         // All 270 runes in kFwtRuneRows evolve to 5-star (+15); normalize_rune_row_json
@@ -80,6 +92,23 @@ def build_rune_max_cave() -> bytes:
     cave = _asm(source, RUNE_MAX_CAVE_START)
     if len(cave) > RUNE_MAX_CAVE_SIZE:
         raise ValueError(f"Rune max cave ({len(cave)} B) exceeds budget ({RUNE_MAX_CAVE_SIZE} B)")
+    return cave
+
+
+def build_rune_guaranteed_15_cave() -> bytes:
+    """Assemble the ARM64 stub for Feature 04.08 guaranteed upgrade (``RUNE_AUTO_ENCHANT`` +12 -> +15)."""
+    source = f"""
+    rune_g15_entry:
+        cmp w22, #12
+        b.ne call_decided_gold
+        mov w22, #15
+        mov w2, #15
+    call_decided_gold:
+        b {FN_RUNE_DECIDED_GOLD:#x}
+    """
+    cave = _asm(source, RUNE_G15_CAVE_START)
+    if len(cave) > RUNE_G15_CAVE_SIZE:
+        raise ValueError(f"Rune G15 cave ({len(cave)} B) exceeds budget ({RUNE_G15_CAVE_SIZE} B)")
     return cave
 
 
@@ -204,6 +233,53 @@ def inspect_rune_max_upgrade(data: bytes | bytearray) -> bool:
     return (
         raw[cave_off:cave_off + len(cave)] == cave
         and raw[hook_off:hook_off + 4] == _asm(f"bl {RUNE_MAX_CAVE_START:#x}", RUNE_MAX_HOOK_SITE)
+    )
+
+
+def apply_rune_guaranteed_15(reference: bytes, patched: bytes) -> bytes:
+    """Apply Feature 04.08 (``--rune-guaranteed-15``, opt-in) onto ``patched``."""
+    from core.core_patches import REFERENCE_SO_SHA256
+
+    if hashlib.sha256(reference).hexdigest() != REFERENCE_SO_SHA256:
+        raise ValueError("Reference server is not the supported original reference SO")
+    if len(reference) != len(patched):
+        raise ValueError("Unexpected patched server length")
+
+    cave = build_rune_guaranteed_15_cave()
+    branch = _asm(f"bl {RUNE_G15_CAVE_START:#x}", RUNE_G15_HOOK_SITE)
+
+    loads = read_load_segments(patched)
+    ref_loads = read_load_segments(reference)
+    cave_off = translate_vaddr(loads, RUNE_G15_CAVE_START, RUNE_G15_CAVE_SIZE)
+    ref_cave_off = translate_vaddr(ref_loads, RUNE_G15_CAVE_START, RUNE_G15_CAVE_SIZE)
+    hook_off = translate_vaddr(loads, RUNE_G15_HOOK_SITE, 4)
+
+    if patched[cave_off:cave_off + len(cave)] == cave and patched[hook_off:hook_off + 4] == branch:
+        return bytes(patched)
+
+    if patched[cave_off:cave_off + RUNE_G15_CAVE_SIZE] != reference[ref_cave_off:ref_cave_off + RUNE_G15_CAVE_SIZE]:
+        raise ValueError(f"Rune G15 cave overlaps an existing patch at {RUNE_G15_CAVE_START:#x}")
+    if patched[hook_off:hook_off + 4] != RUNE_G15_HOOK_STOCK:
+        raise ValueError(
+            f"Unexpected instruction at {RUNE_G15_HOOK_SITE:#x}: {patched[hook_off:hook_off + 4].hex()}"
+        )
+
+    out = bytearray(patched)
+    out[cave_off:cave_off + len(cave)] = cave
+    out[hook_off:hook_off + 4] = branch
+    return bytes(out)
+
+
+def inspect_rune_guaranteed_15(data: bytes | bytearray) -> bool:
+    """Independently verify Feature 04.08 (``--rune-guaranteed-15``)."""
+    raw = bytes(data)
+    loads = read_load_segments(raw)
+    cave = build_rune_guaranteed_15_cave()
+    cave_off = translate_vaddr(loads, RUNE_G15_CAVE_START, len(cave))
+    hook_off = translate_vaddr(loads, RUNE_G15_HOOK_SITE, 4)
+    return (
+        raw[cave_off:cave_off + len(cave)] == cave
+        and raw[hook_off:hook_off + 4] == _asm(f"bl {RUNE_G15_CAVE_START:#x}", RUNE_G15_HOOK_SITE)
     )
 
 
