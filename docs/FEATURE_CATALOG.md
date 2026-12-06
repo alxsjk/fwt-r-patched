@@ -147,7 +147,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 12.05 | Sione Passive (30k Atk stack) & Poison Terrain Rebalance | `--sione-rebalance` | `sione_rebalance` | `var_sione_rebalance` | Yes |
 | 12.06 | Sione's Hero's Mark — Black Bride's Book | `--sione-heros-mark` | `sione_heros_mark` | `var_sione_heros_mark` | Yes |
 | 12.07 | MP Gem Bonus (Max MP from MP gems) | `--mp-gem-bonus` | `mp_gem_bonus` | `var_mp_gem_bonus` | No (opt-in) |
-| 12.08 | Alex & Sione Simplified Awake Animations (`Paladin_Skill3` <- `Dominic_Skill3`, `Scione_Skill3` <- `Dojin_Skill3`) | `--awake-animation-clips` | `awake_animation_clips` | `var_awake_animation_clips` | No (opt-in) |
+| 12.08 | Alex & Sione Simplified Awake Animations (`Paladin_Skill3` <- `Dominic_Skill3`, `Scione_Skill3` <- `Dojin_Skill3`) | `--awake-animation-clips` | `awake_animation_clips` | `var_awake_animation_clips` | Yes |
 
 ## 13 — Heroes and traits
 

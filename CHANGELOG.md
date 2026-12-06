@@ -7,6 +7,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Alex & Sione Simplified Awake Animations (`12.08`, `--awake-animation-clips`)**:
+  - Promoted `awake_animation_clips` (`12.08`) into `--all` in [`fwt_patcher.py`](fwt_patcher.py) and enabled `var_awake_animation_clips` by default in [`gui/main_window.py`](gui/main_window.py) (alongside `12.01` Alex Awakening and `12.04` Sione Awakening).
+
 ## [2.5.65] - 2026-12-05
 
 ### Added

@@ -49,7 +49,7 @@ from core.sione_awakening_native import (
     _make_client_anim_cave,
     inspect_sione_awakening_native,
 )
-from fwt_patcher import _has_selected_feature, build_parser
+from fwt_patcher import _has_selected_feature, build_parser, run_cli
 
 
 def test_layout_descriptor_is_frozen() -> None:
@@ -78,15 +78,31 @@ def test_layout_descriptor_is_frozen() -> None:
         alex.donor_clip = "Other"  # type: ignore[misc]
 
 
-def test_cli_validation_and_expected_feature_keys() -> None:
+def test_cli_validation_and_expected_feature_keys(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     assert PatchOptions().awake_animation_clips is False
 
     parser = build_parser()
-    all_args = parser.parse_args(["--input", "in.apk", "--all"])
-    assert all_args.awake_animation_clips is False
-
     opt_args = parser.parse_args(["--input", "in.apk", "--awake-animation-clips"])
     assert opt_args.awake_animation_clips is True
+
+    in_apk = tmp_path / "in.apk"
+    in_apk.write_bytes(b"PK")
+    recorded: list[PatchOptions] = []
+
+    def _fake_repack(**kwargs: Any) -> None:
+        recorded.append(kwargs["options"])
+        raise RuntimeError("stop-after-capture")
+
+    monkeypatch.setattr("fwt_patcher.repack_and_sign_apk", _fake_repack)
+    all_args = parser.parse_args(["--input", str(in_apk), "--output", str(tmp_path / "out.apk"), "--all"])
+    assert run_cli(all_args) == 1
+    assert len(recorded) == 1
+    assert recorded[0].awake_animation_clips is True
+    assert recorded[0].alex_awakening is True
+    assert recorded[0].sione_awakening is True
 
     with pytest.raises(ValueError, match="requires --alex-awakening"):
         validate_patch_options(PatchOptions(awake_animation_clips=True))

@@ -2458,7 +2458,7 @@ class PatchOptions:
     alex_heros_mark: bool = False  # Alex's Hero's Mark "The Unbroken Lance" (12.03)
     sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
     mp_gem_bonus: bool = False  # MP gems grant Max MP bonus via StatContainer hook (12.07, opt-in)
-    awake_animation_clips: bool = False  # Inject donor _Skill3 Awake clips for Alex & Sione (12.08, opt-in)
+    awake_animation_clips: bool = False  # Inject donor _Skill3 Awake clips for Alex & Sione (12.08)
     basic_skill_max: bool = False  # Basic skills 1-4 one-click max upgrade toward Lv. 10 (13.06)
     rune_reveal: bool = False  # Reveal rolled rune attributes via +12 server profile at grant (04.06)
     rune_max_upgrade: bool = False  # First normal gold rune upgrade jumps to 5★ +15 (04.07)

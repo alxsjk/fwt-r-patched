@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.65`, `--all` enables **74** selectable features (plus default 16 KB alignment and the 6 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, `dungeon_recom_info`, `riddle_merc_cancel_fix`, and `dungeon_retreat_fix` fixes; see [FEATURE_CATALOG.md](FEATURE_CATALOG.md)).
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `main` (post-`2.5.65`), `--all` enables **85** selectable features (plus default 16 KB alignment and the 6 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, `dungeon_recom_info`, `riddle_merc_cancel_fix`, and `dungeon_retreat_fix` fixes; see [FEATURE_CATALOG.md](FEATURE_CATALOG.md)).
 
 ## Original hero modifications (12.01–12.03)
 
@@ -306,7 +306,7 @@ Status legend:
 | 62 | `mp_gem_bonus` | MP Gem Bonus (Max MP from MP gems) | SO + client (runtime) | boot word `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30DB0`) in cave `0xB30C88..0xB30FFC` (884 B) self-relocates the 4 stock prologue words of `StatContainer.GetMaxMPBonusConstant` (`0x16E4EBC`) after structural validation into replay buffer `0xB30FD8..0xB30FF8`, installs a 4-word absolute stub via `PATCH_IL2CPP_HELPER`, type-checks `dataContainer->klass->vtable` (`+0x122` / `+0x130`, clamped to 255) for `CreatureDataContainer.GetEquipment(int)` (`0x1F714E0`), dispatches `i = 0..14` through the matched vtable slot, and adds positive `GemAttributes._mp` (`+0x4C`) via `InventoryGemsManager.get_Instance` (`0x1EF3778`) and `GetBonusAttributes` (`0x1EF0168`) | Opt-in (12.07; excluded from `--all` pending device validation) |
 | 63 | `riddle_merc_cancel_fix` | VIP Mystery Dungeon Mercenary Cancel Fix | SO | `RIDDLE_START` `pending_battles` gate `0x804C84` (`tbz w19, #0, #0x804d24` -> `b #0x804d24`) | Always-on bug fix (`08.09`); prevents ticket lockout when cancelling mercenary selection |
 | 64 | `dungeon_retreat_fix` | Dungeon Retreat/Defeat Result Fix | SO | `dispatch_json_impl`: `0x8080B0` (`GAME_RESULT` `cbz w8, #0x810740` -> `nop`), `0x81115C` (`INFINITY_RESULT_GAME` `b.ne #0x8117e0` -> `nop`), `0x812B80` (`TOG_RESULT_GAME` `cbz w8, #0x813168` -> `nop`), `0x8167BC` (`RIDDLE_RESULT` `cbz w8, #0x81d7f0` -> `nop`) | Always-on bug fix (`08.10`); prevents false `ERROR: -101` (`"Not enough Crystals."`) when giving up or losing in battle while suppressing win rewards and clearing `pending_battles` |
-| 65 | `awake_animation_clips` | Alex & Sione Simplified Awake Animations | SO (runtime client) + Resources (`assets/fwt_resources_v1.zip` -> `character/player/{paladin,scione}.unity3d`) | Clones `Dominic_Skill3` -> `Paladin_Skill3` (`3.57s`) and `Dojin_Skill3` -> `Scione_Skill3` (`3.67s`) at `_animationNames[16]`; switches `SkillContainer::get_animationType` (`0x2022FA0`) return from `3` (`Skill2`) to `0x10` (slot 16) in `12.01`/`12.04`; chains `0xAB3378` -> cave `0xB29800..0xB29980` to redirect Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) -> `0x1A390F8` (`AttackState`) | Opt-in (`12.08`; excluded from `--all`, requires `--alex-awakening` and/or `--sione-awakening`) |
+| 65 | `awake_animation_clips` | Alex & Sione Simplified Awake Animations | SO (runtime client) + Resources (`assets/fwt_resources_v1.zip` -> `character/player/{paladin,scione}.unity3d`) | Clones `Dominic_Skill3` -> `Paladin_Skill3` (`3.57s`) and `Dojin_Skill3` -> `Scione_Skill3` (`3.67s`) at `_animationNames[16]`; switches `SkillContainer::get_animationType` (`0x2022FA0`) return from `3` (`Skill2`) to `0x10` (slot 16) in `12.01`/`12.04`; chains `0xAB3378` -> cave `0xB29800..0xB29980` to redirect Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) -> `0x1A390F8` (`AttackState`) | Default (`12.08`; included in `--all`, requires `--alex-awakening` and/or `--sione-awakening`) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -1913,7 +1913,7 @@ handling.
   installed at runtime via `PATCH_IL2CPP_HELPER`). Emulated end-to-end with
   Unicorn and audited with Capstone in `tests/test_guild_raid_mercenary_gems.py`.
 
-#### 65. `awake_animation_clips` — Alex & Sione Simplified Awake Animations (`12.08`, opt-in)
+#### 65. `awake_animation_clips` — Alex & Sione Simplified Awake Animations (`12.08`)
 
 - Asset injection ([`core/awake_animation_clips.py`](../core/awake_animation_clips.py))
   clones `Dominic_Skill3` -> `Paladin_Skill3` and `Dojin_Skill3` ->

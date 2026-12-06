@@ -189,6 +189,7 @@ def test_gui_defaults_collect_valid_conflict_free_patch_options(
     assert options.guild_raid_boss_no_counter is True
     assert options.align_16k is True
     assert options.alex_rebalance is True
+    assert options.awake_animation_clips is True
     assert options.worldboss_full_ship_repair is True
 
 

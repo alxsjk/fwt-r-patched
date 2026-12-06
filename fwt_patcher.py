@@ -384,7 +384,7 @@ def run_cli(args: argparse.Namespace) -> int:
         alex_heros_mark=(args.all or args.alex_heros_mark),
         sione_heros_mark=(args.all or args.sione_heros_mark),
         mp_gem_bonus=bool(args.mp_gem_bonus),
-        awake_animation_clips=bool(args.awake_animation_clips),
+        awake_animation_clips=(args.all or args.awake_animation_clips),
         basic_skill_max=(args.all or args.basic_skill_max),
         rune_reveal=(args.all or args.rune_reveal),
         rune_max_upgrade=(args.all or args.rune_max_upgrade),
@@ -671,7 +671,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sione-rebalance", action="store_true", help="Rebalance Sione's Passive (30k Attack stack) and add Poison terrain advantage")
     parser.add_argument("--sione-heros-mark", action="store_true", help="Give Sione a Hero's Mark (Black Bride's Book): Skill 1 +4%%-40%% and >=2 Scissors party set effects")
     parser.add_argument("--mp-gem-bonus", action="store_true", help="Enable Max MP bonus from MP gems via StatContainer.GetMaxMPBonusConstant client hook (opt-in; not included in --all)")
-    parser.add_argument("--awake-animation-clips", action="store_true", help="Inject donor simplified Awake animations (Paladin_Skill3 / Scione_Skill3) for Alex and Sione (opt-in; not included in --all)")
+    parser.add_argument("--awake-animation-clips", action="store_true", help="Inject donor simplified Awake animations (Paladin_Skill3 / Scione_Skill3) for Alex and Sione")
     parser.add_argument("--basic-skill-max", action="store_true", help="Basic skills 1-4 advance toward Lv. 10 in one click using one gene type per request")
     parser.add_argument("--rune-reveal", action="store_true", help="Newly granted runes arrive at 5★ +12 with all 4 random attributes immediately revealed")
     parser.add_argument("--rune-max-upgrade", action="store_true", help="Normal gold rune upgrade jumps straight to 5★ +15 with forced success (guaranteed upgrade stays +12)")

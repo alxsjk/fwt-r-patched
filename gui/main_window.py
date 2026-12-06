@@ -644,7 +644,7 @@ class MainWindow(tk.Tk):
         self.var_sione_rebalance = tk.BooleanVar(value=True)
         self.var_sione_heros_mark = tk.BooleanVar(value=True)
         self.var_mp_gem_bonus = tk.BooleanVar(value=False)
-        self.var_awake_animation_clips = tk.BooleanVar(value=False)
+        self.var_awake_animation_clips = tk.BooleanVar(value=True)
         self.var_basic_skill_max = tk.BooleanVar(value=True)
         self.var_rune_reveal = tk.BooleanVar(value=True)
         self.var_rune_max_upgrade = tk.BooleanVar(value=True)
@@ -744,7 +744,7 @@ class MainWindow(tk.Tk):
             (self.var_sione_rebalance, "Sione Passive & Poison Terrain Rebalance", "Adds Poison as Sione's 2nd terrain advantage; From Death restores MP and permanently stacks +3,000 Atk on kill / +6,000 Atk on ally death up to 30,000"),
             (self.var_sione_heros_mark, "Sione's Hero's Mark — Black Bride's Book", "Skill 1 gains +4% to +40% damage (Lv1-10); with >=2 Scissors allies, grants +10% Final Skill Power and +20% Reflect Damage to all party members"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
-            (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake (opt-in; not included in --all)"),
+            (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
             (self.var_rune_reveal, "Rune Attribute Reveal (+12)", "Newly granted runes arrive at 5★ +12 so all 4 rolled attributes are immediately visible"),
             (self.var_rune_max_upgrade, "Rune Max-Level Gold Upgrade", "Normal gold rune upgrade jumps straight to 5★ +15 with forced success at single-step cost (guaranteed upgrade stays +12)"),
