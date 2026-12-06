@@ -57,7 +57,7 @@ def test_catalog_patch_is_length_preserving_and_idempotent(discounted: bool, dai
     parsed = [json.loads(b"[" + chunk + b"]") for chunk in chunks]
     assert parsed[0] == parsed[1]
     stone, jade = parsed[0]
-    assert (stone["item_code"], stone["item_count"], stone["price_count"]) == ("2040031", 1, 50)
+    assert (stone["item_code"], stone["item_count"], stone["price_count"]) == ("2040031", 1, 5)
     assert (stone["limit_type"], stone["limit_max"]) == (1, 100)
     assert stone["shop_name"][:2] == ["Mythical Stone"] * 2
     assert (jade["item_code"], jade["item_count"], jade["limit_type"], jade["limit_max"]) == (

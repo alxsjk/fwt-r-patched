@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.65. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.66. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -27,8 +27,8 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 |---|---|---|---|---|---|
 | 02.01 | Summon profile 70/20/10 | `--summon-rates` | `summon_rates` | `var_summon` | Alternative |
 | 02.02 | Summon profile 50/30/20 | `--summon-50-30-20` | `summon_rates_50_30_20` | `var_summon_50_30_20` | Yes |
-| 02.03 | Event shop 90% discount | `--event-discount` | `event_discount` | `var_event_discount` | Yes |
-| 02.04 | Unlimited event shop genes | `--event-gene-unlimited` | `event_gene_unlimited` | `var_event_gene_unlimited` | Yes |
+| 02.03 | Event shop 90% discount (Special Product tab ÷100 from stock, i.e. 1/10 of earlier 90%-off prices) | `--event-discount` | `event_discount` | `var_event_discount` | Yes |
+| 02.04 | Hero gene packs (98x Event / 10x Honor+Ancient, limit 232/day) & Unknown Paradise 6105 unlimited lock fix | `--event-gene-unlimited` | `event_gene_unlimited` | `var_event_gene_unlimited` | Yes |
 | 02.05 | Daily event shop limits | `--event-limits-daily` | `event_limits_daily` | `var_event_limits_daily` | Yes |
 | 02.06 | Campaign shop 90% discount (including valid category-6 coin prices) | `--campaign-shop-discount` | `campaign_shop_discount` | `var_campaign_shop_discount` | Yes |
 | 02.07 | Mythical Stone in Event Shop | `--mythical-stone-shop` | `mythical_stone_shop` | `var_mythical_stone_shop` | Yes ([KB-001](KNOWN_BUGS.md), resolved in 2.5.55) |
@@ -36,6 +36,8 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 02.09 | Evan and Alex Shop Offers: unlimited genes (5 event coins / 1 medal); Honor Shop 100 Diamonds | `--hero-shop-offers` | `hero_shop_offers` | `var_hero_shop_offers` | Yes |
 | 02.10 | Surprise Transcendence Package 2 (10 Ultimate and 10 Universal tickets for 500 diamonds) | `--surprise-transcendence-package` | `surprise_transcendence_package` | `var_surprise_transcendence_package` | Yes |
 | 02.11 | Event Shop Perfect Gene (10x100/day = 1,000/day) | `--event-perfect-gene-1000` | `event_perfect_gene_1000` | `var_event_perfect_gene_1000` | Yes |
+| 02.12 | Event Shop Gemstones (Red/Green/Blue, 5 coins, 100/day each) and Limited Edition order 21–30 | `--gemstone-shop` | `gemstone_shop` | `var_gemstone_shop` | Yes |
+| 02.13 | Premium Shop thematic package organization (112/111/215/185) & Lv.6 Gem packs x10 (30 per 200 crystals) | `--premium-shop-rebalance` | `premium_shop_rebalance` | `var_premium_shop_rebalance` | Yes |
 
 ## 03 — Equipment, soulgear and costumes
 
@@ -67,7 +69,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 04.03 | Rune attribute mastery bias and percentage-only rolls | `--rune-quality-factor N` | `rune_quality_factor` | `var_rune_quality_x10` | Yes, N=10 |
 | 04.04 | Rune maximum mastery row and top-quality rolls | `--rune-option-quality` | `rune_option_quality` | `var_rune_option_quality` | Yes |
 | 04.05 | Rune upgrades +12..+15 always succeed and cost a tenth | `--rune-upgrade` | `rune_upgrade_discount` | `var_rune_upgrade_discount` | Yes |
-| 04.06 | Rune attribute reveal (+12 server profile at grant) | `--rune-reveal` | `rune_reveal` | `var_rune_reveal` | Yes |
+| 04.06 | 4★ rune attribute reveal (Pink +12 at grant, +% Boss Damage guaranteed once in slots 1–3; 1★–3★ stock) | `--rune-reveal` | `rune_reveal` | `var_rune_reveal` | Yes |
 | 04.07 | Rune max-level gold upgrade (one-click jump to 5★ +15) | `--rune-max-upgrade` | `rune_max_upgrade` | `var_rune_max_upgrade` | Yes |
 | 04.08 | Rune guaranteed upgrade reaches +15 instead of +12 | `--rune-guaranteed-15` | `rune_guaranteed_15` | `var_rune_guaranteed_15` | No (opt-in) |
 
@@ -197,7 +199,7 @@ Groups 09–11 are for development builds and are not enabled by `--all`. The de
 ## Selection notes
 
 - **02.01 / 02.02:** summon profiles are mutually exclusive. The GUI automatically clears the other profile.
-- **04.03:** the GUI switch selects factor 10; the CLI accepts a nonnegative factor. The bonus is `min(10000, 450 × N)`, not a guarantee of the highest attribute. The switch also drops the fixed-value attributes from both the server and the client rune-option tables.
+- **04.03:** the GUI switch selects factor 10; the CLI accepts a nonnegative factor. The bonus is `min(10000, 450 × N)`, not a guarantee of the highest attribute. The switch also drops both fixed-value attribute types (`_valueType` 1 and 4, 780 rows) from both the server and the client rune-option tables.
 - **04.05:** guarantees +12..+15 rune upgrades and cuts their gold cost to one tenth (`--rune-upgrade`, `rune_upgrade_discount`, enabled by `--all`).
 - **06.04:** only the server debit is halved; the client can still display or require the full stamina cost.
 - **08.02:** alignment is enabled by default and `--no-16k` disables it; release distribution requires 16 KB alignment.

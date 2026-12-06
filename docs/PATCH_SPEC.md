@@ -236,8 +236,8 @@ Status legend:
 | 5 | `summon_rates_50_30_20` | Summon 50/30/20 | SO | pools `0xB95FD0`, `0xB96CF0` | Active/validated |
 | 6 | `expedition_bonus` | 10x Expedition | SO | table `0xBBC2D0`; 5 call sites + cave `0xB333EC` | Active/validated |
 | 7 | `english_localization` | English UI, Shop, Summon & Bootstrap | SO + DEX + assets | gates `0xAA7CFC/0xAA7DB0`; Qty `0x4D5BA3`; 4,095+ JSON arrays + 44 boundaries + 796 `.rodata` strings + 2 SSO insns (`0xA4B17C`/`0xA4B184`); 47 bootstrap strings + `saveCopy`; `stringtableenglish` (10) & `shipyarddataenglish` (4) | Active/validated |
-| 8 | `event_discount` | 90% Event Shop | SO | JSON `shop_content:2` | Active/validated |
-| 9 | `event_gene_unlimited` | Unlimited Event Genes | SO + assets | JSON `item_category:18` (`limit_type: 255, limit_max: 9`); every localized `shopdata*.unity3d` gene row `_purchaselimittype=255`, `_purchasecountperlimit=255` | Active (server + client tables; 2.5.35) |
+| 8 | `event_discount` | 90% Event Shop & Special Product ÷10 | SO | JSON `shop_content:2` (`tab_pos: 3` ÷100 from stock; skips `2040031`/`2097153..2097155`) | Active/validated |
+| 9 | `event_gene_unlimited` | Event Shop Hero Genes 1,000/Purchase Unlimited | SO + assets | JSON `item_category:18` (`34` rows -> `limit_type:1,limit_max:999`), `0x880904` -> `0xB29980`, `0x986280`/`0x9A444C` -> `0xB29A80` (`"limit_max":1000,`); client `shopdata*.unity3d` uint8 `(255, 255)` | Active (server + client tables; 2.5.66) |
 | 10 | — | ~~Mana Stone Compactor 3h~~ | — | Removed in 2.5.35 | — |
 | 10b | `energy_flask_x10` | Energy Flask x10 Stamina | SO | `0xA65648` (`add x0, x19, #0x64` -> `#0x3e8`) | Active (1000 stamina, 2026-11-09) |
 | 11 | `gold_cylinder_x10` | Gold Cylinder x10 | SO | hook `0xA65178` (`mov w8,#0x2710`) -> cave `0xB34CD8` (`level*100000+100000`) | Active (2.5.35; cave SHA pinned) |
@@ -279,7 +279,7 @@ Status legend:
 | 42c | `equipment_percent_options` | Percent-only Equipment Options | SO + assets (`randoptiontable.unity3d`) | server table `0x621E60`, 1856 rows × 40 B, direct and scaled flat groups -> six grade weights zeroed plus the zero-weight picker fallback at `0x9A2AAC`; client value types 1 and 4 -> all six `_weightN` zeroed | Active (weights + fallback) |
 | 42d | `equipment_upgrade_10_guarantee` | +10 Upgrade Always Succeeds | SO + assets (`equipsuccessprobability.unity3d`) | fail-probability table `0x6BC118` index 9 (`0x6BC160`, 8 B) `595082` -> `0`; client `equipsuccessprobability` row 9 also `_successProb1..6=100000` | Active/validated at runtime (10/10 direct server requests went +9 -> +10; +10 -> +11 still fails) |
 | 42 | `equipment_lock_fix` | Locked Options Survive the First Roll | SO | NOP at `0xA18354` (`EquipmentStateAccess::change_option` `0xA1832C` calling `refresh_equipment_options_for_code_json` `0xA16FB8`) | Active/validated at runtime (0 lock violations after the fix; before it 10 violations in 17 transitions) |
-| 43 | `rune_quality_factor` | Rune Attribute Quality x10 + Percent Only | SO + assets (`runeoption.unity3d`) | `rolled_rune_options_json` `0xA2E65C`: bonus load at `0xA2EB90` -> `movz x9, #min(10000, 450 * factor)`; 420 flat weights zeroed in the verified rune option table at `0x6ED510` and in the client `runeoption.unity3d` rows (`_valueType=1` -> `_weight=0`) | Active (server + client tables); device validation pending |
+| 43 | `rune_quality_factor` | Rune Attribute Quality x10 + Percent Only | SO + assets (`runeoption.unity3d`) | `rolled_rune_options_json` `0xA2E65C`: bonus load at `0xA2EB90` -> `movz x9, #min(10000, 450 * factor)`; 780 flat weights (`_valueType` 1 and 4) zeroed in the verified rune option table at `0x6ED510` and in the client `runeoption.unity3d` rows (`_valueType in (1, 4)` -> `_weight=0`) | Active (server + client tables; 2.5.66) |
 | 43b | `rune_option_quality` | Rune Options Max Mastery Row | SO | `rolled_rune_options_json` `0xA2E700` (`bl mastery_level_in_state` -> `mov x0, #0xf`) plus the `kFwtRuneOptionRows` weight rewrite | Active (always indexes the mastery level 15 weight row at `0x719F10`; only each pool's top-quality rows keep weight) |
 | 44c | `rune_upgrade_discount` | +12..+15 Rune Upgrades Guaranteed + 90% Off | SO + client code | `kFwtRuneEnchantRows` `0x75797C` rows 12–14, `rune_decided_enchant_cost_json` `0x914F2C`, client cave `0xB2A360` (hook `0xAB338C`) rewriting `0x1C5B484` | Active (no failure weights, gold ÷ 10, Awake shows 95,060) |
 | 44 | `rune_box_random_roll` | 4★ Rune Box Rolls Slot and Type | SO | `pick_battle_rune_code` `0x982C1C`: `0x982F04` (`-slot`) and `0x983178` (type loop seed) -> cave at `0xB3981C` (68 B, xorshift32); `0x982D2C` (`-grade`) and `0x983024` (`-quality`) stay deterministic | Active/validated at runtime (2026-11-12) |
@@ -408,19 +408,19 @@ bootstrap's integrity contract must be updated in the same build:
   expected limit*. Existing installs appear to work only because the marker and
   extracted resources are already present.
 
-#### 8. `event_discount` — 90% Event Shop
+#### 8. `event_discount` — 90% Event Shop & Special Product ÷10
 
-- Regex match on JSON rows with `"shop_content":2`.
-- `price_count` charged at 10% of the original value (`ceil(price / 10)`),
-  padded with leading spaces to preserve exact byte length.
-- The regex is scoped to a single JSON object (lookaheads inside `[^{}]*`), so
-  it cannot match a `price_count` from a neighboring campaign row. The two
-  cross-object matches that inflated the old 124 count are gone.
-- Reference count: **122** rows.
+- Regex match on JSON rows with `"shop_content":2`, plus the NUL-split
+  continuation row for `2256278` at `0x4E9649`.
+- Regular tabs charge `ceil(price / 10)` (90% off stock); `tab_pos: 3`
+  (Special Product) charges `max(1, ceil(price / 100))` from stock (1/10 of the
+  earlier 90%-off prices), while fixed-5-coin offers (`2040031` Mythical Stone
+  and hex `200001..200003` Gemstones) keep their prices untouched.
+- Reference count: **123** rows.
 
 #### `mythical_stone_shop` — Mythical Stone in Event Shop (02.07)
 
-- Replaces event 278 offer `2330278` with item `2040031` (one Mythical Stone), price 50 event coins, daily limit 100. Offer `2331278` remains Balance Jade (20 units) with a daily limit of 20 purchases.
+- Replaces event 278 offer `2330278` with item `2040031` (one Mythical Stone), price 5 event coins, daily limit 100. Offer `2331278` remains Balance Jade (20 units) with a daily limit of 20 purchases.
 - Updates both copies in the embedded server catalog in place after price and limit patches. Native period maintenance and purchase-count checks remain in place. On the disposable emulator, the UI displayed 50 coins and 0/100, one purchase added item 2040031 and charged 50 coins, the 100th Stone and 20th Jade purchases succeeded, and both offers were blocked afterward. Moving the test save to the next daily period reset both counters to zero.
 - Names are shortened in some language slots to fit the fixed-size native records; one Balance Jade label loses an internal space.
 - **Known limitation ([KB-001](KNOWN_BUGS.md))**: purchases are charged, delivered, persisted, and usable in the same session, but the client inventory and costume enchant display reset to zero after a game restart. Server-side state is preserved; spend the stones in the session in which they are bought.
@@ -437,18 +437,35 @@ bootstrap's integrity contract must be updated in the same build:
 - The package delivers ten Ultimate Equipment Transcendence Tickets (`130006`) and ten Universal Transcendence Tickets (`130000`) through the normal package delivery flow.
 - Six checked native catalog records preserve JSON slot lengths and other offers' original package `103114`. The target listing comes from the server catalog.
 
-#### 9. `event_gene_unlimited` — Unlimited Event Genes
+#### `gemstone_shop` — Event Shop Gemstones & Tab Order (02.12)
 
-- Matches all rows containing `"item_category":18` with `limit_type=1` and
-  `limit_max` 100/999.
-- Replaces them with `"limit_type":255,"limit_max":9` (exact 30-byte match).
-  `limit_type=255` is the catalog's no-limit sentinel; `limit_max=9` is ignored
-  for that sentinel and keeps the JSON length stable. The previous `-1/-1`
-  replacement could leave the item blocked after a large first purchase.
-- Reference count: **33** rows.
-- The catalog contains other gene rows in the Guild/Ancient/Unknown Paradise
-  shops with limits 10/98/20; this option intentionally targets the Event Shop
-  gene rows (100/999).
+- Replaces the three "Take Care of Summer" pieces (`2236278`, `2237278`, `2238278`, including the NUL-split Copy 1 across `0x1DB2F1` and `0x2128DB`) in Event Shop Limited Edition (`tab_pos: 2`) with Red Gemstone (hex `"200001"` = `item.unity3d` `2097153`), Green Gemstone (`"200002"` = `2097154`), and Blue Gemstone (`"200003"` = `2097155`) (`item_category: 17`, `price_count: 5` coins, `limit_type: 1`, `limit_max: 100`).
+- Reorders `display_order` `21..30` across both server catalog copies so costumes (`2248278, 2245278, 2246278, 2247278` -> `21..24`), Awakening Golem Fragments (`2213278..2215278` -> `25..27`), and Gemstones (`2236278..2238278` -> `28..30`) appear grouped.
+- Reference count: **19** edits (`5` intact rows + `2` split segments + `12` changed `display_order` values).
+
+#### `premium_shop_rebalance` — Premium Shop Package Rebalance & Lv.6 Gems x10 (02.13)
+
+- Scales all four Lv.6 Gem sub-offers (`65236`, `65238`, `65240`, `65242` under Starter Special Packages `103147..103150`) from `item_count: 3` to `30` per 200-crystal pack, shortening sub-offer `shop_name` labels to compact English strings so the JSON records keep their exact length.
+- Reorganizes the 160 active (`shop_open: "1"`) packages in `Available year-round` (`package_group_code: "185"`) thematically across all four live Premium Shop tabs: `Surprise Sale!` (`"112"`, `+25` Equipment Set packages -> `28`), `Limited-Time Package!` (`"111"`, `+46` Costume & Soul Gear packages -> `51`), `Starter Special Package` (`"215"`, `+26` Collab Hero & Omni Gene boxes -> `38`), and `Available year-round` (`"185"`, `63` Original FWT Hero boxes remaining).
+- Reference count: **198** edits (`4` Lv.6 Gem sub-offers + `194` moved group entries).
+
+#### 9. `event_gene_unlimited` — Hero Gene Pack Scaling (98x Event / 10x Honor+Ancient) & Unlimited 6105 Fix
+
+- Sets all **34** hero-gene rows (`"item_category":18` with `limit_type=1`,
+  `limit_max=100`, including the NUL-split `2256278` continuation at `0x4E9649`)
+  to `"limit_type":1,"limit_max":232` in `.rodata` (within client `uint8`),
+  keeping exact byte lengths.
+- Scales Event Shop hero genes (`2239278..2261278`, 26 rows) from
+  `item_count: 1` to **`98`** per purchase (matching Amorrar `6101`, `98 × 232 = 22,736`
+  genes/day), Honor Shop hero genes (`1101, 1102, 1105`, 6 rows) from `1` to
+  **`10`** per purchase, and Ancient Shop hero genes (`110000..110004`, 10 rows)
+  from `1` to **`10`** per purchase (Guild Shop `3101/3105` already ship at `10`).
+- Hooks `shop_buy_count_for_code` entry at `0x880904` via cave
+  `0xB29980..0xB29AC8` (disjoint from `02.05` at `0x88091C`) so Event/Ancient/Honor
+  hero-gene codes and Unknown Paradise unlimited offers (`6105` 4★ Rune box &
+  `6103` Unknown Fruit) always report `0` purchased, preventing the `>= 255`
+  single-purchase lock bug and self-healing existing saves.
+- Reference count: **78** edits (`34` limit rows + `26` Event x98 + `6` Honor x10 + `10` Ancient x10 + `1` hook + `1` cave).
 
 #### 10. `flask_3h` — Mana Stone Compactor 3h Recharge
 
@@ -1139,16 +1156,16 @@ bootstrap's integrity contract must be updated in the same build:
   at mastery 15).
 - Replaces `0xA2EB90` (`ldr x9, [sp, #0x10]`) with `movz x9, #<min(10000, 450 * factor)>`
   when `rune_quality_factor > 0`.
-- Also excludes fixed-value attributes by setting the weights of 420 rows with
-  value type 1 to zero in `kFwtRuneOptionRows` (`0x6ED510`, 3,808 rows, 48 bytes
-  per row, weight at `+0x20`). Type 2 and 4 rows retain their original weights.
-  The table is verified using reference and patched SHA-256 profiles; factor 0
-  applies neither the bias nor the filter.
+- Also excludes all fixed-value attributes by setting the weights of 780 rows with
+  value types 1 and 4 (`_valueType` 1 fixed integers and `_valueType` 4 scaled
+  flat rows) to zero in `kFwtRuneOptionRows` (`0x6ED510`, 3,808 rows, 48 bytes
+  per row, weight at `+0x20`), leaving only the 3,028 percentage (`_valueType == 2`)
+  rows active. The table is verified using reference and patched SHA-256 profiles
+  (`62e0...` / `101c...`); factor 0 applies neither the bias nor the filter.
 - The client mirror `files/Resources/datatable/runeoption.unity3d` (3,808 rows,
   `_weight` at the same logical position) is filtered in the same pass: every
-  `_valueType == 1` row gets `_weight = 0`, and at least one percentage row must
-  keep a positive weight or the build fails closed. Device validation is
-  pending.
+  `_valueType in (1, 4)` row gets `_weight = 0`, and at least one percentage row must
+  keep a positive weight or the build fails closed.
 - Reference count: **1** site when `factor > 0` (0 when `factor == 0`). Idempotent.
 
 #### 43b. `rune_option_quality` — Rune Options Maximum Mastery Row
@@ -1162,7 +1179,7 @@ bootstrap's integrity contract must be updated in the same build:
   bytes/row, 3808 rows): inside each pool — same attribute type, grade, slot,
   fourth-attribute flag and value type — only the rows at the pool's highest
   `_quality` keep weight, and they receive the pool's whole weight. The table
-  digest moves from `195f…`/`34da…` to `66a6…` (pink) or `ae14…` (percentage-only
+  digest moves from `195f…`/`62e0…` to `66a6…` (pink) or `101c…` (percentage-only
   + pink), both pinned in the inspector.
 - Reference count: **1** instruction site plus the table rewrite. Idempotent.
 

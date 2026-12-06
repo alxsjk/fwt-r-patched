@@ -295,16 +295,23 @@ def test_event_discount_synthetic_json():
     payload = (
         b'{"idx":1,"shop_code":"1","shop_content":2,"price_count":1000}\n'
         b'{"idx":2,"shop_code":"2","shop_content":2,"price_count":501}\n'
+        b'{"idx":3,"shop_code":"3","shop_content":2,"tab_pos":3,"price_count":3500}\n'
+        b'{"idx":4,"shop_code":"4","shop_content":2,"tab_pos":3,"item_code":"2040031","price_count":5}\n'
+        b'{"idx":5,"shop_code":"5","shop_content":2,"tab_pos":2,"item_code":"200001","price_count":5}\n'
     )
     buf = bytearray(payload)
-    assert apply_event_discount(buf) == 2
+    assert apply_event_discount(buf) == 5
     # The patcher preserves the original string length with leading spaces.
     assert b'"price_count": 100' in buf
     assert b'"price_count": 51' in buf
+    assert b'"price_count":  35' in buf
+    assert b'"item_code":"2040031","price_count":5' in buf
+    assert b'"item_code":"200001","price_count":5' in buf
     # Second pass must be idempotent and not discount prices again.
     assert apply_event_discount(buf) == 0
     assert b'"price_count": 100' in buf
     assert b'"price_count": 51' in buf
+    assert b'"price_count":  35' in buf
 
 
 def test_event_discount_ignores_patched_campaign_rows():
@@ -663,11 +670,11 @@ def test_recycle_six_star_rewards(reference_buffers):
 def test_event_gene_unlimited_only_touches_gene_rows(reference_buffers) -> None:
     so_bytes, _ = reference_buffers
     buf = bytearray(so_bytes)
-    assert apply_event_gene_unlimited(buf) == EXPECTED_EVENT_GENE_ROWS
+    assert apply_event_gene_unlimited(buf) == EXPECTED_EVENT_GENE_ROWS + 44
     assert apply_event_gene_unlimited(buf) == 0
-    assert buf.count(b'"limit_type":255,"limit_max":9') == EXPECTED_EVENT_GENE_ROWS
-    # The five non-gene rows with limit_max 100 must remain untouched.
-    assert buf.count(b'"limit_max":100') == 5
+    assert buf.count(b'"limit_type":1,"limit_max":232') == EXPECTED_EVENT_GENE_ROWS
+    # The four non-gene rows with limit_max 100 must remain untouched.
+    assert buf.count(b'"limit_max":100') == 4
 
     modified = 0
     cursor = 0
@@ -680,10 +687,10 @@ def test_event_gene_unlimited_only_touches_gene_rows(reference_buffers) -> None:
         row_end = buf.find(b"}", marker)
         if row_start not in seen:
             seen.add(row_start)
-            if b'"limit_type":255,"limit_max":9' in buf[row_start:row_end + 1]:
+            if b'"limit_type":1,"limit_max":232' in buf[row_start:row_end + 1]:
                 modified += 1
         cursor = marker + len(EVENT_GENE_ITEM_CATEGORY)
-    assert modified == EXPECTED_EVENT_GENE_ROWS
+    assert modified == EXPECTED_EVENT_GENE_ROWS - 1  # +1 is the NUL-split 2256278 continuation row
 
 
 def test_event_limits_daily_converts_only_event_rows(reference_buffers) -> None:
@@ -1254,8 +1261,8 @@ def test_reference_all_patch_counts_and_egl_integrity(reference_buffers):
         "no_equip_drops": 431,
         "campaign_xp": 381,
         "campaign_gold": 381,
-        "event_discount": 122,
-        "event_gene_unlimited": EXPECTED_EVENT_GENE_ROWS,
+        "event_discount": 123,
+        "event_gene_unlimited": EXPECTED_EVENT_GENE_ROWS + 7,
         "event_limits_daily": EXPECTED_EVENT_LIMIT_ROWS + 3,
         "recycle_six_star": RECYCLE_SIX_STAR_EXPECTED_ROWS,
         "limit_break_cost_fixed": LIMIT_BREAK_GOLD_ROWS,

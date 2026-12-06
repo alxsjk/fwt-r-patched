@@ -18,6 +18,7 @@ from unicorn.arm64_const import (
 
 from core.rune_reveal_max import (
     FN_NORMALIZE_RUNE_ROW,
+    FN_PARSE_RUNE_ROW,
     FN_REPLACE_RAW_VALUE,
     FN_ROLL_RUNE_OPTIONS,
     FN_RUNE_DECIDED_GOLD,
@@ -103,30 +104,54 @@ def test_unicorn_rune_max_upgrade(start_w22: int, expected_w22: int) -> None:
     assert mu.reg_read(UC_ARM64_REG_X22) == expected_w22
 
 
-def test_unicorn_rune_reveal_promotes_to_12_normalizes_and_rolls_options() -> None:
+@pytest.mark.parametrize(
+    ("rune_grade", "rune_idx", "expect_promoted"),
+    [
+        (4, 75, True),   # 4-star idx%3 == 0 -> Pink +12, Boss DMG in slot 0
+        (4, 76, True),   # 4-star idx%3 == 1 -> Pink +12, Boss DMG in slot 1
+        (4, 77, True),   # 4-star idx%3 == 2 -> Pink +12, Boss DMG in slot 2
+        (3, 75, False),  # 3-star stays stock
+        (1, 76, False),  # 1-star stays stock
+        (5, 77, False),  # 5-star stays stock
+    ],
+)
+def test_unicorn_rune_reveal_gates_on_four_star_and_guarantees_boss_damage(
+    rune_grade: int, rune_idx: int, expect_promoted: bool
+) -> None:
+    import json
+    import struct
+
     cave = build_rune_reveal_cave()
     mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
     mu.mem_map(RUNE_REVEAL_CAVE_START & ~0xFFF, 0x4000)
+    mu.mem_map(FN_PARSE_RUNE_ROW & ~0xFFF, 0x4000)
     mu.mem_map(FN_REPLACE_RAW_VALUE & ~0xFFF, 0x2000)
     mu.mem_map(FN_NORMALIZE_RUNE_ROW & ~0xFFF, 0x2000)
     mu.mem_map(FN_ROLL_RUNE_OPTIONS & ~0xFFF, 0x2000)
     mu.mem_map(0x400000, 0x10000)
     mu.mem_write(RUNE_REVEAL_CAVE_START, cave)
     ret_insn = bytes.fromhex("c0035fd6")
-    mu.mem_write(FN_REPLACE_RAW_VALUE, ret_insn)
-    mu.mem_write(FN_NORMALIZE_RUNE_ROW, ret_insn)
-    mu.mem_write(FN_ROLL_RUNE_OPTIONS, ret_insn)
+    for fn in (FN_PARSE_RUNE_ROW, FN_REPLACE_RAW_VALUE, FN_NORMALIZE_RUNE_ROW, FN_ROLL_RUNE_OPTIONS):
+        mu.mem_write(fn, ret_insn)
 
     events: list[tuple[str, object]] = []
+    rolled_payload = b'["429400","401400","402400","4531002"]\x00'
 
     def _hook(uc: Uc, address: int, size: int, user_data: object) -> None:
-        if address == FN_REPLACE_RAW_VALUE:
+        if address == FN_PARSE_RUNE_ROW:
+            out_info = uc.reg_read(UC_ARM64_REG_X1)
+            uc.mem_write(out_info + 0x0C, struct.pack("<I", rune_grade))
+            uc.reg_write(UC_ARM64_REG_X0, 1)
+        elif address == FN_REPLACE_RAW_VALUE:
             k = _read_sso(uc, uc.reg_read(UC_ARM64_REG_X1))
             v = _read_sso(uc, uc.reg_read(UC_ARM64_REG_X2))
             events.append(("replace", (uc.reg_read(UC_ARM64_REG_X0), k, v)))
         elif address == FN_NORMALIZE_RUNE_ROW:
             events.append(("normalize", uc.reg_read(UC_ARM64_REG_X0)))
         elif address == FN_ROLL_RUNE_OPTIONS:
+            x3 = uc.reg_read(UC_ARM64_REG_X3)
+            begin, end = struct.unpack("<QQ", uc.mem_read(x3, 16))
+            seeded = _read_sso(uc, begin) if end > begin else None
             events.append(
                 (
                     "roll",
@@ -134,24 +159,37 @@ def test_unicorn_rune_reveal_promotes_to_12_normalizes_and_rolls_options() -> No
                         uc.reg_read(UC_ARM64_REG_X0),
                         uc.reg_read(UC_ARM64_REG_X1),
                         uc.reg_read(UC_ARM64_REG_X2),
-                        uc.reg_read(UC_ARM64_REG_X3),
+                        seeded,
                         uc.reg_read(UC_ARM64_REG_X8),
                     ),
                 )
             )
+            if expect_promoted:
+                mu.mem_write(0x405000, rolled_payload)
+                mu.mem_write(0x402300, struct.pack("<QQQ", 0x41, len(rolled_payload) - 1, 0x405000))
 
     mu.hook_add(UC_HOOK_CODE, _hook)
     mu.reg_write(UC_ARM64_REG_SP, 0x408000)
     mu.reg_write(UC_ARM64_REG_X0, 0x402000)  # state_json*
     mu.reg_write(UC_ARM64_REG_X1, 0x402100)  # rune_row*
-    mu.reg_write(UC_ARM64_REG_X2, 77)        # rune_idx
+    mu.reg_write(UC_ARM64_REG_X2, rune_idx)
     mu.reg_write(UC_ARM64_REG_X3, 0x402200)  # empty_vec*
     mu.reg_write(UC_ARM64_REG_X8, 0x402300)  # out_string*
     mu.reg_write(UC_ARM64_REG_X30, 0x401000)
     mu.emu_start(RUNE_REVEAL_CAVE_START, 0x401000)
 
-    assert events == [
-        ("replace", (0x402100, "enchant_cnt", "12")),
-        ("normalize", 0x402100),
-        ("roll", (0x402000, 0x402100, 77, 0x402200, 0x402300)),
-    ]
+    if expect_promoted:
+        assert events == [
+            ("replace", (0x402100, "enchant_cnt", "12")),
+            ("normalize", 0x402100),
+            ("roll", (0x402000, 0x402100, rune_idx, "429400", 0x402300)),
+        ]
+        out_len = struct.unpack("<Q", mu.mem_read(0x402300 + 8, 8))[0]
+        arr = json.loads(bytes(mu.mem_read(0x405000, out_len)).decode("ascii"))
+        assert arr.count("429400") == 1
+        assert arr.index("429400") == rune_idx % 3
+        assert arr[3] == "4531002"
+    else:
+        assert events == [
+            ("roll", (0x402000, 0x402100, rune_idx, None, 0x402300)),
+        ]

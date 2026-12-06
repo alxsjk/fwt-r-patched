@@ -115,7 +115,7 @@ EQUIP_SUCCESS_CLIENT_ASSET_PATH = (
 OPTION_PERCENT_VALUE_TYPE = 2
 OPTION_FLAT_VALUE_TYPES = (1, 4)
 OPTION_WEIGHT_FIELDS = tuple(f"_weight{i}" for i in range(1, 7))
-RUNE_OPTION_FLAT_VALUE_TYPE = 1
+RUNE_OPTION_FLAT_VALUE_TYPES = (1, 4)
 RUNE_OPTION_WEIGHT_FIELD = "_weight"
 EQUIP_SUCCESS_10_TARGET = 100000
 LIMIT_BREAK_CLIENT_PROFILE_SHA256: dict[str, str] = {
@@ -913,7 +913,7 @@ def inspect_rune_option_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
     flat_rows = [
         row
         for row in rows
-        if int(row.get("_valueType", 0)) == RUNE_OPTION_FLAT_VALUE_TYPE
+        if int(row.get("_valueType", 0)) in RUNE_OPTION_FLAT_VALUE_TYPES
     ]
     weighted_flat = [
         row for row in flat_rows if int(row.get(RUNE_OPTION_WEIGHT_FIELD, 0)) != 0
@@ -921,7 +921,7 @@ def inspect_rune_option_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
     percent_rows = [
         row
         for row in rows
-        if int(row.get("_valueType", 0)) != RUNE_OPTION_FLAT_VALUE_TYPE
+        if int(row.get("_valueType", 0)) not in RUNE_OPTION_FLAT_VALUE_TYPES
         and int(row.get(RUNE_OPTION_WEIGHT_FIELD, 0)) > 0
     ]
     active = not weighted_flat and bool(percent_rows)
@@ -1537,17 +1537,17 @@ def _patch_equipment_percent_options_rows(rows: list[dict[str, Any]]) -> int:
 def _patch_rune_option_percent_rows(rows: list[dict[str, Any]]) -> int:
     """Zeroes the selection weight of every flat rune-option row.
 
-    ``_valueType`` 1 marks the fixed-value attributes (+1905 HP, +300 Crit);
-    the rune picker skips any row whose ``_weight`` is below 1, so zeroing it
-    removes the flat rows from the draw while the percentage variants keep
-    their weights.
+    ``_valueType`` 1 and 4 mark the flat-value attributes (e.g. +1905 HP, +200 Crit,
+    +400 Hit Rate); the rune picker skips any row whose ``_weight`` is below 1,
+    so zeroing it removes the flat rows from the draw while the percentage variants
+    (``_valueType`` 2) keep their weights.
     """
     changed = 0
     flat_rows = 0
     percent_weighted = 0
     for row in rows:
         weight = int(row.get(RUNE_OPTION_WEIGHT_FIELD, 0))
-        if int(row.get("_valueType", 0)) == RUNE_OPTION_FLAT_VALUE_TYPE:
+        if int(row.get("_valueType", 0)) in RUNE_OPTION_FLAT_VALUE_TYPES:
             flat_rows += 1
             if weight != 0:
                 row[RUNE_OPTION_WEIGHT_FIELD] = 0

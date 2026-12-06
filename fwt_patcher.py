@@ -338,6 +338,8 @@ def run_cli(args: argparse.Namespace) -> int:
         event_gene_unlimited=(args.all or args.event_gene_unlimited),
         event_limits_daily=(args.all or args.event_limits_daily),
         mythical_stone_shop=(args.all or args.mythical_stone_shop),
+        gemstone_shop=(args.all or args.gemstone_shop),
+        premium_shop_rebalance=(args.all or args.premium_shop_rebalance),
         hero_shop_offers=(args.all or args.hero_shop_offers),
         surprise_transcendence_package=(args.all or args.surprise_transcendence_package),
         event_perfect_gene_1000=(args.all or args.event_perfect_gene_1000),
@@ -664,6 +666,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hero-shop-offers", action="store_true", help="Offer Evan and Alex genes and increase the Honor Shop diamond bundle")
     parser.add_argument("--surprise-transcendence-package", action="store_true", help="Offer 10 Ultimate and 10 Universal Transcendence Tickets for 500 diamonds in Surprise Sale package 2")
     parser.add_argument("--event-perfect-gene-1000", action="store_true", help="Sell 10 daily bundles of 100 Perfect Genes (1,000/day) in the Event Shop")
+    parser.add_argument("--gemstone-shop", action="store_true", help="Replace the 3 Take Care of Summer pieces with Red/Green/Blue Gemstones (5 coins, 100/day) and fix Limited Edition order 21..30")
+    parser.add_argument("--premium-shop-rebalance", action="store_true", help="Scale Starter Special Lv.6 Gem packs x10 (30/pack) and rebalance active packages across the 4 Premium Shop tabs")
     parser.add_argument("--alex-awakening", action="store_true", help="Enable Alex's original Awakening and Destiny Lance")
     parser.add_argument("--alex-rebalance", action="store_true", help="Rebalance Alex Skills 1-3, Passive, and Destiny Lance 1-cell Thornbush")
     parser.add_argument("--alex-heros-mark", action="store_true", help="Give Alex a Hero's Mark (The Unbroken Lance): Destiny Lance +25%% per mark level and first-turn cast at Lv10; team-wide set effects")

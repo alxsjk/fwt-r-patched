@@ -637,6 +637,8 @@ class MainWindow(tk.Tk):
         self.var_hero_shop_offers = tk.BooleanVar(value=True)
         self.var_surprise_transcendence_package = tk.BooleanVar(value=True)
         self.var_event_perfect_gene_1000 = tk.BooleanVar(value=True)
+        self.var_gemstone_shop = tk.BooleanVar(value=True)
+        self.var_premium_shop_rebalance = tk.BooleanVar(value=True)
         self.var_alex_awakening = tk.BooleanVar(value=True)
         self.var_alex_rebalance = tk.BooleanVar(value=True)
         self.var_alex_heros_mark = tk.BooleanVar(value=True)
@@ -730,13 +732,15 @@ class MainWindow(tk.Tk):
             (self.var_summon_50_30_20, "Equipment Summon Rates (50/30/20)", "Rebalances equipment pools to 50% 4★, 30% 5★, and 20% 6★ (alternative profile)"),
             (self.var_expedition, "10x Expedition Rewards", "Multiplies hero XP and settlement rewards by 10x (crystals, mana, coins, genes, items)"),
             (self.var_english, "English Localization Unlock", "Sets US Locale, translates server loading/bootstrap UI, and bypasses Korean string table and message box gates"),
-            (self.var_event_discount, "90% Event Shop Discount", "Reduces all 122 event shop items' coin costs by 90%"),
-            (self.var_event_gene_unlimited, "Unlimited Event Shop Genes", "Removes Event Shop gene purchase limits (unlimited)"),
+            (self.var_event_discount, "90% Event Shop Discount", "Reduces regular Event Shop coin costs by 90% and divides Special Product tab prices by 100 from stock (1/10 of previous 90% off)"),
+            (self.var_event_gene_unlimited, "Unlimited Event Shop Genes", "Sets hero-gene offers to 1,000 per purchase with unlimited repeat purchases"),
             (self.var_event_limits_daily, "Daily Event Shop Limits", "Converts event-limited items (3 per event, etc.) to daily resets while keeping their original per-day quantity"),
-            (self.var_mythical_stone_shop, "Mythical Stone in Event Shop", "Offers Mythical Stone for 50 event coins, 100 per day; Balance Jade remains available 20 times daily"),
+            (self.var_mythical_stone_shop, "Mythical Stone in Event Shop", "Offers Mythical Stone for 5 event coins, 100 per day; Balance Jade remains available 20 times daily"),
             (self.var_hero_shop_offers, "Evan and Alex Shop Offers", "Unlimited Evan genes for 5 event coins and Alex genes for 1 medal; 100 Diamonds"),
             (self.var_surprise_transcendence_package, "Surprise Transcendence Package 2", "10 Ultimate and 10 Universal Transcendence Tickets for 500 diamonds"),
             (self.var_event_perfect_gene_1000, "Event Shop Perfect Gene (10x100/day)", "Sells 10 daily bundles of 100 Perfect Genes (1,000/day) in the Event Shop"),
+            (self.var_gemstone_shop, "Event Shop Gemstones & Tab Order", "Replaces Take Care of Summer with Red/Green/Blue Gemstones (5 coins, 100/day each) and groups Limited Edition rows 21..30"),
+            (self.var_premium_shop_rebalance, "Premium Shop Package Rebalance & Lv.6 Gems x10", "Scales Lv.6 Gem packs from 3 to 30 gems per 200 crystals and distributes active packages evenly across the 4 tabs"),
             (self.var_alex_awakening, "Alex Awakening: Destiny Lance", "Awaken Alex and unlock Destiny Lance, which damages and swaps places with a boss anywhere on the map"),
             (self.var_alex_rebalance, "Alex Skill, Passive & Awake Rebalance", "Skill 1 uses Skill 2's geometry (5-tile piercing); Skill 2 reduces Defense (not Attack) by 10-30%; Giga-break uses Jakyak's cast range; adds Thornbush as Alex's second advantage terrain; Passive and Destiny Lance keep their 2.5.53 behavior"),
             (self.var_alex_heros_mark, "Alex's Hero's Mark — The Unbroken Lance", "Destiny Lance gains +25% damage per mark level (+250% at Lv10, first-turn castable); the team gains +20% Final Skill Power and +10% Attack while >=1 ally is alive"),
@@ -746,7 +750,7 @@ class MainWindow(tk.Tk):
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
-            (self.var_rune_reveal, "Rune Attribute Reveal (+12)", "Newly granted runes arrive at 5★ +12 so all 4 rolled attributes are immediately visible"),
+            (self.var_rune_reveal, "Rune Attribute Reveal (+12)", "4★ runes arrive at Pink +12 with all 4 attributes revealed and +% Boss Damage guaranteed once in slots 1–3 (1★–3★ stay stock)"),
             (self.var_rune_max_upgrade, "Rune Max-Level Gold Upgrade", "Normal gold rune upgrade jumps straight to 5★ +15 with forced success at single-step cost (guaranteed upgrade stays +12)"),
             (self.var_rune_guaranteed_15, "Rune Guaranteed Upgrade to +15", "Extends Guaranteed Rune Upgrade (+12 button) to jump straight to 5★ +15 instead of stopping at +12 (opt-in; not included in --all)"),
             (self.var_equipment_guaranteed_10, "Equipment Guaranteed Enhancement to +10", "Extends Equipment Guaranteed Enhancement (EQUIPMENT_AUTO_GRADEUP) from +9 to +10 in one click"),
@@ -1802,6 +1806,8 @@ class MainWindow(tk.Tk):
             hero_shop_offers=self.var_hero_shop_offers.get(),
             surprise_transcendence_package=self.var_surprise_transcendence_package.get(),
             event_perfect_gene_1000=self.var_event_perfect_gene_1000.get(),
+            gemstone_shop=self.var_gemstone_shop.get(),
+            premium_shop_rebalance=self.var_premium_shop_rebalance.get(),
             alex_awakening=self.var_alex_awakening.get(),
             alex_rebalance=self.var_alex_rebalance.get(),
             alex_heros_mark=self.var_alex_heros_mark.get(),

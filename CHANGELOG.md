@@ -7,9 +7,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.66] - 2026-12-06
+
+### Added
+- **Event Shop Gemstones & Limited Edition Order Fix (`02.12`, `--gemstone-shop`, in `--all`)**:
+  - Added [`core/gemstone_shop.py`](core/gemstone_shop.py) replacing the three "Take Care of Summer" equips (`2236278`, `2237278`, `2238278`, including the NUL-split Copy 1 across `0x1DB2F1` and `0x2128DB`) with **Red Gemstone (`"200001"`)**, **Green Gemstone (`"200002"`)**, and **Blue Gemstone (`"200003"`)** (server hex codes for `item.unity3d` `2097153..2097155`) at **5 event coins** each with a **100/day** limit per color, and reordered Limited Edition `display_order` `21..30` cleanly (Costumes `21..24`, Awakening Golem Fragments `25..27`, Gemstones `28..30`).
+- **Premium Shop Thematic Package Organization & Lv.6 Gems x10 (`02.13`, `--premium-shop-rebalance`, in `--all`)**:
+  - Added [`core/premium_shop.py`](core/premium_shop.py) scaling the four Lv.6 Gem packs (`65236`, `65238`, `65240`, `65242` inside Starter Special Packages `103147..103150`) 10x from **3** to **30** Lv.6 gems per 200 crystals, and thematically organizing the 160 active packages in `Available year-round` (`package_group_code: "185"`) across all four live Premium Shop tabs: `Surprise Sale!` (`"112"`, 28 Equipment Set packages), `Limited-Time Package!` (`"111"`, 51 Costume & Soul Gear packages), `Starter Special Package` (`"215"`, 38 Starter/Gem/Collab Hero packages), and `Available year-round` (`"185"`, 63 Original FWT Hero packages).
+
 ### Changed
 - **Alex & Sione Simplified Awake Animations (`12.08`, `--awake-animation-clips`)**:
   - Promoted `awake_animation_clips` (`12.08`) into `--all` in [`fwt_patcher.py`](fwt_patcher.py) and enabled `var_awake_animation_clips` by default in [`gui/main_window.py`](gui/main_window.py) (alongside `12.01` Alex Awakening and `12.04` Sione Awakening).
+- **Mythical Stone Event Shop Price (`02.07`, `--mythical-stone-shop`)**:
+  - Lowered the Mythical Stone (`2330278`) Event Shop offer price from **50** to **5** event coins in [`core/mythical_shop.py`](core/mythical_shop.py).
+- **Event Shop Discount Special Product Tab (`02.03`, `--event-discount`)**:
+  - Updated `apply_event_discount` in [`core/core_patches.py`](core/core_patches.py) to divide `Special Product` (`tab_pos: 3`) items by 100 from stock (1/10 of earlier 90%-off prices), preserve fixed-5-coin offers (`2040031`, `200001..200003`), and discount the NUL-split `2256278` row (`123` matched rows total).
+- **Hero Gene Packs (`98x` Event / `10x` Honor+Ancient) & Unknown Paradise `6105` Lock Fix (`02.04`, `--event-gene-unlimited`)**:
+  - Updated `apply_event_gene_unlimited` in [`core/core_patches.py`](core/core_patches.py) (cave `0xB29980..0xB29AC8`): Event Shop hero genes (`2239278..2261278`) now deliver **98 genes per purchase** (matching Amorrar `6101`) with a `232/day` client-safe `uint8` limit (`22,736` genes/day); Honor Shop (`1101, 1102, 1105`) and Ancient Shop (`110000..110004`) hero genes now deliver **10 genes per purchase** (matching Gemstone Shop & Guild Shop); and `shop_buy_count_for_code` (`0x880904`) returns `0` for these hero-gene codes and Unknown Paradise unlimited offers (`6105` 4★ Rune box & `6103` Unknown Fruit), fixing the `buy_count >= 255` single-purchase lock bug and self-healing existing saves.
+- **Runes: Percentage-Only (`04.03`) & 4★ Boss Damage Reveal (`04.06`)**:
+  - Updated [`core/core_patches.py`](core/core_patches.py) (`0x6ED510`) and [`core/apk_tooling.py`](core/apk_tooling.py) (`runeoption.unity3d`) to zero both `_valueType` `1` and `4` scaled flat rune attributes (`780` rows total -> `3,028` `%`-only rows).
+  - Updated [`core/rune_reveal_max.py`](core/rune_reveal_max.py) (`04.06`) to gate Pink `+12` promotion on **4★ runes (`_runeGrade == 4`)** only via `0xA1E57C` (leaving 1★–3★ stock) and guarantee **+% Damage (to boss)** (`"429400"`, +16%) appears exactly once across sub-stat slots `1..3` (never slot `4`).
 
 ## [2.5.65] - 2026-12-05
 

@@ -49,7 +49,7 @@ def _classify(row: dict[str, Any], code: str) -> str:
         stock = (
             row.get("item_code") == "210002"
             and row.get("item_count") == 10
-            and row.get("price_count") in (2000, 200)
+            and row.get("price_count") in (2000, 200, 20)
             and row.get("limit_type") in (1, 4)
             and row.get("limit_max") == 3
             and row.get("shop_name") == [_STOCK_NAME] * 5
@@ -57,20 +57,20 @@ def _classify(row: dict[str, Any], code: str) -> str:
         patched = (
             row.get("item_code") == "2040031"
             and row.get("item_count") == 1
-            and row.get("price_count") == 50
+            and row.get("price_count") == 5
             and row.get("limit_type") == 1
             and row.get("limit_max") == 100
             and row.get("shop_name") == _STONE_NAMES
         )
     else:
         stock = (
-            row.get("price_count") in (3500, 350)
+            row.get("price_count") in (3500, 350, 35)
             and row.get("limit_type") in (1, 4)
             and row.get("limit_max") == 4
             and row.get("shop_name") == [_STOCK_NAME] * 5
         )
         patched = (
-            row.get("price_count") in (3500, 350)
+            row.get("price_count") in (3500, 350, 35)
             and row.get("limit_type") == 1
             and row.get("limit_max") == 20
             and row.get("shop_name") in (_JADE_NAMES, _JADE_NAMES_EN)
@@ -102,7 +102,11 @@ def _read_rows(data: bytes | bytearray) -> list[tuple[re.Match[bytes], dict[str,
     if found[0][2] == "stock":
         first = next(r for _, r, _ in found if r["shop_code"] == "2330278")
         second = next(r for _, r, _ in found if r["shop_code"] == "2331278")
-        if (first["price_count"], second["price_count"]) not in ((2000, 3500), (200, 350)):
+        if (first["price_count"], second["price_count"]) not in (
+            (2000, 3500),
+            (200, 350),
+            (20, 35),
+        ):
             raise ValueError("Inconsistent event-shop price profile")
         if first["limit_type"] != second["limit_type"]:
             raise ValueError("Inconsistent event-shop limit profile")
@@ -133,7 +137,7 @@ def apply_mythical_shop(buf: bytearray) -> int:
     changes: list[tuple[int, int, bytes]] = []
     for match, row, _ in rows:
         if row["shop_code"] == "2330278":
-            row.update(item_code="2040031", item_count=1, price_count=50,
+            row.update(item_code="2040031", item_count=1, price_count=5,
                        limit_type=1, limit_max=100, shop_name=_STONE_NAMES)
         else:
             row.update(limit_type=1, limit_max=20, shop_name=_JADE_NAMES)

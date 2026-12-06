@@ -112,11 +112,16 @@ def build_rune_guaranteed_15_cave() -> bytes:
     return cave
 
 
+FN_PARSE_RUNE_ROW = 0xA1E57C
+BOSS_DMG_GRADE4_OPTION_ID = "429400"
+
+
 def build_rune_reveal_cave() -> bytes:
-    """Assemble the ARM64 stub for Feature 04.06 (``--rune-reveal``, ``+12`` server profile)."""
+    """Assemble the ARM64 stub for Feature 04.06 (``--rune-reveal``, 4-star ``+12`` + Pink + Boss DMG)."""
     enc_lo = int.from_bytes(b"enchant_", "little")
     enc_hi = int.from_bytes(b"cnt\x00", "little")
     val_12 = int.from_bytes(b"12\x00\x00", "little")
+    boss_tag_and_id = int.from_bytes(b"\x0c429400\x00", "little")
 
     source = f"""
     rune_reveal_entry:
@@ -132,6 +137,17 @@ def build_rune_reveal_cave() -> bytes:
         mov x21, x2            // rune_idx
         mov x22, x3            // empty existing-options vector*
         mov x23, x8            // out std::string* (rolled options)
+
+        // Inspect rune_grade via parse_rune_row(rune_row, &info[0x1c]).
+        stp xzr, xzr, [sp]
+        stp xzr, xzr, [sp, #0x10]
+        mov x0, x20
+        mov x1, sp
+        bl {FN_PARSE_RUNE_ROW:#x}
+        tbz w0, #0, non_four_star
+        ldr w9, [sp, #0x0c]
+        cmp w9, #4
+        b.ne non_four_star
 
         // Build SSO "enchant_cnt" (len 11 -> tag 0x16) at [sp, #0x00]
         mov x12, sp
@@ -156,17 +172,59 @@ def build_rune_reveal_cave() -> bytes:
         sturh w9, [x12, #1]
         strb wzr, [x12, #3]
 
-        // Set "enchant_cnt":12 on rune_row
+        // Set "enchant_cnt":12 on 4-star rune_row
         mov x0, x20
         mov x1, sp
         add x2, sp, #0x20
         bl {FN_REPLACE_RAW_VALUE:#x}
 
-        // Promote rune_code to 5-star and max_enchant_cnt to 15
+        // Promote rune_code to Pink (quality 5) and max_enchant_cnt to 15
         mov x0, x20
         bl {FN_NORMALIZE_RUNE_ROW:#x}
 
-        // Call displaced roll_rune_options(state, rune_row, rune_idx, empty_vec) -> out_string
+        // Seed existing_vec = ["429400"] (+% Boss Damage, Grade 4, slot=0) at [sp, #0x20]
+        // so FN_ROLL_RUNE_OPTIONS locks optionType=29 once and deduplicates it from slots 1..3.
+        {_mov64('x8', boss_tag_and_id)}
+        str x8, [sp]
+        stp xzr, xzr, [sp, #8]
+        mov x9, sp
+        add x10, sp, #0x18
+        stp x9, x10, [sp, #0x20]
+        str x10, [sp, #0x30]
+
+        mov x0, x19
+        mov x1, x20
+        mov x2, x21
+        add x3, sp, #0x20
+        mov x8, x23
+        bl {FN_ROLL_RUNE_OPTIONS:#x}
+
+        // Rotate Boss Damage from slot 0 into slot (rune_idx % 3) in long out_string (slots 0..2).
+        ldrb w8, [x23]
+        tbz w8, #0, done
+        ldr x9, [x23, #8]
+        cmp x9, #35
+        b.lo done
+        ldr x10, [x23, #16]
+        mov x11, #3
+        udiv x12, x21, x11
+        msub x12, x12, x11, x21
+        cbz x12, done
+        mov x11, #9
+        mul x12, x12, x11
+        add x12, x12, #2
+        add x13, x10, x12
+        ldr w14, [x10, #2]
+        ldrh w15, [x10, #6]
+        ldr w8, [x13]
+        ldrh w9, [x13, #4]
+        str w8, [x10, #2]
+        strh w9, [x10, #6]
+        str w14, [x13]
+        strh w15, [x13, #4]
+        b done
+
+    non_four_star:
         mov x0, x19
         mov x1, x20
         mov x2, x21
@@ -174,6 +232,7 @@ def build_rune_reveal_cave() -> bytes:
         mov x8, x23
         bl {FN_ROLL_RUNE_OPTIONS:#x}
 
+    done:
         ldr x23, [sp, #0x40]
         ldp x21, x22, [sp, #0x50]
         ldp x19, x20, [sp, #0x60]

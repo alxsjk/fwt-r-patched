@@ -28,6 +28,7 @@ from core.convert_hex_guard import (
 )
 from core.convert_hex_guard import inspect_convert_hex_guard
 from core.core_patches import (
+    ANCIENT_GENE_COUNT_PACK_RE,
     ARENA_DEFENCE_COUNT_REPLACEMENT,
     ARENA_DEFENCE_COUNT_SITE,
     ARENA_DEFENCE_SIZE_REPLACEMENT,
@@ -79,7 +80,14 @@ from core.core_patches import (
     EVENT_COIN_OLD_HOOK_ORIGINAL,
     EVENT_COIN_OLD_HOOK_VADDR,
     EVENT_COIN_RETURN_VADDR,
+    EVENT_GENE_COUNT_CAVE_SIZE,
+    EVENT_GENE_COUNT_CAVE_VADDR,
+    EVENT_GENE_COUNT_HOOK_SITE,
+    EVENT_GENE_COUNT_PACK_RE,
+    EVENT_GENE_COUNT_PACK_REPLACEMENT,
     EVENT_GENE_ITEM_CATEGORY,
+    EVENT_GENE_SPLIT_2256278_MARKER,
+    EVENT_GENE_SPLIT_2256278_TAIL,
     EVENT_LIMIT_COUNT_CAVE_SIZE,
     EVENT_LIMIT_COUNT_CAVE_VADDR,
     EVENT_LIMIT_COUNT_HOOK_SITE,
@@ -87,8 +95,11 @@ from core.core_patches import (
     EVENT_LIMIT_PERIOD_TARGET,
     EVENT_LIMIT_TYPE_PATTERN,
     EVENT_SHOP_TYPE_4_PATTERN,
+    EXPECTED_ANCIENT_GENE_PACK_ROWS,
+    EXPECTED_EVENT_GENE_PACK_ROWS,
     EXPECTED_EVENT_GENE_ROWS,
     EXPECTED_EVENT_LIMIT_ROWS,
+    EXPECTED_HONOR_GENE_PACK_ROWS,
     EXPECTED_PATCH_COUNTS,
     EXPEDITION_CALL_SITES,
     EXPEDITION_CAVE_VADDR,
@@ -141,6 +152,8 @@ from core.core_patches import (
     HERO_LEVEL_MAX_FLOOR_SITE,
     HONOR_COIN_COUNT_REPLACEMENT,
     HONOR_COIN_COUNT_SITE,
+    HONOR_GENE_COUNT_PACK_RE,
+    HONOR_GENE_COUNT_PACK_REPLACEMENT,
     HONOR_POINTS_CAVE_BYTES,
     HONOR_POINTS_CAVE_VADDR,
     HONOR_POINTS_DELTA_SITE,
@@ -277,6 +290,7 @@ from core.core_patches import (
     PatchOptions,
     _build_dimension_cave,
     _build_dimension_gene_cave,
+    _event_gene_count_cave_bytes,
     _event_shop_count_cave_bytes,
     _stage_prefix,
     encode_arm64_branch,
@@ -310,6 +324,7 @@ from core.english_localization import (
     inspect_english_server_catalog,
 )
 from core.equipment_tier_upgrades import inspect_equipment_tiers
+from core.gemstone_shop import inspect_gemstone_shop
 from core.guild_raid_fire_support import inspect_guild_raid_fire_support
 from core.guild_raid_mercenary_gems import inspect_guild_raid_mercenary_gems
 from core.guild_raid_protection_persist import inspect_guild_raid_protection_persist
@@ -319,6 +334,7 @@ from core.merlin_auto_support import inspect_merlin_auto_support
 from core.mp_gem_bonus import inspect_mp_gem_bonus
 from core.mythical_shop import inspect_mythical_shop
 from core.perfect_gene_shop import inspect_perfect_gene_shop
+from core.premium_shop import inspect_premium_shop_rebalance
 from core.riddle_merc_cancel_fix import (
     RIDDLE_MERC_CANCEL_VADDR,
     inspect_riddle_merc_cancel_fix,
@@ -713,7 +729,24 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         )
         if sample_match is not None:
             sample_price = int(sample_match.group(1))
-        active = len(matches) == EXPECTED_PATCH_COUNTS["event_discount"] and sample_price == 5
+        split_price_pat = re.compile(
+            re.escape(EVENT_GENE_SPLIT_2256278_MARKER)
+            + rb"(\s*\d+)"
+            + re.escape(EVENT_GENE_SPLIT_2256278_TAIL)
+        )
+        split_price_match = split_price_pat.search(so_bytes)
+        split_ok = split_price_match is not None and int(split_price_match.group(1)) == 20
+        matched_count = len(matches) + (1 if split_ok else 0)
+        special_match = re.search(
+            rb'\{"idx":\d+,"shop_code":"2333278",[^{}]*?"price_count":(\s*\d+)[^{}]*?"tab_pos":3\b',
+            so_bytes,
+        )
+        special_ok = special_match is not None and int(special_match.group(1)) == 40
+        active = (
+            matched_count == EXPECTED_PATCH_COUNTS["event_discount"]
+            and sample_price == 5
+            and special_ok
+        )
         if sample_price is None:
             details = f"{len(matches)} shop item(s) matched; sample item not found"
         else:
@@ -784,6 +817,50 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
                  "Both offers and their daily limits verified" if active else "Offers not fully patched")
     except Exception as exc:
         _feature(reports, "mythical_stone_shop", "Mythical Stone Event Shop", False, "Unknown", str(exc))
+
+    try:
+        active = inspect_gemstone_shop(so_bytes)
+        _feature(
+            reports,
+            "gemstone_shop",
+            "Event Shop Gemstones & Tab Order",
+            active,
+            "Active" if active else "Original / Partial",
+            "Red/Green/Blue Gemstones (5 coins, 100/day) and order 21..30 verified"
+            if active
+            else "Gemstone offers or order not fully patched",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "gemstone_shop",
+            "Event Shop Gemstones & Tab Order",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    try:
+        active = inspect_premium_shop_rebalance(so_bytes)
+        _feature(
+            reports,
+            "premium_shop_rebalance",
+            "Premium Shop Package Rebalance & Lv.6 Gems x10",
+            active,
+            "Active" if active else "Original / Partial",
+            "Lv.6 Gem packs scaled x10 (30/pack) and 4 package tabs balanced (48 each)"
+            if active
+            else "Premium Shop rebalance not fully patched",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "premium_shop_rebalance",
+            "Premium Shop Package Rebalance & Lv.6 Gems x10",
+            False,
+            "Unknown",
+            str(exc),
+        )
 
     try:
         active = inspect_hero_shop_offers(so_bytes)
@@ -980,20 +1057,58 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             if row_start not in seen_rows:
                 seen_rows.add(row_start)
                 row_bytes = so_bytes[row_start:row_end + 1]
-                if (
-                    b'"limit_type":255,"limit_max":9' in row_bytes
-                    or b'"limit_max":999' in row_bytes
-                ):
+                if b'"limit_type":1,"limit_max":232' in row_bytes:
                     patched += 1
             cursor = marker + len(EVENT_GENE_ITEM_CATEGORY)
-        active = patched == EXPECTED_EVENT_GENE_ROWS
+        split_tail_pat = re.compile(
+            re.escape(EVENT_GENE_SPLIT_2256278_MARKER)
+            + rb"\s*\d+"
+            + re.escape(EVENT_GENE_SPLIT_2256278_TAIL)
+            + rb'"limit_type":1,"limit_max":232\b'
+        )
+        if split_tail_pat.search(so_bytes) is not None:
+            patched += 1
+        ev_packs = sum(
+            1
+            for m in EVENT_GENE_COUNT_PACK_RE.finditer(so_bytes)
+            if m.group(2) == EVENT_GENE_COUNT_PACK_REPLACEMENT
+        )
+        honor_packs = sum(
+            1
+            for m in HONOR_GENE_COUNT_PACK_RE.finditer(so_bytes)
+            if m.group(2) == HONOR_GENE_COUNT_PACK_REPLACEMENT
+        )
+        ancient_packs = sum(
+            1
+            for m in ANCIENT_GENE_COUNT_PACK_RE.finditer(so_bytes)
+            if m.group(2) == b'"item_count":10,' and m.group(4) == b'"discount_rate": 0,'
+        )
+        count_hook_off = seg_offset(EVENT_GENE_COUNT_HOOK_SITE)
+        count_cave_off = seg_offset(EVENT_GENE_COUNT_CAVE_VADDR)
+        hooks_ok = (
+            bytes(so_bytes[count_hook_off : count_hook_off + 4])
+            == encode_arm64_branch(EVENT_GENE_COUNT_HOOK_SITE, EVENT_GENE_COUNT_CAVE_VADDR)
+        )
+        caves_ok = (
+            bytes(so_bytes[count_cave_off : count_cave_off + EVENT_GENE_COUNT_CAVE_SIZE])
+            == _event_gene_count_cave_bytes()
+        )
+        active = (
+            patched == EXPECTED_EVENT_GENE_ROWS
+            and ev_packs == EXPECTED_EVENT_GENE_PACK_ROWS
+            and honor_packs == EXPECTED_HONOR_GENE_PACK_ROWS
+            and ancient_packs == EXPECTED_ANCIENT_GENE_PACK_ROWS
+            and hooks_ok
+            and caves_ok
+        )
         _feature(
             reports,
             "event_gene_unlimited",
             "Unlimited Event Shop Genes",
             active,
-            "Active (Unlimited)" if active else "Original / Partial",
-            f"{patched}/{EXPECTED_EVENT_GENE_ROWS} gene rows unlocked",
+            "Active (98x Event / 10x Honor+Ancient, 6105 Fix)" if active else "Original / Partial",
+            f"{patched}/{EXPECTED_EVENT_GENE_ROWS} limits, {ev_packs}/{EXPECTED_EVENT_GENE_PACK_ROWS} Event x98, "
+            f"{honor_packs}/{EXPECTED_HONOR_GENE_PACK_ROWS} Honor x10, {ancient_packs}/{EXPECTED_ANCIENT_GENE_PACK_ROWS} Ancient x10",
         )
     except Exception as exc:
         _feature(
@@ -4049,6 +4164,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["event_limits_daily"] = "Daily Event Shop Limits"
     if options.mythical_stone_shop:
         expected["mythical_stone_shop"] = "Mythical Stone Event Shop"
+    if options.gemstone_shop:
+        expected["gemstone_shop"] = "Event Shop Gemstones & Tab Order"
+    if options.premium_shop_rebalance:
+        expected["premium_shop_rebalance"] = "Premium Shop Package Rebalance & Lv.6 Gems x10"
     if options.hero_shop_offers:
         expected["hero_shop_offers"] = "Evan and Alex Shop Offers"
     if options.event_perfect_gene_1000:

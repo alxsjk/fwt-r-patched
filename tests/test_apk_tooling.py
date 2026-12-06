@@ -858,10 +858,10 @@ def test_rune_option_percent_rows_zero_only_flat_weights():
         {"_valueType": 4, "_weight": 15000},
         {"_valueType": 1, "_weight": 0},
     ]
-    assert _patch_rune_option_percent_rows(rows) == 1
+    assert _patch_rune_option_percent_rows(rows) == 2
     assert rows[0]["_weight"] == 0
     assert rows[1]["_weight"] == 20000
-    assert rows[2]["_weight"] == 15000
+    assert rows[2]["_weight"] == 0
     assert _patch_rune_option_percent_rows(rows) == 0
 
 

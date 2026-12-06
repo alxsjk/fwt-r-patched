@@ -167,7 +167,7 @@ def test_rune_pink_keeps_only_top_quality_rows_weighted(reference_buffers):
     assert apply_rune_option_quality(buf) == 1
     after = _pools(bytes(buf))
     for key, rows in after.items():
-        if key[4] == 1:
+        if key[4] in (1, 4):
             assert all(weight == 0 for _option_id, _quality, weight in rows)
             continue
         source_total = sum(weight for _option_id, _quality, weight in before[key])
@@ -194,16 +194,16 @@ def test_rune_percent_only_preserves_eligible_rolls_and_rejects_damage(reference
         offset = start + index * RUNE_OPTION_ROW_SIZE
         before = struct.unpack_from("<12i", source, offset)
         after = struct.unpack_from("<12i", buf, offset)
-        if before[3] == 1:
+        if before[3] in (1, 4):
             flat_count += 1
             assert after[8] == 0
         else:
             assert after == before
-            if before[3] in (2, 4) and before[8] > 0:
+            if before[3] == 2 and before[8] > 0:
                 for slot in (1, 2, 3):
                     if before[6] in (0, slot):
                         eligible.setdefault((before[4], slot, before[7]), set()).add(before[1])
-    assert flat_count == 420
+    assert flat_count == 780
     for grade in range(1, 7):
         for slot in (1, 2, 3):
             assert len(eligible[grade, slot, 0]) >= 4

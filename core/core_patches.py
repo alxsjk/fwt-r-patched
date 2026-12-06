@@ -59,6 +59,7 @@ from core.elf_mapping import canonicalize_segments, project_segments
 from core.english_localization import apply_english_server_catalog
 from core.equipment_tier_upgrades import CAVES as EQUIPMENT_TIER_CAVES
 from core.equipment_tier_upgrades import apply_equipment_tiers
+from core.gemstone_shop import GEMSTONE_EXPECTED_EDITS, apply_gemstone_shop
 from core.guild_raid_fire_support import (
     CAVE_SIZE as GUILD_RAID_FIRE_SUPPORT_CAVE_SIZE,
 )
@@ -146,6 +147,7 @@ from core.mp_gem_bonus import (
 from core.mp_gem_bonus import apply_mp_gem_bonus
 from core.mythical_shop import apply_mythical_shop
 from core.perfect_gene_shop import apply_perfect_gene_shop
+from core.premium_shop import PREMIUM_SHOP_EXPECTED_EDITS, apply_premium_shop_rebalance
 from core.riddle_merc_cancel_fix import apply_riddle_merc_cancel_fix
 from core.surprise_transcendence_package import apply_surprise_transcendence_package
 from core.version import APP_VERSION
@@ -396,9 +398,41 @@ MANA_CYLINDER_X10_SITES = (
 # (the catalog already uses 255/255 for unlimited products).  The replacement
 # keeps the JSON length identical; limit_max=9 is ignored for type 255.
 EVENT_GENE_ITEM_CATEGORY = b'"item_category":18'
-EVENT_GENE_LIMIT_PATTERN = re.compile(rb'"limit_type":\s*1,\s*"limit_max":\s*(?:100|999)')
-EVENT_GENE_LIMIT_REPLACEMENT = b'"limit_type":255,"limit_max":9'
-EXPECTED_EVENT_GENE_ROWS = 33
+EVENT_GENE_LIMIT_PATTERN = re.compile(rb'"limit_type":\s*1,\s*"limit_max":\s*(?:100|232)')
+EVENT_GENE_LIMIT_REPLACEMENT = b'"limit_type":1,"limit_max":232'
+EXPECTED_EVENT_GENE_ROWS = 34
+EVENT_GENE_COUNT_PACK_RE = re.compile(
+    rb'("shop_code":"22(?:39|49|5[1-9]|6[01])278","shop_content":2[^{}\x00]*?)'
+    rb'("item_count":(?:1,"item_value":-1|98,"item_value":0))'
+)
+EVENT_GENE_COUNT_PACK_REPLACEMENT = b'"item_count":98,"item_value":0'
+EXPECTED_EVENT_GENE_PACK_ROWS = 26
+HONOR_GENE_COUNT_PACK_RE = re.compile(
+    rb'("shop_code":"110[125]","shop_content":1[^{}\x00]*?)'
+    rb'("item_count":(?:1,"item_value":-1|10,"item_value":0))'
+)
+HONOR_GENE_COUNT_PACK_REPLACEMENT = b'"item_count":10,"item_value":0'
+EXPECTED_HONOR_GENE_PACK_ROWS = 6
+ANCIENT_GENE_COUNT_PACK_RE = re.compile(
+    rb'("shop_code":"11000[0-4]","shop_kind":11,"numbering":"",)'
+    rb'("item_count":(?:1|10),)'
+    rb'([^{}\x00]*?)'
+    rb'("discount_rate":(?:0\.0| 0),)'
+)
+EXPECTED_ANCIENT_GENE_PACK_ROWS = 10
+EVENT_GENE_SPLIT_2256278_MARKER = (
+    b'\x00price_count":'
+)
+EVENT_GENE_SPLIT_2256278_TAIL = (
+    b',"tab_pos":2,"display_image":"-1","display_order":9,"frame":1,'
+)
+EVENT_GENE_COUNT_HOOK_SITE = 0x880904
+EVENT_GENE_COUNT_HOOK_ORIGINAL = struct.pack("<I", 0xD10143FF)  # sub sp, sp, #0x50
+EVENT_GENE_COUNT_CAVE_VADDR = 0xB29980
+EVENT_GENE_COUNT_CAVE_SIZE = 328
+EVENT_GENE_COUNT_CAVE_ORIGINAL_SHA256 = (
+    "11360c62ebb1d40357555ae027f6d1684fbd0ff1e579a550479d4f1b5d7b0fbb"
+)
 
 # Event Shop "Lifely" limits (limit_type=3) never reset.  Changing them to
 # limit_type=1 (daily) preserves limit_max and makes the same quantity
@@ -1113,11 +1147,11 @@ RUNE_QUALITY_BONUS_CAP = 10000   # ``q`` is clamped here upstream (100%)
 RUNE_OPTION_TABLE_VADDR = 0x6ED510
 RUNE_OPTION_ROW_SIZE = 48
 RUNE_OPTION_ROW_COUNT = 3808
-RUNE_OPTION_FLAT_COUNT = 420
+RUNE_OPTION_FLAT_COUNT = 780
 RUNE_OPTION_TABLE_STOCK_SHA256 = "195f66874c630d6e369fb51baf545d1bef0deafcd8a98297b1c5dfbb42be7f6a"
-RUNE_OPTION_TABLE_PERCENT_SHA256 = "34da2f3704aa6008433399f7fc7faa4937755f98578c8d44a0b25cf111e9dc71"
+RUNE_OPTION_TABLE_PERCENT_SHA256 = "62e039f65b05031dd774843af6ec01932b945f3053852f87c946ceea5c87397c"
 RUNE_OPTION_TABLE_PINK_SHA256 = "66a60c4ffc025bb2d891c605a2568d0f51e5f7683285cef0ef9f7209890a7b15"
-RUNE_OPTION_TABLE_PERCENT_PINK_SHA256 = "ae14cf6b4c83c5378d4e9540f3308f2ca097d9eff4a7446492606985b5684811"
+RUNE_OPTION_TABLE_PERCENT_PINK_SHA256 = "101c26ae73e32a31f552a202106ec83fe1f6a07c1c60cf5248aa97e28ef2da73"
 
 # Server-side building blocks for the planned rune-upgrade feature. They are not
 # exposed as an option until the client price display is patched and verified.
@@ -2050,12 +2084,20 @@ EXPECTED_PATCH_COUNTS = {
     "battle_arena_fix": len(ARENA_WEEK_STATE_SITES) + 1 + 4 + 3,
     "guild_raid_mercenary": 4,
     "guild_raid_reward_x10": 32,
-    "event_discount": 122,
-    "event_gene_unlimited": EXPECTED_EVENT_GENE_ROWS,
+    "event_discount": 123,
+    "event_gene_unlimited": (
+        EXPECTED_EVENT_GENE_ROWS
+        + EXPECTED_EVENT_GENE_PACK_ROWS
+        + EXPECTED_HONOR_GENE_PACK_ROWS
+        + EXPECTED_ANCIENT_GENE_PACK_ROWS
+        + 2
+    ),
     "event_limits_daily": EXPECTED_EVENT_LIMIT_ROWS + 3,
     "mythical_stone_shop": 4,
     "hero_shop_offers": 6,
     "event_perfect_gene_1000": 2,
+    "gemstone_shop": GEMSTONE_EXPECTED_EDITS,
+    "premium_shop_rebalance": PREMIUM_SHOP_EXPECTED_EDITS,
     "surprise_transcendence_package": 6,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
@@ -2180,6 +2222,8 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "mythical_stone_shop",
     "hero_shop_offers",
     "event_perfect_gene_1000",
+    "gemstone_shop",
+    "premium_shop_rebalance",
     "surprise_transcendence_package",
     "costume_packages_all",
     "equipment_tier_upgrades",
@@ -2397,6 +2441,8 @@ class PatchOptions:
     mythical_stone_shop: bool = False  # Mythical Stone and Balance Jade event offers
     hero_shop_offers: bool = False  # Evan and Alex genes, 100 Diamonds
     event_perfect_gene_1000: bool = False  # Event Shop 10x100 Perfect Genes/day (02.11)
+    gemstone_shop: bool = False  # Replace summer items with Gemstones + reorder 21..30 (02.12)
+    premium_shop_rebalance: bool = False  # Lv.6 Gems x10 + split 185 packages (02.13)
     surprise_transcendence_package: bool = False  # Surprise Sale offer 75103
     alex_awakening: bool = False  # Original Alex Awakening and Destiny Lance
     alex_rebalance: bool = False  # Rebalance Alex Skills 1-3, Passive, and Awake Thornbush
@@ -3719,6 +3765,11 @@ def validate_cave_layout() -> None:
     ))
     # Reserved as whole intervals so later patches cannot silently reuse unused
     # bytes within Alex's client and server integration regions.
+    common_ranges.append((
+        "event_gene_count",
+        EVENT_GENE_COUNT_CAVE_VADDR,
+        EVENT_GENE_COUNT_CAVE_VADDR + EVENT_GENE_COUNT_CAVE_SIZE,
+    ))
     common_ranges.append(("alex_awakening_client", 0xB2EA8C, 0xB2FAA0))
     common_ranges.append(("alex_awakening_server", 0xB34D44, 0xB34F50))
     common_ranges.append(("sione_awakening_native", 0xB292E8, 0xB29800))
@@ -4750,11 +4801,17 @@ def apply_lan_redirect(
 
 
 def apply_event_discount(buf: bytearray) -> int:
-    """Applies a 90% discount to all event shop items (shop_content: 2)."""
+    """Applies Event Shop discounts (90% off regular tabs, 1/10 further on Special Product).
+
+    Rows in Special Product (``tab_pos: 3``) are divided by 100 from stock
+    (1/10 of the earlier 90%-off prices), while ``2040031`` (Mythical Stone,
+    set to 5 event coins by ``mythical_stone_shop``) keeps its price intact.
+    """
     pat = re.compile(
         rb'\{(?=[^{}]*?"shop_content":\s*2)'
         rb'(?=[^{}]*?"price_count":(\s*\d+))[^{}]*\}'
     )
+    tab3_pat = re.compile(rb'"tab_pos":\s*3\b')
     flags = _flags_supported(buf)
     if flags and _has_flag(buf, EVENT_DISCOUNT_FLAG):
         return 0
@@ -4766,9 +4823,18 @@ def apply_event_discount(buf: bytearray) -> int:
         sub = m.group(0)
         p_match = re.search(rb'"price_count":(\s*\d+)', sub)
         if p_match:
+            if (
+                b'"item_code":"2040031"' in sub
+                or b'"item_code":"200001"' in sub
+                or b'"item_code":"200002"' in sub
+                or b'"item_code":"200003"' in sub
+            ):
+                count += 1
+                continue
             old_val_str = p_match.group(1)
             old_val = int(old_val_str)
-            new_val = (old_val + 9) // 10
+            divisor = 100 if tab3_pat.search(sub) else 10
+            new_val = max(1, (old_val + divisor - 1) // divisor)
             new_val_str = f"{new_val:>{len(old_val_str)}}".encode("ascii")
             if len(new_val_str) != len(old_val_str):
                 raise ValueError(
@@ -4778,6 +4844,29 @@ def apply_event_discount(buf: bytearray) -> int:
             if old_val != new_val:
                 _write_bytes(buf, abs_pos, new_val_str, "event discount price")
             count += 1
+    # Apply 90% discount to the NUL-split 2256278 continuation row if present.
+    split_pat = re.compile(
+        rb'\x00"price_count":'  # not this exact form
+    )
+    split_price_pat = re.compile(
+        re.escape(EVENT_GENE_SPLIT_2256278_MARKER)
+        + rb"(\s*\d+)"
+        + re.escape(EVENT_GENE_SPLIT_2256278_TAIL)
+    )
+    del split_pat
+    split_match = split_price_pat.search(buf)
+    if split_match is not None:
+        old_val_str = split_match.group(1)
+        old_val = int(old_val_str)
+        new_val = (old_val + 9) // 10
+        new_val_str = f"{new_val:>{len(old_val_str)}}".encode("ascii")
+        if len(new_val_str) != len(old_val_str):
+            raise ValueError(
+                f"Split price string length mismatch: {old_val_str!r} vs {new_val_str!r}"
+            )
+        if old_val != new_val:
+            _write_bytes(buf, split_match.start(1), new_val_str, "event discount split price")
+        count += 1
     if count == 0:
         raise ValueError("Event discount patch matched no shop rows")
     _set_flag(buf, EVENT_DISCOUNT_FLAG)
@@ -5023,13 +5112,48 @@ def apply_mana_cylinder_x10(buf: bytearray) -> int:
     return changed
 
 
-def apply_event_gene_unlimited(buf: bytearray) -> int:
-    """Removes the Event Shop gene purchase limit using the 255 sentinel.
+def _event_gene_count_cave_bytes() -> bytes:
+    """Bypass daily/lifetime buy counts for hero-gene shop codes and unlimited Unknown Paradise/Honor rows.
 
-    Only flat shop rows whose ``item_category`` is 18 are touched.  The
-    replacement keeps the JSON byte length identical, so every rodata reference
-    remains valid.  Type 255 is the catalog's "no limit" value; the client
-    already uses 255/255 for other unlimited products.
+    Returns 0 from ``shop_buy_count_for_code`` for:
+    - Event Shop hero genes (``2239278``, ``2249278``, ``2251278..2261278``),
+    - Ancient Shop hero genes (``110000..110004``),
+    - Honor Shop unlimited hero genes (``1101``, ``1102``, ``1105``),
+    - Unknown Paradise unlimited offers (``6105`` 4★ Rune box, ``6103`` Unknown Fruit),
+      fixing the ``>= 255`` buy-count lock bug and self-healing existing saves.
+    """
+    blob = bytes.fromhex(
+        "280040391f01007209fd41d32a0440f929018a9a2a0840f92b0400914a118b9a"
+        "3f1100f1810200544b0140b9cc2686520ca6a6727f010c6bc00300540c66a672"
+        "7f010c6b600300542c2686520c26a6727f010c6be00200540c46a6727f010c6b"
+        "800200540ca6a6727f010c6b20020054340000143f1900f1010200544b0140b9"
+        "2c2686520c06a6727f010c6ba10500544b0940796c1d00129fc1007121050054"
+        "6b7d08536bc100517f110071a8040054000080d2c0035fd63f1d00f121040054"
+        "4c0940794de686529f010d6ba10300544c1940399fe10071410300544b0140b9"
+        "6c3d00124d4686529f010d6ba10200546b7d10536c2687527f010c6ba0fdff54"
+        "8c2687527f010c6b40fdff54cc0686527f010c6be0fcff54cc2686527f010c6b"
+        "80fcff546c1d00129fd50071a10000546b7d08536bc500517f210071a9fbff54"
+        "ff4301d1915bf517"
+    )
+    if len(blob) != EVENT_GENE_COUNT_CAVE_SIZE:
+        raise RuntimeError(f"Event gene count cave size mismatch: {len(blob)}")
+    return blob
+
+
+def apply_event_gene_unlimited(buf: bytearray) -> int:
+    """Scale hero-gene shop pack sizes and keep daily/unlimited purchases unlocked.
+
+    - Event Shop hero genes (``2239278..2261278``): ``item_count`` ``1 -> 98``
+      (matching Amorrar ``6101``) and ``limit_max`` ``100 -> 232`` (within
+      client ``uint8``, 22,736 genes/day).
+    - Honor Shop hero genes (``1101``, ``1102``, ``1105``): ``item_count``
+      ``1 -> 10`` (matching Gemstone Shop & Guild Shop).
+    - Ancient Shop hero genes (``110000..110004``): ``item_count`` ``1 -> 10``
+      and ``limit_max`` ``100 -> 232`` on ``110001..110004``.
+    - Hooks ``shop_buy_count_for_code`` (``0x880904`` -> ``0xB29980``) to
+      return 0 for these hero-gene codes and Unknown Paradise unlimited offers
+      (``6105`` 4★ Rune box & ``6103`` Unknown Fruit), preventing the
+      ``buy_count >= 255`` 1-purchase lock bug.
     """
     changed = 0
     seen_rows: set[int] = set()
@@ -5053,14 +5177,90 @@ def apply_event_gene_unlimited(buf: bytearray) -> int:
                         f"{len(EVENT_GENE_LIMIT_REPLACEMENT)}); refusing to resize the "
                         "embedded catalog"
                     )
-                _write_bytes(
-                    buf,
-                    match.start(),
-                    EVENT_GENE_LIMIT_REPLACEMENT,
-                    "event gene limit",
-                )
-                changed += 1
+                if buf[match.start():match.end()] != EVENT_GENE_LIMIT_REPLACEMENT:
+                    _write_bytes(
+                        buf,
+                        match.start(),
+                        EVENT_GENE_LIMIT_REPLACEMENT,
+                        "event gene limit",
+                    )
+                    changed += 1
         cursor = marker + len(EVENT_GENE_ITEM_CATEGORY)
+
+    # Also update the NUL-split 2256278 continuation row at 0x4e9649.
+    split_tail_pat = re.compile(
+        re.escape(EVENT_GENE_SPLIT_2256278_MARKER)
+        + rb"\s*\d+"
+        + re.escape(EVENT_GENE_SPLIT_2256278_TAIL)
+        + rb'("limit_type":\s*1,\s*"limit_max":\s*(?:100|232))'
+    )
+    split_match = split_tail_pat.search(buf)
+    if split_match is not None:
+        lm_start, lm_end = split_match.start(1), split_match.end(1)
+        if buf[lm_start:lm_end] != EVENT_GENE_LIMIT_REPLACEMENT:
+            _write_bytes(
+                buf,
+                lm_start,
+                EVENT_GENE_LIMIT_REPLACEMENT,
+                "event gene split limit",
+            )
+            changed += 1
+
+    # Event Shop hero genes: item_count 1 -> 98 (exact 29-byte replacement).
+    ev_pack_matches = list(EVENT_GENE_COUNT_PACK_RE.finditer(buf))
+    if len(ev_pack_matches) != EXPECTED_EVENT_GENE_PACK_ROWS:
+        raise ValueError(
+            f"Expected {EXPECTED_EVENT_GENE_PACK_ROWS} Event Shop hero gene rows, "
+            f"found {len(ev_pack_matches)}"
+        )
+    for m in ev_pack_matches:
+        s, e = m.start(2), m.end(2)
+        if buf[s:e] != EVENT_GENE_COUNT_PACK_REPLACEMENT:
+            _write_bytes(buf, s, EVENT_GENE_COUNT_PACK_REPLACEMENT, "event gene item_count 98")
+            changed += 1
+
+    # Honor Shop hero genes (1101/1102/1105): item_count 1 -> 10 (exact 29-byte replacement).
+    honor_pack_matches = list(HONOR_GENE_COUNT_PACK_RE.finditer(buf))
+    if len(honor_pack_matches) != EXPECTED_HONOR_GENE_PACK_ROWS:
+        raise ValueError(
+            f"Expected {EXPECTED_HONOR_GENE_PACK_ROWS} Honor Shop hero gene rows, "
+            f"found {len(honor_pack_matches)}"
+        )
+    for m in honor_pack_matches:
+        s, e = m.start(2), m.end(2)
+        if buf[s:e] != HONOR_GENE_COUNT_PACK_REPLACEMENT:
+            _write_bytes(buf, s, HONOR_GENE_COUNT_PACK_REPLACEMENT, "honor gene item_count 10")
+            changed += 1
+
+    # Ancient Shop hero genes (110000..110004): item_count 1 -> 10, discount_rate 0.0 -> " 0" (exact 0-byte delta).
+    ancient_pack_matches = list(ANCIENT_GENE_COUNT_PACK_RE.finditer(buf))
+    if len(ancient_pack_matches) != EXPECTED_ANCIENT_GENE_PACK_ROWS:
+        raise ValueError(
+            f"Expected {EXPECTED_ANCIENT_GENE_PACK_ROWS} Ancient Shop hero gene rows, "
+            f"found {len(ancient_pack_matches)}"
+        )
+    for m in ancient_pack_matches:
+        if m.group(2) != b'"item_count":10,' or m.group(4) != b'"discount_rate": 0,':
+            rep = m.group(1) + b'"item_count":10,' + m.group(3) + b'"discount_rate": 0,'
+            if len(rep) != m.end() - m.start():
+                raise ValueError("Ancient Shop hero gene replacement length mismatch")
+            _write_bytes(buf, m.start(), rep, "ancient gene item_count 10")
+            changed += 1
+
+    changed += _apply_single_site(
+        buf,
+        EVENT_GENE_COUNT_HOOK_SITE,
+        EVENT_GENE_COUNT_HOOK_ORIGINAL,
+        encode_arm64_branch(EVENT_GENE_COUNT_HOOK_SITE, EVENT_GENE_COUNT_CAVE_VADDR),
+        "event gene count hook",
+    )
+    changed += _write_checked_cave(
+        buf,
+        EVENT_GENE_COUNT_CAVE_VADDR,
+        _event_gene_count_cave_bytes(),
+        EVENT_GENE_COUNT_CAVE_ORIGINAL_SHA256,
+        label="event gene count cave",
+    )
     return changed
 
 
@@ -6714,7 +6914,7 @@ def apply_rune_quality_factor(buf: bytearray, factor: int) -> int:
         count = 0
         for index in range(RUNE_OPTION_ROW_COUNT):
             row = start + index * RUNE_OPTION_ROW_SIZE
-            if struct.unpack_from("<i", buf, row + 0x0C)[0] == 1:
+            if struct.unpack_from("<i", buf, row + 0x0C)[0] in (1, 4):
                 struct.pack_into("<i", buf, row + 0x20, 0)
                 count += 1
         if count != RUNE_OPTION_FLAT_COUNT or hashlib.sha256(buf[start:end]).hexdigest() not in (
@@ -7791,6 +7991,12 @@ def apply_all_patches(
     if options.mythical_stone_shop:
         record("mythical_stone_shop", apply_mythical_shop(so_buf))
 
+    if options.gemstone_shop:
+        record("gemstone_shop", apply_gemstone_shop(so_buf))
+
+    if options.premium_shop_rebalance:
+        record("premium_shop_rebalance", apply_premium_shop_rebalance(so_buf))
+
     if options.hero_shop_offers:
         record("hero_shop_offers", apply_hero_shop_offers(so_buf))
     if options.surprise_transcendence_package:
@@ -8034,6 +8240,8 @@ def apply_all_patches(
                     options.hero_shop_offers
                     or options.mythical_stone_shop
                     or options.surprise_transcendence_package
+                    or options.gemstone_shop
+                    or options.premium_shop_rebalance
                 ),
             )
         if resource_contract is not None and log_fn is not None:
