@@ -343,6 +343,10 @@ from core.guild_raid_mercenary_gems import inspect_guild_raid_mercenary_gems
 from core.guild_raid_protection_persist import inspect_guild_raid_protection_persist
 from core.guild_raid_skill_turn_gate import inspect_guild_raid_skill_turn_gate
 from core.hero_shop_offers import inspect_hero_shop_offers
+from core.max_stamina_999k import (
+    LATE_HOOK_SITE as MAX_STAMINA_999K_HOOK_SITE,
+)
+from core.max_stamina_999k import inspect_max_stamina_999k
 from core.merlin_auto_support import inspect_merlin_auto_support
 from core.mp_gem_bonus import inspect_mp_gem_bonus
 from core.mythical_shop import inspect_mythical_shop
@@ -1797,6 +1801,29 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "energy_flask_5h",
             "Energy Flask 5-Hour Claim Windows",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-i. Max Stamina 999k client hook (post-Covault)
+    try:
+        active, patched = inspect_max_stamina_999k(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "max_stamina_999k",
+            "Max Stamina Cap Raised (>999,999)",
+            active,
+            "Active (7 client 30k cap checks raised to 1,048,576)"
+            if active
+            else f"Original ({patched}/2 patched)",
+            f"0x{MAX_STAMINA_999K_HOOK_SITE:x}",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "max_stamina_999k",
+            "Max Stamina Cap Raised (>999,999)",
             False,
             "Unknown",
             str(exc),
@@ -4339,6 +4366,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["energy_flask_x10"] = "Energy Flask x10 Stamina"
     if options.energy_flask_5h:
         expected["energy_flask_5h"] = "Energy Flask 5-Hour Claim Windows"
+    if options.max_stamina_999k:
+        expected["max_stamina_999k"] = "Max Stamina Cap Raised (>999,999)"
     if options.option_max_attributes:
         expected["option_max_attributes"] = "Option Max Quality Rolls"
     if options.trait_max_quality:

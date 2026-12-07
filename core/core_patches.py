@@ -20,6 +20,18 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from core.alex_awakening_client import (
+    SPLASH_CAVE_SIZE as ALEX_SPLASH_CAVE_SIZE,
+)
+from core.alex_awakening_client import (
+    SPLASH_CAVE_VADDR as ALEX_SPLASH_CAVE_VADDR,
+)
+from core.alex_awakening_client import (
+    SPLASH_FLAG_SIZE as ALEX_SPLASH_FLAG_SIZE,
+)
+from core.alex_awakening_client import (
+    SPLASH_FLAG_VADDR as ALEX_SPLASH_FLAG_VADDR,
+)
 from core.alex_heros_mark import (
     ALEX_MARK_CLIENT_CAVE_MAX_SIZE,
     ALEX_MARK_CLIENT_CAVE_VADDR,
@@ -124,6 +136,13 @@ from core.guild_raid_skill_turn_gate import (
 )
 from core.guild_raid_skill_turn_gate import apply_guild_raid_skill_turn_gate
 from core.hero_shop_offers import apply_hero_shop_offers
+from core.max_stamina_999k import (
+    CAVE_SIZE as MAX_STAMINA_999K_CAVE_SIZE,
+)
+from core.max_stamina_999k import (
+    CAVE_VADDR as MAX_STAMINA_999K_CAVE_VADDR,
+)
+from core.max_stamina_999k import apply_max_stamina_999k
 from core.merlin_auto_support import (
     CAVE_SIZE as MERLIN_AUTO_SUPPORT_CAVE_SIZE,
 )
@@ -2139,6 +2158,7 @@ EXPECTED_PATCH_COUNTS = {
     "rune_upgrade_discount": 4,
     "energy_flask_x10": 1,
     "energy_flask_5h": len(ENERGY_FLASK_5H_SITES),
+    "max_stamina_999k": 2,
     "gold_cylinder_x10": 2,
     "mana_cylinder_x10": len(MANA_CYLINDER_X10_SITES),
     "event_coin_x10": 1,
@@ -2246,6 +2266,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "premium_shop_rebalance",
     "costume_shop_discount",
     "energy_flask_5h",
+    "max_stamina_999k",
     "surprise_transcendence_package",
     "costume_packages_all",
     "equipment_tier_upgrades",
@@ -2476,6 +2497,7 @@ class PatchOptions:
     recycle_six_star: bool = False        # Recycling grants a native 6★ equipment
     energy_flask_x10: bool = False   # Energy Flask awards 1000 stamina instead of 100
     energy_flask_5h: bool = False    # Energy Flask claim windows extended 3h -> 5h (06.11)
+    max_stamina_999k: bool = False   # Raise client MaxStamina cap from 30,000 to >999,999 (06.12)
     option_max_attributes: bool = False  # option-change potion rolls the best attributes
     rune_box_random_type: bool = False   # 4★ random rune box rolls any of the three types
     rune_quality_factor: int = 0         # 0 = off; N scales the rune attribute-quality bonus
@@ -3997,6 +4019,16 @@ def validate_cave_layout() -> None:
         DAILY_RESET_CAVE_VADDR,
         DAILY_RESET_CAVE_VADDR + DAILY_RESET_CAVE_SIZE,
     ))
+    common_ranges.append((
+        "alex_awake_splash",
+        ALEX_SPLASH_CAVE_VADDR,
+        ALEX_SPLASH_CAVE_VADDR + ALEX_SPLASH_CAVE_SIZE,
+    ))
+    common_ranges.append((
+        "max_stamina_999k",
+        MAX_STAMINA_999K_CAVE_VADDR,
+        MAX_STAMINA_999K_CAVE_VADDR + MAX_STAMINA_999K_CAVE_SIZE,
+    ))
 
     # The 0xB33634 client-patcher slot is shared between two mutually-exclusive
     # profiles; verify both against all permanent caves and against siblings.
@@ -4077,6 +4109,11 @@ def validate_cave_layout() -> None:
             "daily_reset_battle_fix_scratch",
             DAILY_RESET_SCRATCH_VADDR,
             DAILY_RESET_SCRATCH_VADDR + DAILY_RESET_SCRATCH_SIZE,
+        ),
+        (
+            "alex_awake_splash_flag",
+            ALEX_SPLASH_FLAG_VADDR,
+            ALEX_SPLASH_FLAG_VADDR + ALEX_SPLASH_FLAG_SIZE,
         ),
         # Reserved ELF .data globals bordering our scratch slots
         ("g_manual_setequip_rotation_pair", 0xBE2CB8, 0xBE2CBC),
@@ -8081,6 +8118,8 @@ def apply_all_patches(
         record("energy_flask_x10", apply_energy_flask_x10(so_buf))
     if options.energy_flask_5h:
         record("energy_flask_5h", apply_energy_flask_5h_so(so_buf, seg_offset))
+    if options.max_stamina_999k:
+        record("max_stamina_999k", apply_max_stamina_999k(so_buf, seg_offset))
     if options.option_max_attributes:
         record("option_max_attributes", apply_option_max_attributes(so_buf))
     if options.rune_box_random_type:

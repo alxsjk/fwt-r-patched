@@ -99,6 +99,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 06.09 | Flat hero limit break cost (1M gold + 100 Balance Jade) | `--limit-break-cost-fixed` | `limit_break_cost_fixed` | `var_limit_break_cost_fixed` | Yes |
 | 06.10 | Unknown Paradise Full Ship Repair | `--worldboss-full-ship-repair` | `worldboss_full_ship_repair` | `var_worldboss_full_ship_repair` | Yes |
 | 06.11 | Energy Flask 5-hour claim windows (12:00-17:00 & 18:00-23:00) | `--energy-flask-5h` | `energy_flask_5h` | `var_energy_flask_5h` | Yes |
+| 06.12 | Max Stamina cap raised from 30,000 to 1,048,576 (>999,999) | `--max-stamina-999k` | `max_stamina_999k` | `var_max_stamina_999k` | Yes |
 
 ## 07 — Battle Arena and Guild Raid
 

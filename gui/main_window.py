@@ -667,6 +667,7 @@ class MainWindow(tk.Tk):
         self.var_guild_raid_reward_x10 = tk.BooleanVar(value=True)
         self.var_energy_flask_x10 = tk.BooleanVar(value=True)
         self.var_energy_flask_5h = tk.BooleanVar(value=True)
+        self.var_max_stamina_999k = tk.BooleanVar(value=True)
         self.var_option_max_attributes = tk.BooleanVar(value=True)
         self.var_rune_box_random_type = tk.BooleanVar(value=True)
         self.var_rune_box_random_roll = tk.BooleanVar(value=True)
@@ -771,6 +772,7 @@ class MainWindow(tk.Tk):
             (self.var_guild_raid_reward_x10, "Guild Raid Reward x10", "Multiplies the Guild Raid daily and weekly rank reward mails (item 150001, gold and the secondary reward) by 10"),
             (self.var_energy_flask_x10, "Energy Flask x10 Stamina", "The Energy Flask awards 1000 stamina instead of 100 on each collection (windows unchanged)"),
             (self.var_energy_flask_5h, "Energy Flask 5-Hour Claim Windows", "Extends both daily Energy Flask collection windows from 3 hours to 5 hours (12:00-17:00 and 18:00-23:00)"),
+            (self.var_max_stamina_999k, "Max Stamina Cap Raised (>999,999)", "Raises the client's 30,000 MaxStamina cap across all 7 checks in libil2cpp.so to 1,048,576"),
             (self.var_option_max_attributes, "Option Rolls: Max Quality", "Every equipment option roll (potion, granted gear and re-roll) lands on the best value available for the attribute and the equipment grade; locked lines keep the stock handling"),
             (self.var_rune_box_random_type, "Rune Box: Random Type", "The 4-star random rune box rolls any of the three basic rune types (the stock table points it at a single type the roll rejects)"),
             (self.var_limit_break_cost_tenth, "Awake: 90% Cheaper Limit Break", "Creature transcend above level 70 charges a tenth of the gold and evolution items"),
@@ -1846,6 +1848,7 @@ class MainWindow(tk.Tk):
             guild_raid_reward_x10=self.var_guild_raid_reward_x10.get(),
             energy_flask_x10=self.var_energy_flask_x10.get(),
             energy_flask_5h=self.var_energy_flask_5h.get(),
+            max_stamina_999k=self.var_max_stamina_999k.get(),
             option_max_attributes=self.var_option_max_attributes.get(),
             rune_box_random_type=self.var_rune_box_random_type.get(),
             rune_box_random_roll=self.var_rune_box_random_roll.get(),

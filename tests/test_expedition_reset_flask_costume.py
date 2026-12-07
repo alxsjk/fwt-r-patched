@@ -230,3 +230,196 @@ def test_daily_reset_unicorn_non_result_caller_rejects_stale_period() -> None:
 
     mu.emu_start(GR_PERIOD_CHECK_ENTRY, GR_PERIOD_REJECT, count=32)
     assert mu.reg_read(UC_ARM64_REG_PC) == GR_PERIOD_REJECT
+
+
+def test_max_stamina_999k_apply_inspect_and_unicorn() -> None:
+    from unicorn.arm64_const import UC_ARM64_REG_X1, UC_ARM64_REG_X2, UC_ARM64_REG_X3
+
+    from core.max_stamina_999k import (
+        CAVE_SIZE,
+        CAVE_VADDR,
+        IL2CPP_BASE_CACHE,
+        LATE_HOOK_ORIGINAL,
+        LATE_HOOK_SITE,
+        PATCH_IL2CPP_HELPER,
+        STAMINA_CAP_PATCH_TABLE,
+        apply_max_stamina_999k,
+        build_max_stamina_999k_cave,
+        inspect_max_stamina_999k,
+    )
+
+    buf, offsets = _synthetic_buf([
+        (LATE_HOOK_SITE, LATE_HOOK_ORIGINAL),
+        (CAVE_VADDR, b"\x00" * CAVE_SIZE),
+    ])
+    seg_off = offsets.__getitem__
+    assert inspect_max_stamina_999k(buf, seg_off) == (False, 0)
+    assert apply_max_stamina_999k(buf, seg_off) == 2
+    assert inspect_max_stamina_999k(buf, seg_off) == (True, 2)
+    assert apply_max_stamina_999k(buf, seg_off) == 0
+
+    # Unicorn emulation of installer calling PATCH_IL2CPP_HELPER 7 times
+    _, cave_blob = build_max_stamina_999k_cave()
+    mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    mu.mem_map(0xAB0000, 0x10000)
+    mu.mem_map(0xB30000, 0x10000)
+    mu.mem_map(0xBE0000, 0x10000)
+    mu.mem_map(0xC00000, 0x10000)
+
+    il2cpp_base = 0x20000000
+    mu.mem_write(CAVE_VADDR, cave_blob)
+    mu.mem_write(IL2CPP_BASE_CACHE, struct.pack("<Q", il2cpp_base))
+
+    patched_calls: list[tuple[int, int, int, int]] = []
+
+    def hook_helper(uc: Uc, address: int, size: int, user_data: object) -> None:
+        if address == PATCH_IL2CPP_HELPER:
+            base = int(uc.reg_read(UC_ARM64_REG_X0))
+            rva = int(uc.reg_read(UC_ARM64_REG_X1))
+            exp_ptr = int(uc.reg_read(UC_ARM64_REG_X2))
+            rep_ptr = int(uc.reg_read(UC_ARM64_REG_X3))
+            exp_w = struct.unpack("<I", uc.mem_read(exp_ptr, 4))[0]
+            rep_w = struct.unpack("<I", uc.mem_read(rep_ptr, 4))[0]
+            patched_calls.append((base, rva, exp_w, rep_w))
+
+    # Stub PATCH_IL2CPP_HELPER as `mov w0, #1; ret`
+    mu.mem_write(PATCH_IL2CPP_HELPER, bytes.fromhex("20008052c0035fd6"))
+    from unicorn import UC_HOOK_CODE
+
+    mu.hook_add(UC_HOOK_CODE, hook_helper, begin=PATCH_IL2CPP_HELPER, end=PATCH_IL2CPP_HELPER + 4)
+
+    done_addr = 0xAB3364
+    mu.reg_write(UC_ARM64_REG_SP, 0xC08000)
+    mu.reg_write(UC_ARM64_REG_X0, 4)
+    mu.reg_write(UC_ARM64_REG_X2, 0x2222)
+    mu.reg_write(UC_ARM64_REG_X3, 0x3333)
+    mu.reg_write(UC_ARM64_REG_X30, done_addr)
+
+    mu.emu_start(CAVE_VADDR, done_addr, count=256)
+    assert mu.reg_read(UC_ARM64_REG_PC) == done_addr
+    assert mu.reg_read(UC_ARM64_REG_X0) == 4
+    assert mu.reg_read(UC_ARM64_REG_X1) == 0x2AB000
+    assert mu.reg_read(UC_ARM64_REG_X2) == 0x2222
+    assert mu.reg_read(UC_ARM64_REG_X3) == 0x3333
+    assert patched_calls == [(il2cpp_base, rva, exp, rep) for rva, exp, rep in STAMINA_CAP_PATCH_TABLE]
+
+
+def test_alex_awake_splash_unicorn_hits_only_living_mobs_within_2_cells() -> None:
+    from unicorn import UC_HOOK_CODE
+    from unicorn.arm64_const import (
+        UC_ARM64_REG_X1,
+        UC_ARM64_REG_X3,
+        UC_ARM64_REG_X20,
+        UC_ARM64_REG_X21,
+        UC_ARM64_REG_X25,
+        UC_ARM64_REG_X26,
+    )
+
+    from core.alex_awakening_client import (
+        IL2CPP_BASE_CACHE,
+        RVA_CAMP_GET_COUNT,
+        RVA_CAMP_GET_ITEM,
+        RVA_GAME_STAGE_GET_INSTANCE,
+        RVA_GAME_STAGE_GET_OPPONENT_CAMP,
+        RVA_GAMEMAPTILE_GET_DISTANCE,
+        RVA_TAKE_SKILL_ENTRY,
+        SPLASH_CAVE_VADDR,
+        SPLASH_FLAG_VADDR,
+        assemble_splash_cave,
+    )
+
+    mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    il2cpp_base = 0x20000000
+    heap = 0x30000000
+    mu.mem_map(0xB20000, 0x20000)
+    mu.mem_map(0xBE0000, 0x10000)
+    mu.mem_map(0xC00000, 0x10000)
+    mu.mem_map(il2cpp_base + 0x1600000, 0xA00000)
+    mu.mem_map(heap, 0x20000)
+
+    mu.mem_write(SPLASH_CAVE_VADDR, assemble_splash_cave())
+    mu.mem_write(IL2CPP_BASE_CACHE, struct.pack("<Q", il2cpp_base))
+
+    # Synthetic objects
+    stage_obj = heap + 0x100
+    camp_obj = heap + 0x200
+    alex_obj = heap + 0x300
+    alex_ptr_holder = heap + 0x380
+    mu.mem_write(alex_ptr_holder, struct.pack("<Q", alex_obj))
+
+    boss_obj = heap + 0x1000
+    mob_near = heap + 0x1200  # dist 2 -> MUST HIT
+    mob_dead = heap + 0x1400  # dead -> MUST SKIP
+    mob_far = heap + 0x1600   # dist 3 -> MUST SKIP
+
+    boss_tile = heap + 0x2000
+    near_tile = heap + 0x2100
+    dead_tile = heap + 0x2200
+    far_tile = heap + 0x2300
+
+    mu.mem_write(boss_obj + 0x88, struct.pack("<Q", boss_tile))
+    mu.mem_write(mob_near + 0x88, struct.pack("<Q", near_tile))
+    mu.mem_write(mob_dead + 0x88, struct.pack("<Q", dead_tile))
+    mu.mem_write(mob_dead + 0x118, b"\x01")  # dead
+    mu.mem_write(mob_far + 0x88, struct.pack("<Q", far_tile))
+
+    units = [boss_obj, mob_near, mob_dead, mob_far]
+    dists = {near_tile: 2, dead_tile: 1, far_tile: 3, boss_tile: 0}
+    splash_hits: list[tuple[int, int, int]] = []
+
+    ret_insn = bytes.fromhex("c0035fd6")
+    for rva in (
+        RVA_GAME_STAGE_GET_INSTANCE,
+        RVA_GAME_STAGE_GET_OPPONENT_CAMP,
+        RVA_CAMP_GET_COUNT,
+        RVA_CAMP_GET_ITEM,
+        RVA_GAMEMAPTILE_GET_DISTANCE,
+        RVA_TAKE_SKILL_ENTRY,
+    ):
+        mu.mem_write(il2cpp_base + rva, ret_insn)
+
+    def dispatch_stub(uc: Uc, addr: int, size: int, user_data: object) -> None:
+        rva = addr - il2cpp_base
+        if rva == RVA_GAME_STAGE_GET_INSTANCE:
+            uc.reg_write(UC_ARM64_REG_X0, stage_obj)
+        elif rva == RVA_GAME_STAGE_GET_OPPONENT_CAMP:
+            uc.reg_write(UC_ARM64_REG_X0, camp_obj)
+        elif rva == RVA_CAMP_GET_COUNT:
+            uc.reg_write(UC_ARM64_REG_X0, len(units))
+        elif rva == RVA_CAMP_GET_ITEM:
+            idx = int(uc.reg_read(UC_ARM64_REG_X1))
+            uc.reg_write(UC_ARM64_REG_X0, units[idx])
+        elif rva == RVA_GAMEMAPTILE_GET_DISTANCE:
+            t0 = int(uc.reg_read(UC_ARM64_REG_X0))
+            uc.reg_write(UC_ARM64_REG_X0, dists.get(t0, 99))
+        elif rva == RVA_TAKE_SKILL_ENTRY:
+            flag = struct.unpack("<I", uc.mem_read(SPLASH_FLAG_VADDR, 4))[0]
+            splash_hits.append((
+                int(uc.reg_read(UC_ARM64_REG_X0)),
+                int(uc.reg_read(UC_ARM64_REG_X3)),
+                flag,
+            ))
+
+    mu.hook_add(UC_HOOK_CODE, dispatch_stub, begin=il2cpp_base + 0x1600000, end=il2cpp_base + 0x1FFFFFF)
+
+    # Outer TakeSkill frame at x29 = 0xC08400
+    fp = 0xC08400
+    mu.mem_write(fp - 0x148, struct.pack("<Q", alex_ptr_holder))
+    mu.mem_write(fp - 0x140, struct.pack("<Q", boss_tile))
+    mu.mem_write(fp - 0x128, struct.pack("<Q", boss_obj))
+    mu.mem_write(fp - 0x134, struct.pack("<I", 4))
+    mu.mem_write(fp - 0x114, struct.pack("<I", 0))
+
+    done_addr = 0xB2F000
+    mu.reg_write(UC_ARM64_REG_SP, 0xC08000)
+    mu.reg_write(UC_ARM64_REG_X29, fp)
+    mu.reg_write(UC_ARM64_REG_X30, done_addr)
+    mu.reg_write(UC_ARM64_REG_X20, 0x100185)
+    mu.reg_write(UC_ARM64_REG_X21, 0x4444)
+    mu.reg_write(UC_ARM64_REG_X25, 1)
+    mu.reg_write(UC_ARM64_REG_X26, alex_obj)
+
+    mu.emu_start(SPLASH_CAVE_VADDR, done_addr, count=512)
+    assert mu.reg_read(UC_ARM64_REG_PC) == done_addr
+    assert splash_hits == [(mob_near, near_tile, 1)]
+    assert struct.unpack("<I", mu.mem_read(SPLASH_FLAG_VADDR, 4))[0] == 0

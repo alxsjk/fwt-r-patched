@@ -12,10 +12,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
   - Added [`core/costume_shop_discount.py`](core/costume_shop_discount.py) discounting all 589 positive `price_jewelry` entries across `shop_kind: 22` (`item_category: 16`, both Hero costumes and Lord costumes) in `libfwt_local_server.so` by 90% (`max(1, price // 10)`).
 - **Energy Flask 5-Hour Claim Windows (`06.11`, `--energy-flask-5h`, in `--all`)**:
   - Added [`core/energy_flask_5h.py`](core/energy_flask_5h.py) extending both daily Energy Flask claim windows from 3 hours (`12:00–15:00`, `18:00–21:00`) to 5 hours (`12:00–17:00`, `18:00–23:00`) across `libfwt_local_server.so` (`laboratory_use_fields` at `0xA65574`, `0xA65580`, `0xA655C8`, `0xA655D0`) and `files/Resources/datatable/laboratorytimezone.unity3d`.
+- **Max Stamina Cap Raised (>999,999) (`06.12`, `--max-stamina-999k`, in `--all`)**:
+  - Added [`core/max_stamina_999k.py`](core/max_stamina_999k.py) (post-Covault installer at `0xAB3360` -> cave `0xB35960..0xB35A34`) raising all 7 inlined `Define.MaxStamina` (`30000` / `30001`) comparison sites in `libil2cpp.so` (`0x178D838`, `0x17D7C0C`, `0x18226B8`, `0x1B2A088`, `0x1DA91F0`, `0x162545C`, `0x1626F64`) to `1,048,576` (`0x100000`).
 
 ### Changed
-- **Alex Awakening (`12.01` / `12.02`, Destiny Lance terrain conversion)**:
-  - Updated `hook_take_skill_caster_tile` in [`core/alex_awakening_client.py`](core/alex_awakening_client.py) to convert **2 cells around the Boss's landing tile** (including the Boss's tile) and **1 cell around Alex's landing tile** (including Alex's tile) into permanent Thornbush, and updated the English tooltip in [`core/alex_rebalance.py`](core/alex_rebalance.py).
+- **Alex Awakening (`12.01` / `12.02`, Destiny Lance terrain & 2-cell AoE damage)**:
+  - Updated `hook_take_skill_caster_tile` in [`core/alex_awakening_client.py`](core/alex_awakening_client.py) to convert **2 cells around the Boss's landing tile** (including the Boss's tile) and **1 cell around Alex's landing tile** (including Alex's tile) into permanent Thornbush, added the post-swap 2-cell AoE splash damage helper at `0xB29B74..0xB29D1C` (calling `TakeSkill` `0x1F06D10` on living enemies within 2 cells of where the Boss lands, guarded against re-swapping via `0xBE6B44`), and updated the English tooltip in [`core/alex_rebalance.py`](core/alex_rebalance.py).
 
 ### Fixed
 - **Expedition re-send `"mercenary already in use"` (`08.11`, `expedition_resend_fix`, always on)**:

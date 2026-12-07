@@ -681,6 +681,9 @@ def assemble_client_cave() -> tuple[bytes, bytes]:
         blr x16
         tbz w0, #0, hts_not_swap
         {_check_skill_id_eq_candidate('x20', 'x8', 'hts_normal')}
+        adrp x8, 0xbe6000
+        ldr w8, [x8, #0xb44]
+        cbnz w8, hts_not_swap
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_TAKE_SKILL_SWAP_EXEC)}
         br x16
@@ -758,6 +761,7 @@ def assemble_client_cave() -> tuple[bytes, bytes]:
         ldr x8, [x20, #0x18]
         strb wzr, [x8, #0x2d]
         strb wzr, [x8, #0x2e]
+        bl 0xb29b74
     hts_caster_done:
         sub x8, x29, #0x48
         {_load_il2cpp_base('x16')}
@@ -961,7 +965,10 @@ def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
     ):
         vm.mem_map(addr, size)
 
+    from core.alex_awakening_client import SPLASH_CAVE_VADDR, assemble_splash_cave
+
     vm.mem_write(server_base + CLIENT_CAVE_START, cave_bytes)
+    vm.mem_write(server_base + SPLASH_CAVE_VADDR, assemble_splash_cave())
     vm.mem_write(server_base + RELEASE_LATE_HOOK_SITE, late_branch)
     vm.mem_write(server_base + IL2CPP_BASE_CACHE, struct.pack("<Q", il2cpp_base))
 

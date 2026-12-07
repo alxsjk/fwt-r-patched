@@ -102,6 +102,7 @@ FEATURE_GROUPS = (
         Feature("06.09", "limit_break_cost_fixed", "var_limit_break_cost_fixed", "--limit-break-cost-fixed", "Flat hero limit break cost (1M gold + 100 Balance Jade)"),
         Feature("06.10", "worldboss_full_ship_repair", "var_worldboss_full_ship_repair", "--worldboss-full-ship-repair", "Unknown Paradise Full Ship Repair"),
         Feature("06.11", "energy_flask_5h", "var_energy_flask_5h", "--energy-flask-5h", "Energy Flask 5-hour claim windows (12:00-17:00 & 18:00-23:00)"),
+        Feature("06.12", "max_stamina_999k", "var_max_stamina_999k", "--max-stamina-999k", "Max Stamina cap raised from 30,000 to 1,048,576 (>999,999)"),
     )),
     FeatureGroup("07", "Battle Arena and Guild Raid", (
         Feature("07.01", "battle_arena_fix", "var_battle_arena_fix", "--battle-arena-fix", "Battle Arena team save fix"),

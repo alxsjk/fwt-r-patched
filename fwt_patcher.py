@@ -352,6 +352,7 @@ def run_cli(args: argparse.Namespace) -> int:
         recycle_six_star=(args.all or args.recycle_six_star),
         energy_flask_x10=(args.all or args.energy_flask_x10),
         energy_flask_5h=(args.all or args.energy_flask_5h),
+        max_stamina_999k=(args.all or args.max_stamina_999k),
         option_max_attributes=(args.all or args.option_max_attributes),
         trait_max_quality=(args.all or args.trait_max_quality),
         trait_allow_duplicates=(args.all or args.trait_allow_duplicates),
@@ -699,6 +700,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--energy-flask-x10", action="store_true", help="Energy Flask awards 1000 stamina instead of 100 (keeps the 12-15h and 18-21h windows)")
     parser.add_argument("--energy-flask-5h", action="store_true", help="Extend Energy Flask claim windows from 3 hours to 5 hours (12:00-17:00 and 18:00-23:00)")
+    parser.add_argument("--max-stamina-999k", action="store_true", help="Raise client MaxStamina cap from 30,000 to 1,048,576 (>999,999)")
     parser.add_argument("--option-max-attributes", action="store_true", help="Option-change potions roll with the maximum quality bias (best attributes)")
     parser.add_argument("--trait-max-quality", action="store_true", help="Hero Trait (potential) rolls always land on the highest grade (pink / grade 5) while keeping attribute odds")
     parser.add_argument("--trait-allow-duplicates", action="store_true", help="Allow rolling hero Trait types already saved in other slots (e.g. multiple +Crit Rate slots)")

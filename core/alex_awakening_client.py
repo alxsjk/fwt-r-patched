@@ -17,6 +17,16 @@ CLIENT_CAVE_START = 0xB2EA8C
 
 CLIENT_CAVE_END = 0xB2FAA0
 
+SPLASH_CAVE_VADDR = 0xB29B74
+
+SPLASH_CAVE_SIZE = 448  # 0xB29B74..0xB29D34 (inside parseEncoding)
+
+SPLASH_FLAG_VADDR = 0xBE6B44  # 4 B RW tail slot after daily_reset_battle_fix
+
+SPLASH_FLAG_SIZE = 4
+
+RVA_TAKE_SKILL_ENTRY = 0x1F06D10
+
 RELEASE_LATE_HOOK_SITE = 0xAB3378
 
 RELEASE_LATE_HOOK_EXPECTED = bytes.fromhex("4e4c0294")
@@ -697,6 +707,9 @@ def assemble_client_cave(
         blr x16
         tbz w0, #0, hts_not_swap
         {_check_skill_id_eq_candidate('x20', 'x8', 'hts_normal')}
+        adrp x8, {SPLASH_FLAG_VADDR & ~0xFFF:#x}
+        ldr w8, [x8, #{SPLASH_FLAG_VADDR & 0xFFF:#x}]
+        cbnz w8, hts_not_swap
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_TAKE_SKILL_SWAP_EXEC)}
         br x16
@@ -774,6 +787,7 @@ def assemble_client_cave(
         ldr x8, [x20, #0x18]
         strb wzr, [x8, #0x2d]
         strb wzr, [x8, #0x2e]
+        bl {SPLASH_CAVE_VADDR:#x}
     hts_caster_done:
         sub x8, x29, #0x48
         {_load_il2cpp_base('x16')}
@@ -978,3 +992,139 @@ def assemble_client_cave(
     if len(late_branch) != 4:
         raise ValueError("Unexpected late branch size")
     return late_branch, cave_bytes
+
+
+def assemble_splash_cave() -> bytes:
+    """Assemble the post-swap 2-cell AoE splash damage helper at ``SPLASH_CAVE_VADDR``."""
+    src = f"""
+    alex_awake_splash_damage:
+        sub sp, sp, #0x80
+        stp x29, x30, [sp, #0x70]
+        stp x27, x28, [sp, #0x60]
+        stp x23, x24, [sp, #0x50]
+        stp x19, x22, [sp, #0x40]
+        stp x20, x21, [sp, #0x30]
+        stp x25, x26, [sp, #0x20]
+        mov x19, x29
+
+        adrp x8, {SPLASH_FLAG_VADDR & ~0xFFF:#x}
+        ldr w9, [x8, #{SPLASH_FLAG_VADDR & 0xFFF:#x}]
+        cbnz w9, splash_done
+
+        adrp x22, {IL2CPP_BASE_CACHE & ~0xFFF:#x}
+        ldr x22, [x22, #{IL2CPP_BASE_CACHE & 0xFFF:#x}]
+        cbz x22, splash_done
+
+        sub x8, x19, #0x48
+        ldur x8, [x8, #-0x100]
+        cbz x8, splash_done
+        ldr x23, [x8]
+        cbz x23, splash_done
+
+        mov x0, xzr
+        {_add_rva('x16', 'x22', RVA_GAME_STAGE_GET_INSTANCE)}
+        blr x16
+        cbz x0, splash_done
+
+        mov x1, x23
+        mov x2, xzr
+        {_add_rva('x16', 'x22', RVA_GAME_STAGE_GET_OPPONENT_CAMP)}
+        blr x16
+        mov x24, x0
+        cbz x24, splash_done
+
+        mov x0, x24
+        mov x1, xzr
+        {_add_rva('x16', 'x22', RVA_CAMP_GET_COUNT)}
+        blr x16
+        mov w27, w0
+        cmp w27, #0
+        b.le splash_done
+
+        adrp x8, {SPLASH_FLAG_VADDR & ~0xFFF:#x}
+        mov w9, #1
+        str w9, [x8, #{SPLASH_FLAG_VADDR & 0xFFF:#x}]
+
+        mov w28, wzr
+    splash_loop:
+        cmp w28, w27
+        b.ge splash_clear
+
+        mov x0, x24
+        mov w1, w28
+        mov x2, xzr
+        {_add_rva('x16', 'x22', RVA_CAMP_GET_ITEM)}
+        blr x16
+        cbz x0, splash_next
+
+        sub x8, x19, #0x28
+        ldur x9, [x8, #-0x100]
+        cmp x0, x9
+        b.eq splash_next
+
+        ldrb w8, [x0, #0x118]
+        cbnz w8, splash_next
+        ldrb w8, [x0, #0x119]
+        cbnz w8, splash_next
+        ldrb w8, [x0, #0x11a]
+        cbnz w8, splash_next
+
+        ldr x23, [x0, #0x88]
+        cbz x23, splash_next
+
+        str x0, [sp, #0x18]
+
+        sub x8, x19, #0x40
+        ldur x1, [x8, #-0x100]
+        cbz x1, splash_next
+
+        mov x0, x23
+        mov w2, wzr
+        mov x3, xzr
+        {_add_rva('x16', 'x22', RVA_GAMEMAPTILE_GET_DISTANCE)}
+        blr x16
+        cmp w0, #0
+        b.lt splash_next
+        cmp w0, #2
+        b.gt splash_next
+
+        ldr x0, [sp, #0x18]
+        mov x1, x26
+        mov x2, x20
+        mov x3, x23
+        mov x4, x21
+        sub x8, x19, #0x34
+        ldur w5, [x8, #-0x100]
+        sub x8, x19, #0x14
+        ldur w6, [x8, #-0x100]
+        mov w7, w25
+        str xzr, [sp]
+        str xzr, [sp, #8]
+        str xzr, [sp, #0x10]
+        {_add_rva('x16', 'x22', RVA_TAKE_SKILL_ENTRY)}
+        blr x16
+
+    splash_next:
+        add w28, w28, #1
+        b splash_loop
+
+    splash_clear:
+        adrp x8, {SPLASH_FLAG_VADDR & ~0xFFF:#x}
+        str wzr, [x8, #{SPLASH_FLAG_VADDR & 0xFFF:#x}]
+
+    splash_done:
+        ldp x25, x26, [sp, #0x20]
+        ldp x20, x21, [sp, #0x30]
+        ldp x19, x22, [sp, #0x40]
+        ldp x23, x24, [sp, #0x50]
+        ldp x27, x28, [sp, #0x60]
+        ldp x29, x30, [sp, #0x70]
+        add sp, sp, #0x80
+        ret
+    """
+    blob = _asm(src, SPLASH_CAVE_VADDR)
+    if len(blob) != SPLASH_CAVE_SIZE:
+        raise RuntimeError(
+            f"Alex splash cave size mismatch: {len(blob)} != {SPLASH_CAVE_SIZE}"
+        )
+    return blob
