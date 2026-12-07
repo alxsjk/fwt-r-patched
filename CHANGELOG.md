@@ -7,7 +7,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.67] - 2026-12-07
+
 ### Added
+- **APK `android:versionName` patch version suffix**:
+  - Updated [`core/apk_tooling.py`](core/apk_tooling.py) to append `-{APP_VERSION}` (e.g. `0.682-2.5.67` for release, `0.682-2.5.67-dev` for dev unless `--dev-keep-version` is set) to `android:versionName` in `AndroidManifest.xml` so the installed patch version is visible directly in Android App Info.
 - **Costume Shop 90% Discount (`02.14`, `--costume-shop-discount`, in `--all`)**:
   - Added [`core/costume_shop_discount.py`](core/costume_shop_discount.py) discounting all 589 positive `price_jewelry` entries across `shop_kind: 22` (`item_category: 16`, both Hero costumes and Lord costumes) in `libfwt_local_server.so` by 90% (`max(1, price // 10)`).
 - **Energy Flask 5-Hour Claim Windows (`06.11`, `--energy-flask-5h`, in `--all`)**:

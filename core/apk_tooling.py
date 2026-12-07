@@ -79,7 +79,7 @@ from core.guild_raid_qol_assets import (
     patch_monsterdata_boss_dr_rows,
     patch_powermon_boss_immunities_rows,
 )
-from core.version import BUILD_IDENTITY_ENTRY
+from core.version import APP_VERSION, BUILD_IDENTITY_ENTRY
 
 PACKAGE_NAME = "com.nexon.fwar"
 REMOTE_SAVE_PATH = "/data/data/com.nexon.fwar/files/fwt/fwt_server_state_v1.json"
@@ -2878,7 +2878,9 @@ def _patch_dev_manifest(
         patched = raw_manifest
         log("Dev manifest: android:versionName kept as-is (--dev-keep-version)")
     else:
-        patched, old_name, new_name = patch_version_name(raw_manifest, DEV_OUTPUT_SUFFIX)
+        patched, old_name, new_name = patch_version_name(
+            raw_manifest, f"-{APP_VERSION}{DEV_OUTPUT_SUFFIX}"
+        )
         if new_name != old_name:
             log(f"Dev manifest: android:versionName {old_name} -> {new_name}")
     return patched
@@ -3066,6 +3068,12 @@ def repack_and_sign_apk(
                 manifest_bytes = _patch_dev_manifest(
                     src_zf.read("AndroidManifest.xml"), options, log
                 )
+            elif "AndroidManifest.xml" in names:
+                manifest_bytes, old_ver, new_ver = patch_version_name(
+                    src_zf.read("AndroidManifest.xml"), f"-{APP_VERSION}"
+                )
+                if new_ver != old_ver:
+                    log(f"Release manifest: android:versionName {old_ver} -> {new_ver}")
 
             entry_count = len(src_zf.infolist())
             log(f"Repacking {entry_count} entries (storing all .so uncompressed for 16 KB paging)...")
