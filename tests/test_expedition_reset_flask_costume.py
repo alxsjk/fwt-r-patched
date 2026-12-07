@@ -321,7 +321,6 @@ def test_alex_awake_splash_unicorn_hits_only_living_mobs_within_2_cells() -> Non
         RVA_CAMP_GET_ITEM,
         RVA_GAME_STAGE_GET_INSTANCE,
         RVA_GAME_STAGE_GET_OPPONENT_CAMP,
-        RVA_GAMEMAPTILE_GET_DISTANCE,
         RVA_TAKE_SKILL_ENTRY,
         SPLASH_CAVE_VADDR,
         SPLASH_FLAG_VADDR,
@@ -348,59 +347,79 @@ def test_alex_awake_splash_unicorn_hits_only_living_mobs_within_2_cells() -> Non
     mu.mem_write(alex_ptr_holder, struct.pack("<Q", alex_obj))
 
     boss_obj = heap + 0x1000
-    mob_near = heap + 0x1200  # dist 2 -> MUST HIT
+    mob_diag = heap + 0x1200  # (+2, 0, +2) diagonal in 5x5 square -> MUST HIT
     mob_dead = heap + 0x1400  # dead -> MUST SKIP
-    mob_far = heap + 0x1600   # dist 3 -> MUST SKIP
+    mob_far = heap + 0x1600   # (+3, 0, 0) outside 5x5 square -> MUST SKIP
 
     boss_tile = heap + 0x2000
-    near_tile = heap + 0x2100
+    diag_tile = heap + 0x2100
     dead_tile = heap + 0x2200
     far_tile = heap + 0x2300
 
-    mu.mem_write(boss_obj + 0x88, struct.pack("<Q", boss_tile))
-    mu.mem_write(mob_near + 0x88, struct.pack("<Q", near_tile))
-    mu.mem_write(mob_dead + 0x88, struct.pack("<Q", dead_tile))
-    mu.mem_write(mob_dead + 0x118, b"\x01")  # dead
-    mu.mem_write(mob_far + 0x88, struct.pack("<Q", far_tile))
+    # Tile grid coordinates (x, y, z) at offsets +0x1c, +0x20, +0x24
+    mu.mem_write(boss_tile + 0x1C, struct.pack("<iii", 10, 0, 10))
+    mu.mem_write(diag_tile + 0x1C, struct.pack("<iii", 12, 0, 12))
+    mu.mem_write(dead_tile + 0x1C, struct.pack("<iii", 10, 0, 11))
+    mu.mem_write(far_tile + 0x1C, struct.pack("<iii", 13, 0, 10))
 
-    units = [boss_obj, mob_near, mob_dead, mob_far]
-    dists = {near_tile: 2, dead_tile: 1, far_tile: 3, boss_tile: 0}
-    splash_hits: list[tuple[int, int, int]] = []
+    # Mobs have NULL _orgPositionTile (+0x88) on turn 1; current tile comes from
+    # _characterAsset (+0x28) via get_asset_tile(asset, il2cpp_base).
+    asset_diag = heap + 0x3100
+    asset_dead = heap + 0x3200
+    asset_far = heap + 0x3300
+    mu.mem_write(mob_diag + 0x28, struct.pack("<Q", asset_diag))
+    mu.mem_write(mob_dead + 0x28, struct.pack("<Q", asset_dead))
+    mu.mem_write(mob_dead + 0x118, b"\x01")  # dead
+    mu.mem_write(mob_far + 0x28, struct.pack("<Q", asset_far))
+
+    units = [boss_obj, mob_diag, mob_dead, mob_far]
+    asset_to_tile = {
+        asset_diag: diag_tile,
+        asset_dead: dead_tile,
+        asset_far: far_tile,
+    }
+    splash_hits: list[tuple[int, int, int, int]] = []
+    opponent_camp_x1: list[int] = []
 
     ret_insn = bytes.fromhex("c0035fd6")
+    get_asset_tile_stub = 0xB2EA8C
+    mu.mem_write(get_asset_tile_stub, ret_insn)
     for rva in (
         RVA_GAME_STAGE_GET_INSTANCE,
         RVA_GAME_STAGE_GET_OPPONENT_CAMP,
         RVA_CAMP_GET_COUNT,
         RVA_CAMP_GET_ITEM,
-        RVA_GAMEMAPTILE_GET_DISTANCE,
         RVA_TAKE_SKILL_ENTRY,
     ):
         mu.mem_write(il2cpp_base + rva, ret_insn)
 
-    def dispatch_stub(uc: Uc, addr: int, size: int, user_data: object) -> None:
+    def dispatch_il2cpp_stub(uc: Uc, addr: int, size: int, user_data: object) -> None:
         rva = addr - il2cpp_base
         if rva == RVA_GAME_STAGE_GET_INSTANCE:
             uc.reg_write(UC_ARM64_REG_X0, stage_obj)
         elif rva == RVA_GAME_STAGE_GET_OPPONENT_CAMP:
+            opponent_camp_x1.append(int(uc.reg_read(UC_ARM64_REG_X1)))
             uc.reg_write(UC_ARM64_REG_X0, camp_obj)
         elif rva == RVA_CAMP_GET_COUNT:
             uc.reg_write(UC_ARM64_REG_X0, len(units))
         elif rva == RVA_CAMP_GET_ITEM:
             idx = int(uc.reg_read(UC_ARM64_REG_X1))
             uc.reg_write(UC_ARM64_REG_X0, units[idx])
-        elif rva == RVA_GAMEMAPTILE_GET_DISTANCE:
-            t0 = int(uc.reg_read(UC_ARM64_REG_X0))
-            uc.reg_write(UC_ARM64_REG_X0, dists.get(t0, 99))
         elif rva == RVA_TAKE_SKILL_ENTRY:
             flag = struct.unpack("<I", uc.mem_read(SPLASH_FLAG_VADDR, 4))[0]
             splash_hits.append((
                 int(uc.reg_read(UC_ARM64_REG_X0)),
+                int(uc.reg_read(UC_ARM64_REG_X1)),
                 int(uc.reg_read(UC_ARM64_REG_X3)),
                 flag,
             ))
 
-    mu.hook_add(UC_HOOK_CODE, dispatch_stub, begin=il2cpp_base + 0x1600000, end=il2cpp_base + 0x1FFFFFF)
+    def dispatch_tile_stub(uc: Uc, addr: int, size: int, user_data: object) -> None:
+        asset = int(uc.reg_read(UC_ARM64_REG_X0))
+        uc.reg_write(UC_ARM64_REG_X0, asset_to_tile.get(asset, 0))
+
+    mu.hook_add(UC_HOOK_CODE, dispatch_il2cpp_stub, begin=il2cpp_base + 0x1600000, end=il2cpp_base + 0x1FFFFFF)
+    mu.hook_add(UC_HOOK_CODE, dispatch_tile_stub, begin=get_asset_tile_stub, end=get_asset_tile_stub)
 
     # Outer TakeSkill frame at x29 = 0xC08400
     fp = 0xC08400
@@ -409,17 +428,21 @@ def test_alex_awake_splash_unicorn_hits_only_living_mobs_within_2_cells() -> Non
     mu.mem_write(fp - 0x128, struct.pack("<Q", boss_obj))
     mu.mem_write(fp - 0x134, struct.pack("<I", 4))
     mu.mem_write(fp - 0x114, struct.pack("<I", 0))
+    mu.mem_write(fp - 0x12C, b"\x00")
+    mu.mem_write(fp - 0x130, b"\x00")
 
     done_addr = 0xB2F000
     mu.reg_write(UC_ARM64_REG_SP, 0xC08000)
+    mu.reg_write(UC_ARM64_REG_X0, get_asset_tile_stub)
     mu.reg_write(UC_ARM64_REG_X29, fp)
     mu.reg_write(UC_ARM64_REG_X30, done_addr)
     mu.reg_write(UC_ARM64_REG_X20, 0x100185)
     mu.reg_write(UC_ARM64_REG_X21, 0x4444)
-    mu.reg_write(UC_ARM64_REG_X25, 1)
-    mu.reg_write(UC_ARM64_REG_X26, alex_obj)
+    mu.reg_write(UC_ARM64_REG_X25, 0xBAD)
+    mu.reg_write(UC_ARM64_REG_X26, 0xDEADBEEF)  # clobbered before 0x1F08498
 
     mu.emu_start(SPLASH_CAVE_VADDR, done_addr, count=512)
     assert mu.reg_read(UC_ARM64_REG_PC) == done_addr
-    assert splash_hits == [(mob_near, near_tile, 1)]
+    assert opponent_camp_x1 == [0]
+    assert splash_hits == [(mob_diag, alex_obj, diag_tile, 1)]
     assert struct.unpack("<I", mu.mem_read(SPLASH_FLAG_VADDR, 4))[0] == 0

@@ -19,7 +19,7 @@ CLIENT_CAVE_END = 0xB2FAA0
 
 SPLASH_CAVE_VADDR = 0xB29B74
 
-SPLASH_CAVE_SIZE = 448  # 0xB29B74..0xB29D34 (inside parseEncoding)
+SPLASH_CAVE_SIZE = 492  # 0xB29B74..0xB29D60 (inside parseEncoding)
 
 SPLASH_FLAG_VADDR = 0xBE6B44  # 4 B RW tail slot after daily_reset_battle_fix
 
@@ -787,6 +787,7 @@ def assemble_client_cave(
         ldr x8, [x20, #0x18]
         strb wzr, [x8, #0x2d]
         strb wzr, [x8, #0x2e]
+        adr x0, get_asset_tile
         bl {SPLASH_CAVE_VADDR:#x}
     hts_caster_done:
         sub x8, x29, #0x48
@@ -998,13 +999,15 @@ def assemble_splash_cave() -> bytes:
     """Assemble the post-swap 2-cell AoE splash damage helper at ``SPLASH_CAVE_VADDR``."""
     src = f"""
     alex_awake_splash_damage:
-        sub sp, sp, #0x80
-        stp x29, x30, [sp, #0x70]
-        stp x27, x28, [sp, #0x60]
+        sub sp, sp, #0x90
+        stp x29, x30, [sp, #0x80]
+        stp x27, x28, [sp, #0x70]
+        stp x25, x26, [sp, #0x60]
         stp x23, x24, [sp, #0x50]
-        stp x19, x22, [sp, #0x40]
-        stp x20, x21, [sp, #0x30]
-        stp x25, x26, [sp, #0x20]
+        stp x21, x22, [sp, #0x40]
+        stp x19, x20, [sp, #0x30]
+        cbz x0, splash_done
+        str x0, [sp, #0x20]
         mov x19, x29
 
         adrp x8, {SPLASH_FLAG_VADDR & ~0xFFF:#x}
@@ -1015,25 +1018,29 @@ def assemble_splash_cave() -> bytes:
         ldr x22, [x22, #{IL2CPP_BASE_CACHE & 0xFFF:#x}]
         cbz x22, splash_done
 
-        sub x8, x19, #0x48
-        ldur x8, [x8, #-0x100]
-        cbz x8, splash_done
-        ldr x23, [x8]
+        sub x8, x19, #0x100
+        ldur x9, [x8, #-0x48]
+        cbz x9, splash_done
+        ldr x23, [x9]
         cbz x23, splash_done
+
+        ldur x9, [x8, #-0x40]
+        cbz x9, splash_done
+        str x9, [sp, #0x28]
+
+        ldur x25, [x8, #-0x28]
 
         mov x0, xzr
         {_add_rva('x16', 'x22', RVA_GAME_STAGE_GET_INSTANCE)}
         blr x16
         cbz x0, splash_done
 
-        mov x1, x23
-        mov x2, xzr
+        mov x1, xzr
         {_add_rva('x16', 'x22', RVA_GAME_STAGE_GET_OPPONENT_CAMP)}
         blr x16
         mov x24, x0
         cbz x24, splash_done
 
-        mov x0, x24
         mov x1, xzr
         {_add_rva('x16', 'x22', RVA_CAMP_GET_COUNT)}
         blr x16
@@ -1057,9 +1064,7 @@ def assemble_splash_cave() -> bytes:
         blr x16
         cbz x0, splash_next
 
-        sub x8, x19, #0x28
-        ldur x9, [x8, #-0x100]
-        cmp x0, x9
+        cmp x0, x25
         b.eq splash_next
 
         ldrb w8, [x0, #0x118]
@@ -1069,37 +1074,49 @@ def assemble_splash_cave() -> bytes:
         ldrb w8, [x0, #0x11a]
         cbnz w8, splash_next
 
-        ldr x23, [x0, #0x88]
-        cbz x23, splash_next
-
         str x0, [sp, #0x18]
 
-        sub x8, x19, #0x40
-        ldur x1, [x8, #-0x100]
-        cbz x1, splash_next
-
-        mov x0, x23
-        mov w2, wzr
-        mov x3, xzr
-        {_add_rva('x16', 'x22', RVA_GAMEMAPTILE_GET_DISTANCE)}
+        ldr x0, [x0, #0x28]
+        cbz x0, splash_next
+        mov x1, x22
+        ldr x16, [sp, #0x20]
         blr x16
-        cmp w0, #0
-        b.lt splash_next
-        cmp w0, #2
-        b.gt splash_next
+        mov x26, x0
+        cbz x26, splash_next
+
+        ldr x9, [sp, #0x28]
+        ldp w10, w12, [x26, #0x1c]
+        ldp w11, w13, [x9, #0x1c]
+        sub w10, w10, w11
+        add w10, w10, #2
+        cmp w10, #4
+        b.hi splash_next
+
+        sub w12, w12, w13
+        add w12, w12, #2
+        cmp w12, #4
+        b.hi splash_next
+
+        ldr w10, [x26, #0x24]
+        ldr w11, [x9, #0x24]
+        sub w10, w10, w11
+        add w10, w10, #2
+        cmp w10, #4
+        b.hi splash_next
 
         ldr x0, [sp, #0x18]
-        mov x1, x26
+        mov x1, x23
         mov x2, x20
-        mov x3, x23
+        mov x3, x26
         mov x4, x21
-        sub x8, x19, #0x34
-        ldur w5, [x8, #-0x100]
-        sub x8, x19, #0x14
-        ldur w6, [x8, #-0x100]
-        mov w7, w25
-        str xzr, [sp]
-        str xzr, [sp, #8]
+        sub x8, x19, #0x100
+        ldur w5, [x8, #-0x34]
+        ldur w6, [x8, #-0x14]
+        mov w7, wzr
+        ldurb w9, [x8, #-0x2c]
+        str x9, [sp]
+        ldurb w9, [x8, #-0x30]
+        str x9, [sp, #8]
         str xzr, [sp, #0x10]
         {_add_rva('x16', 'x22', RVA_TAKE_SKILL_ENTRY)}
         blr x16
@@ -1113,13 +1130,13 @@ def assemble_splash_cave() -> bytes:
         str wzr, [x8, #{SPLASH_FLAG_VADDR & 0xFFF:#x}]
 
     splash_done:
-        ldp x25, x26, [sp, #0x20]
-        ldp x20, x21, [sp, #0x30]
-        ldp x19, x22, [sp, #0x40]
+        ldp x19, x20, [sp, #0x30]
+        ldp x21, x22, [sp, #0x40]
         ldp x23, x24, [sp, #0x50]
-        ldp x27, x28, [sp, #0x60]
-        ldp x29, x30, [sp, #0x70]
-        add sp, sp, #0x80
+        ldp x25, x26, [sp, #0x60]
+        ldp x27, x28, [sp, #0x70]
+        ldp x29, x30, [sp, #0x80]
+        add sp, sp, #0x90
         ret
     """
     blob = _asm(src, SPLASH_CAVE_VADDR)
