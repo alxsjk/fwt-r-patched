@@ -307,6 +307,11 @@ from core.core_patches import (
     worldboss_cycle_reward_rows,
 )
 from core.costume_packages import inspect_costume_packages
+from core.costume_shop_discount import inspect_costume_shop_discount
+from core.daily_reset_battle_fix import (
+    DAILY_RESET_FIX_SITES,
+    inspect_daily_reset_battle_fix,
+)
 from core.dex_smali import read_dex_strings
 from core.dungeon_recom_info import (
     CAVE_VADDR as DUNGEON_RECOM_INFO_CAVE_VADDR,
@@ -319,11 +324,19 @@ from core.dungeon_retreat_fix import (
     DUNGEON_RETREAT_FIX_SITES,
     inspect_dungeon_retreat_fix,
 )
+from core.energy_flask_5h import (
+    ENERGY_FLASK_5H_SITES,
+    inspect_energy_flask_5h_so,
+)
 from core.english_localization import (
     inspect_english_localization_assets,
     inspect_english_server_catalog,
 )
 from core.equipment_tier_upgrades import inspect_equipment_tiers
+from core.expedition_resend_fix import (
+    EXPEDITION_RESEND_HOOK_VADDR,
+    inspect_expedition_resend_fix,
+)
 from core.gemstone_shop import inspect_gemstone_shop
 from core.guild_raid_fire_support import inspect_guild_raid_fire_support
 from core.guild_raid_mercenary_gems import inspect_guild_raid_mercenary_gems
@@ -857,6 +870,28 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "premium_shop_rebalance",
             "Premium Shop Package Rebalance & Lv.6 Gems x10",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    try:
+        active, discounted, total = inspect_costume_shop_discount(so_bytes)
+        _feature(
+            reports,
+            "costume_shop_discount",
+            "Costume Shop 90% Discount (incl. Lord Costumes)",
+            active,
+            f"Active ({discounted}/{total} rows discounted)"
+            if active
+            else f"Original / Partial ({discounted}/{total})",
+            "shop_kind:22 price_jewelry 90% off",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "costume_shop_discount",
+            "Costume Shop 90% Discount (incl. Lord Costumes)",
             False,
             "Unknown",
             str(exc),
@@ -1687,6 +1722,81 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "dungeon_retreat_fix",
             "Dungeon Retreat/Defeat Result Fix",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-f. Expedition re-send mercenary-in-use fix
+    try:
+        active, patched = inspect_expedition_resend_fix(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "expedition_resend_fix",
+            "Expedition Re-Send Mercenary Fix",
+            active,
+            "Patched (cross-expedition friend busy check bypassed)"
+            if active
+            else "Original",
+            f"0x{EXPEDITION_RESEND_HOOK_VADDR:x}",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "expedition_resend_fix",
+            "Expedition Re-Send Mercenary Fix",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-g. Daily/weekly reset mid-battle -101 fix (Guild Raid / World Boss / Arena)
+    try:
+        active, patched = inspect_daily_reset_battle_fix(so_bytes, seg_offset)
+        total = len(DAILY_RESET_FIX_SITES) + 1
+        _feature(
+            reports,
+            "daily_reset_battle_fix",
+            "Daily/Weekly Reset Mid-Battle Fix",
+            active,
+            (
+                f"Patched ({patched}/{total} cave & reset gates active)"
+                if active
+                else f"Original ({patched}/{total} patched)"
+            ),
+            ", ".join(f"0x{site.vaddr:x}" for site in DAILY_RESET_FIX_SITES),
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "daily_reset_battle_fix",
+            "Daily/Weekly Reset Mid-Battle Fix",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-h. Energy Flask 5-hour claim windows (server-side)
+    try:
+        active, patched = inspect_energy_flask_5h_so(so_bytes, seg_offset)
+        total = len(ENERGY_FLASK_5H_SITES)
+        _feature(
+            reports,
+            "energy_flask_5h",
+            "Energy Flask 5-Hour Claim Windows",
+            active,
+            (
+                f"Patched ({patched}/{total} window checks -> 12-17 / 18-23)"
+                if active
+                else f"Original ({patched}/{total} patched)"
+            ),
+            ", ".join(f"0x{site.vaddr:x}" for site in ENERGY_FLASK_5H_SITES),
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "energy_flask_5h",
+            "Energy Flask 5-Hour Claim Windows",
             False,
             "Unknown",
             str(exc),
@@ -3596,6 +3706,7 @@ def _inspect_apk_resources(
     from core.alex_rebalance import inspect_alex_rebalance_assets
     from core.apk_tooling import (
         inspect_crystal_skill_cost_assets,
+        inspect_energy_flask_5h_assets,
         inspect_equipment_percent_options_assets,
         inspect_equipment_upgrade_10_assets,
         inspect_guild_raid_boss_no_counter_assets,
@@ -3829,6 +3940,16 @@ def _inspect_apk_resources(
         inner_zip=inner_zip,
         inspector=inspect_crystal_skill_cost_assets,
         missing_archive_detail=missing_detail or "assets/fwt_resources_v1.zip is missing; client cost table unchecked",
+        missing_status=missing_status,
+    )
+    _reconcile_so_and_resource_report(
+        features,
+        key="energy_flask_5h",
+        name="Energy Flask 5-Hour Claim Windows",
+        active_status="Active (12:00-17:00 & 18:00-23:00)",
+        inner_zip=inner_zip,
+        inspector=inspect_energy_flask_5h_assets,
+        missing_archive_detail=missing_detail or "assets/fwt_resources_v1.zip is missing; laboratorytimezone.unity3d unchecked",
         missing_status=missing_status,
     )
     _reconcile_so_and_resource_report(
@@ -4168,6 +4289,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["gemstone_shop"] = "Event Shop Gemstones & Tab Order"
     if options.premium_shop_rebalance:
         expected["premium_shop_rebalance"] = "Premium Shop Package Rebalance & Lv.6 Gems x10"
+    if options.costume_shop_discount:
+        expected["costume_shop_discount"] = "Costume Shop 90% Discount (incl. Lord Costumes)"
     if options.hero_shop_offers:
         expected["hero_shop_offers"] = "Evan and Alex Shop Offers"
     if options.event_perfect_gene_1000:
@@ -4214,6 +4337,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["recycle_six_star"] = "Recycling Grants 6★ Equipment"
     if options.energy_flask_x10:
         expected["energy_flask_x10"] = "Energy Flask x10 Stamina"
+    if options.energy_flask_5h:
+        expected["energy_flask_5h"] = "Energy Flask 5-Hour Claim Windows"
     if options.option_max_attributes:
         expected["option_max_attributes"] = "Option Max Quality Rolls"
     if options.trait_max_quality:
@@ -4249,6 +4374,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     )
     expected["riddle_merc_cancel_fix"] = "VIP Mystery Dungeon Mercenary Cancel Fix"
     expected["dungeon_retreat_fix"] = "Dungeon Retreat/Defeat Result Fix"
+    expected["expedition_resend_fix"] = "Expedition Re-Send Mercenary Fix"
+    expected["daily_reset_battle_fix"] = "Daily/Weekly Reset Mid-Battle Fix"
     if options.rune_box_random_type:
         expected["rune_box_random_type"] = "4★ Rune Box Random Type"
     if options.rune_quality_factor:
@@ -4396,6 +4523,8 @@ BASELINE_BUGFIX_KEYS = frozenset({
     "dungeon_recom_info",
     "riddle_merc_cancel_fix",
     "dungeon_retreat_fix",
+    "expedition_resend_fix",
+    "daily_reset_battle_fix",
 })
 
 

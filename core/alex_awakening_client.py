@@ -736,24 +736,41 @@ def assemble_client_cave(
         cbz x8, hts_caster_done
         ldrb w11, [x8, #0x39]
         cbz w11, hts_caster_done
-        sub sp, sp, #0x10
+        sub sp, sp, #0x20
         stp x9, x10, [sp]
-        mov w11, #1
-        strb w11, [x8, #0x2d]
-        strb w11, [x8, #0x2e]
         mov x0, xzr
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_GAME_STAGE_GET_INSTANCE)}
         blr x16
-        ldp x1, x3, [sp], #0x10
         cbz x0, hts_restore_range
+        str x0, [sp, #0x10]
+        ldr x8, [x20, #0x18]
+        mov w11, #2
+        strb w11, [x8, #0x2d]
+        mov w11, #1
+        strb w11, [x8, #0x2e]
+        ldp x1, x3, [sp]
         mov x2, x20
         mov w4, #5
         mov x5, xzr
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_GAME_STAGE_CHANGE_TILE_TYPE)}
         blr x16
+        ldr x8, [x20, #0x18]
+        mov w11, #1
+        strb w11, [x8, #0x2d]
+        strb w11, [x8, #0x2e]
+        ldr x0, [sp, #0x10]
+        ldr x1, [sp]
+        mov x2, x20
+        mov x3, x24
+        mov w4, #5
+        mov x5, xzr
+        {_load_il2cpp_base('x16')}
+        {_add_rva('x16', 'x16', RVA_GAME_STAGE_CHANGE_TILE_TYPE)}
+        blr x16
     hts_restore_range:
+        add sp, sp, #0x20
         ldr x8, [x20, #0x18]
         strb wzr, [x8, #0x2d]
         strb wzr, [x8, #0x2e]

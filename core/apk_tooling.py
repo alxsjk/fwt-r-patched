@@ -1067,6 +1067,25 @@ def inspect_guild_raid_boss_no_resist_assets(
     return inspect_skilleffect_boss_resist_rows(rows)
 
 
+def inspect_energy_flask_5h_assets(
+    archive: zipfile.ZipFile,
+) -> tuple[bool, str]:
+    """Checks 5-hour Energy Flask claim windows in laboratorytimezone.unity3d."""
+    from core.energy_flask_5h import (
+        LAB_TIMEZONE_ASSET_PATH,
+        inspect_laboratorytimezone_bundle,
+    )
+
+    try:
+        raw = archive.read(LAB_TIMEZONE_ASSET_PATH)
+    except KeyError:
+        return False, f"{LAB_TIMEZONE_ASSET_PATH} missing"
+    try:
+        return inspect_laboratorytimezone_bundle(raw)
+    except Exception as exc:
+        return False, str(exc)
+
+
 def _worldboss_cycle_client_digest(rows: list[dict[str, Any]]) -> tuple[int, str]:
     """Returns `(target_row_count, sha256_hex)` for World Boss rank/grade client rows."""
     signature = [
@@ -2631,6 +2650,11 @@ def _patch_resources_zip_file(
                 "skilleffecttable",
                 r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$",
             ),
+            (
+                options.energy_flask_5h,
+                "laboratorytimezone.unity3d",
+                r"files/Resources/datatable/laboratorytimezone\.unity3d$",
+            ),
             (options.english_localization, "stringtableenglish.unity3d", r"files/Resources/datatable/stringtableenglish\.unity3d$"),
             (options.english_localization, "shipyarddataenglish.unity3d", r"files/Resources/datatable/shipyarddataenglish\.unity3d$"),
             (
@@ -2787,6 +2811,28 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Guild Raid boss resistance: {exc}")
 
+        if options.energy_flask_5h:
+            from core.energy_flask_5h import (
+                LAB_TIMEZONE_ASSET_PATH,
+                patch_laboratorytimezone_bundle,
+            )
+
+            try:
+                raw_tz = replacements.get(LAB_TIMEZONE_ASSET_PATH)
+                if raw_tz is None:
+                    raw_tz = archive.read(LAB_TIMEZONE_ASSET_PATH)
+                patched_tz, changed = patch_laboratorytimezone_bundle(raw_tz)
+                if changed:
+                    replacements[LAB_TIMEZONE_ASSET_PATH] = patched_tz
+                    if log_fn:
+                        log_fn(
+                            f"Prepared Energy Flask 5h windows in {LAB_TIMEZONE_ASSET_PATH} ({changed} rows)"
+                        )
+                elif log_fn:
+                    log_fn("Skipped Energy Flask 5h windows: laboratorytimezone.unity3d already updated")
+            except Exception as exc:
+                failures.append(f"Energy Flask 5h windows: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -2870,6 +2916,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.guild_raid_boss_no_debuff_resist
         or options.guild_raid_boss_no_immunities
         or options.guild_raid_boss_no_resist
+        or options.energy_flask_5h
     )
 
 

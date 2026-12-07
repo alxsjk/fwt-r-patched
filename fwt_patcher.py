@@ -340,6 +340,7 @@ def run_cli(args: argparse.Namespace) -> int:
         mythical_stone_shop=(args.all or args.mythical_stone_shop),
         gemstone_shop=(args.all or args.gemstone_shop),
         premium_shop_rebalance=(args.all or args.premium_shop_rebalance),
+        costume_shop_discount=(args.all or args.costume_shop_discount),
         hero_shop_offers=(args.all or args.hero_shop_offers),
         surprise_transcendence_package=(args.all or args.surprise_transcendence_package),
         event_perfect_gene_1000=(args.all or args.event_perfect_gene_1000),
@@ -350,6 +351,7 @@ def run_cli(args: argparse.Namespace) -> int:
         costume_packages_all=(args.all or args.costume_packages_all),
         recycle_six_star=(args.all or args.recycle_six_star),
         energy_flask_x10=(args.all or args.energy_flask_x10),
+        energy_flask_5h=(args.all or args.energy_flask_5h),
         option_max_attributes=(args.all or args.option_max_attributes),
         trait_max_quality=(args.all or args.trait_max_quality),
         trait_allow_duplicates=(args.all or args.trait_allow_duplicates),
@@ -668,6 +670,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--event-perfect-gene-1000", action="store_true", help="Sell 10 daily bundles of 100 Perfect Genes (1,000/day) in the Event Shop")
     parser.add_argument("--gemstone-shop", action="store_true", help="Replace the 3 Take Care of Summer pieces with Red/Green/Blue Gemstones (5 coins, 100/day) and fix Limited Edition order 21..30")
     parser.add_argument("--premium-shop-rebalance", action="store_true", help="Scale Starter Special Lv.6 Gem packs x10 (30/pack) and rebalance active packages across the 4 Premium Shop tabs")
+    parser.add_argument("--costume-shop-discount", action="store_true", help="90%% crystal discount on all Costume Shop items including Lord costumes")
     parser.add_argument("--alex-awakening", action="store_true", help="Enable Alex's original Awakening and Destiny Lance")
     parser.add_argument("--alex-rebalance", action="store_true", help="Rebalance Alex Skills 1-3, Passive, and Destiny Lance 1-cell Thornbush")
     parser.add_argument("--alex-heros-mark", action="store_true", help="Give Alex a Hero's Mark (The Unbroken Lance): Destiny Lance +25%% per mark level and first-turn cast at Lv10; team-wide set effects")
@@ -695,6 +698,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--energy-flask-x10", action="store_true", help="Energy Flask awards 1000 stamina instead of 100 (keeps the 12-15h and 18-21h windows)")
+    parser.add_argument("--energy-flask-5h", action="store_true", help="Extend Energy Flask claim windows from 3 hours to 5 hours (12:00-17:00 and 18:00-23:00)")
     parser.add_argument("--option-max-attributes", action="store_true", help="Option-change potions roll with the maximum quality bias (best attributes)")
     parser.add_argument("--trait-max-quality", action="store_true", help="Hero Trait (potential) rolls always land on the highest grade (pink / grade 5) while keeping attribute odds")
     parser.add_argument("--trait-allow-duplicates", action="store_true", help="Allow rolling hero Trait types already saved in other slots (e.g. multiple +Crit Rate slots)")

@@ -720,24 +720,41 @@ def assemble_client_cave() -> tuple[bytes, bytes]:
         cbz x8, hts_caster_done
         ldrb w11, [x8, #0x39]
         cbz w11, hts_caster_done
-        sub sp, sp, #0x10
+        sub sp, sp, #0x20
         stp x9, x10, [sp]
-        mov w11, #1
-        strb w11, [x8, #0x2d]
-        strb w11, [x8, #0x2e]
         mov x0, xzr
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_GAME_STAGE_GET_INSTANCE)}
         blr x16
-        ldp x1, x3, [sp], #0x10
         cbz x0, hts_restore_range
+        str x0, [sp, #0x10]
+        ldr x8, [x20, #0x18]
+        mov w11, #2
+        strb w11, [x8, #0x2d]
+        mov w11, #1
+        strb w11, [x8, #0x2e]
+        ldp x1, x3, [sp]
         mov x2, x20
         mov w4, #5
         mov x5, xzr
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_GAME_STAGE_CHANGE_TILE_TYPE)}
         blr x16
+        ldr x8, [x20, #0x18]
+        mov w11, #1
+        strb w11, [x8, #0x2d]
+        strb w11, [x8, #0x2e]
+        ldr x0, [sp, #0x10]
+        ldr x1, [sp]
+        mov x2, x20
+        mov x3, x24
+        mov w4, #5
+        mov x5, xzr
+        {_load_il2cpp_base('x16')}
+        {_add_rva('x16', 'x16', RVA_GAME_STAGE_CHANGE_TILE_TYPE)}
+        blr x16
     hts_restore_range:
+        add sp, sp, #0x20
         ldr x8, [x20, #0x18]
         strb wzr, [x8, #0x2d]
         strb wzr, [x8, #0x2e]
@@ -1482,7 +1499,8 @@ def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
     assert struct.unpack("<Q", bytes(vm.mem_read(caster_obj + 0x88, 8)))[0] == near_boss_b
     assert struct.unpack("<Q", bytes(vm.mem_read(stack_top - 0x40 - 0x140, 8)))[0] == caster_tile
 
-    # 6b. Hook 5b with rebalance (_turnEnd == 99): applies 1-cell Thornbush centered on boss_dest_tile
+    # 6b. Hook 5b with rebalance (_turnEnd == 99): applies 2-cell Thornbush centered on boss_dest_tile
+    # and 1-cell Thornbush centered on Alex's landing tile (near_boss_b)
     alex_awake_sd = struct.unpack("<Q", bytes(vm.mem_read(alex_awake + 0x18, 8)))[0]
     vm.mem_write(alex_awake_sd + 0x39, bytes([99]))
     vm.mem_write(caster_obj + 0x88, struct.pack("<Q", 0))
@@ -1496,7 +1514,8 @@ def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
     vm.emu_start(il2cpp_base + RVA_TAKE_SKILL_CASTER_TILE_HOOK, 0, count=500)
     assert last_calls == [
         ("set_tile", (int(vm.reg_read(UC_ARM64_REG_X23)), near_boss_b)),
-        ("change_tile_type", (caster_obj, alex_awake, caster_tile, 5, 1, 1)),
+        ("change_tile_type", (caster_obj, alex_awake, caster_tile, 5, 2, 1)),
+        ("change_tile_type", (caster_obj, alex_awake, near_boss_b, 5, 1, 1)),
         ("caster_tile_resume", (int(vm.reg_read(UC_ARM64_REG_X0)), int(vm.reg_read(UC_ARM64_REG_X1)))),
     ]
     assert struct.unpack("<Q", bytes(vm.mem_read(caster_obj + 0x88, 8)))[0] == near_boss_b

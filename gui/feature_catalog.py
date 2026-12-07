@@ -53,6 +53,7 @@ FEATURE_GROUPS = (
         Feature("02.11", "event_perfect_gene_1000", "var_event_perfect_gene_1000", "--event-perfect-gene-1000", "Event Shop Perfect Gene (10x100/day = 1,000/day)"),
         Feature("02.12", "gemstone_shop", "var_gemstone_shop", "--gemstone-shop", "Event Shop Gemstones (Red/Green/Blue, 5 coins, 100/day each) and Limited Edition order 21–30"),
         Feature("02.13", "premium_shop_rebalance", "var_premium_shop_rebalance", "--premium-shop-rebalance", "Premium Shop thematic package organization (112/111/215/185) & Lv.6 Gem packs x10 (30 per 200 crystals)"),
+        Feature("02.14", "costume_shop_discount", "var_costume_shop_discount", "--costume-shop-discount", "Costume Shop 90% discount (all hero and Lord costumes)"),
     )),
     FeatureGroup("03", "Equipment, soulgear and costumes", (
         Feature("03.01", "recycle_six_star", "var_recycle_six_star", "--recycle-six-star", "Recycling grants 6-star equipment"),
@@ -100,6 +101,7 @@ FEATURE_GROUPS = (
         Feature("06.08", "crystal_skill_90_off", "var_crystal_skill_90_off", "--crystal-skill-90-off", "Core crystal skills 90% discount"),
         Feature("06.09", "limit_break_cost_fixed", "var_limit_break_cost_fixed", "--limit-break-cost-fixed", "Flat hero limit break cost (1M gold + 100 Balance Jade)"),
         Feature("06.10", "worldboss_full_ship_repair", "var_worldboss_full_ship_repair", "--worldboss-full-ship-repair", "Unknown Paradise Full Ship Repair"),
+        Feature("06.11", "energy_flask_5h", "var_energy_flask_5h", "--energy-flask-5h", "Energy Flask 5-hour claim windows (12:00-17:00 & 18:00-23:00)"),
     )),
     FeatureGroup("07", "Battle Arena and Guild Raid", (
         Feature("07.01", "battle_arena_fix", "var_battle_arena_fix", "--battle-arena-fix", "Battle Arena team save fix"),
@@ -182,6 +184,8 @@ FEATURE_GROUPS = (
         Feature("08.08", "dungeon_recom_info", None, "always on", "Mercenary auto-select recommendations"),
         Feature("08.09", "riddle_merc_cancel_fix", None, "always on", "VIP Mystery Dungeon mercenary cancel ticket fix"),
         Feature("08.10", "dungeon_retreat_fix", None, "always on", "Dungeon retreat/defeat result fix (no false -101)"),
+        Feature("08.11", "expedition_resend_fix", None, "always on", "Expedition re-send mercenary-in-use fix (no false -133)"),
+        Feature("08.12", "daily_reset_battle_fix", None, "always on", "Guild Raid / Unknown Paradise / Arena mid-battle daily/weekly reset fix (no false -101)"),
     )),
     FeatureGroup("12", "Original hero modifications", (
         Feature("12.01", "alex_awakening", "var_alex_awakening", "--alex-awakening", "Alex Awakening: Destiny Lance"),

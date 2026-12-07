@@ -7,6 +7,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Costume Shop 90% Discount (`02.14`, `--costume-shop-discount`, in `--all`)**:
+  - Added [`core/costume_shop_discount.py`](core/costume_shop_discount.py) discounting all 589 positive `price_jewelry` entries across `shop_kind: 22` (`item_category: 16`, both Hero costumes and Lord costumes) in `libfwt_local_server.so` by 90% (`max(1, price // 10)`).
+- **Energy Flask 5-Hour Claim Windows (`06.11`, `--energy-flask-5h`, in `--all`)**:
+  - Added [`core/energy_flask_5h.py`](core/energy_flask_5h.py) extending both daily Energy Flask claim windows from 3 hours (`12:00–15:00`, `18:00–21:00`) to 5 hours (`12:00–17:00`, `18:00–23:00`) across `libfwt_local_server.so` (`laboratory_use_fields` at `0xA65574`, `0xA65580`, `0xA655C8`, `0xA655D0`) and `files/Resources/datatable/laboratorytimezone.unity3d`.
+
+### Changed
+- **Alex Awakening (`12.01` / `12.02`, Destiny Lance terrain conversion)**:
+  - Updated `hook_take_skill_caster_tile` in [`core/alex_awakening_client.py`](core/alex_awakening_client.py) to convert **2 cells around the Boss's landing tile** (including the Boss's tile) and **1 cell around Alex's landing tile** (including Alex's tile) into permanent Thornbush, and updated the English tooltip in [`core/alex_rebalance.py`](core/alex_rebalance.py).
+
+### Fixed
+- **Expedition re-send `"mercenary already in use"` (`08.11`, `expedition_resend_fix`, always on)**:
+  - Added [`core/expedition_resend_fix.py`](core/expedition_resend_fix.py) patching `0x94208C` (`mov w9, #0x16` -> `b #0x942220`) in `expedition_friend_selection_error_json` to skip the cross-expedition `friend_idx_1`/`friend_idx_2` busy check (`ERROR: -133`) while preserving duplicate-in-same-expedition (`-131`), self-selection (`-134`), and valid-friend (`-130`) checks.
+- **Guild Raid / Unknown Paradise / Arena mid-battle daily/weekly reset `ERROR: -101` (`08.12`, `daily_reset_battle_fix`, always on)**:
+  - Added [`core/daily_reset_battle_fix.py`](core/daily_reset_battle_fix.py) (cave `0xB29AC8..0xB29B74`, RW flag `0xBE6B40..0xBE6B44`): Guild Raid battles crossing daily/weekly reset are accepted and closed cleanly (displaying the score and returning to the lobby) while `is_scored_guild_raid_dungeon` (`0x8DE0B4`) returns `0` so today's score and play count remain untouched; Unknown Paradise (`0x816484`, `0x8165A4`) and Arena (`0x95CD80` in `refresh_arena_week_state`) also settle cleanly across cycle/week resets.
+
 ## [2.5.66] - 2026-12-06
 
 ### Added

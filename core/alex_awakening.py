@@ -95,12 +95,13 @@ def inspect_alex_awakening_native(data: bytes | bytearray) -> bool:
 
     raw = bytes(data)
     loads = read_load_segments(raw)
+    default_client = assemble_client_cave()[1]
     valid_client_hashes = {
-        "cde20c9ae09969390e68cb6fa36894a18e5d97fe243737f14f86137841ac0aa4",
+        hashlib.sha256(default_client).hexdigest(),
         hashlib.sha256(assemble_client_cave(use_skill3_anim=True)[1]).hexdigest(),
     }
     hashes: tuple[tuple[int, int, set[str]], ...] = (
-        (0xB2EA8C, 4012, valid_client_hashes),
+        (0xB2EA8C, len(default_client), valid_client_hashes),
         (0xB34D44, 524, {"080c6b41acf00777b178b811ff2cb34e65b79427e6a75605535a874327508091"}),
     )
     signatures = (

@@ -71,8 +71,8 @@ _STEPS_TO_MAX = 9.0
 
 AWAKE_THORNBUSH_TOOLTIP = (
     "Deals [FF0000]{0}%[FFFFFF] of Attack as damage to a Boss, exchanges positions with it, "
-    "and permanently turns tiles within 1 cell around the Boss into [41FF3A]Thornbush[FFFFFF]. "
-    "Choose a Boss if more than one is present.@1-3"
+    "and permanently turns tiles within 2 cells around the Boss and 1 cell around Alex into "
+    "[41FF3A]Thornbush[FFFFFF]. Choose a Boss if more than one is present.@1-3"
 )
 
 ENGLISH_TOOLTIPS: dict[int, str] = {

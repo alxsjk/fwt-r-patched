@@ -222,6 +222,16 @@ def test_stage_apk_only_accepts_patched_apk_and_main_default(
                 active=True,
                 status="Patched (4/4 is_win==0 gates relaxed)",
             ),
+            "expedition_resend_fix": FeatureReport(
+                name="Expedition Re-Send Mercenary Fix",
+                active=True,
+                status="Patched",
+            ),
+            "daily_reset_battle_fix": FeatureReport(
+                name="Daily/Weekly Reset Mid-Battle Fix",
+                active=True,
+                status="Patched",
+            ),
             "campaign_gold": FeatureReport(
                 name="10x Campaign Gold & Drops",
                 active=True,

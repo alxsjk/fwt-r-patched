@@ -639,6 +639,7 @@ class MainWindow(tk.Tk):
         self.var_event_perfect_gene_1000 = tk.BooleanVar(value=True)
         self.var_gemstone_shop = tk.BooleanVar(value=True)
         self.var_premium_shop_rebalance = tk.BooleanVar(value=True)
+        self.var_costume_shop_discount = tk.BooleanVar(value=True)
         self.var_alex_awakening = tk.BooleanVar(value=True)
         self.var_alex_rebalance = tk.BooleanVar(value=True)
         self.var_alex_heros_mark = tk.BooleanVar(value=True)
@@ -665,6 +666,7 @@ class MainWindow(tk.Tk):
         self.var_guild_raid_mercenary = tk.BooleanVar(value=True)
         self.var_guild_raid_reward_x10 = tk.BooleanVar(value=True)
         self.var_energy_flask_x10 = tk.BooleanVar(value=True)
+        self.var_energy_flask_5h = tk.BooleanVar(value=True)
         self.var_option_max_attributes = tk.BooleanVar(value=True)
         self.var_rune_box_random_type = tk.BooleanVar(value=True)
         self.var_rune_box_random_roll = tk.BooleanVar(value=True)
@@ -741,6 +743,7 @@ class MainWindow(tk.Tk):
             (self.var_event_perfect_gene_1000, "Event Shop Perfect Gene (10x100/day)", "Sells 10 daily bundles of 100 Perfect Genes (1,000/day) in the Event Shop"),
             (self.var_gemstone_shop, "Event Shop Gemstones & Tab Order", "Replaces Take Care of Summer with Red/Green/Blue Gemstones (5 coins, 100/day each) and groups Limited Edition rows 21..30"),
             (self.var_premium_shop_rebalance, "Premium Shop Package Rebalance & Lv.6 Gems x10", "Scales Lv.6 Gem packs from 3 to 30 gems per 200 crystals and distributes active packages evenly across the 4 tabs"),
+            (self.var_costume_shop_discount, "Costume Shop 90% Discount (incl. Lord Costumes)", "Reduces crystal prices by 90% for all Hero and Lord costumes in the Costume Shop"),
             (self.var_alex_awakening, "Alex Awakening: Destiny Lance", "Awaken Alex and unlock Destiny Lance, which damages and swaps places with a boss anywhere on the map"),
             (self.var_alex_rebalance, "Alex Skill, Passive & Awake Rebalance", "Skill 1 uses Skill 2's geometry (5-tile piercing); Skill 2 reduces Defense (not Attack) by 10-30%; Giga-break uses Jakyak's cast range; adds Thornbush as Alex's second advantage terrain; Passive and Destiny Lance keep their 2.5.53 behavior"),
             (self.var_alex_heros_mark, "Alex's Hero's Mark — The Unbroken Lance", "Destiny Lance gains +25% damage per mark level (+250% at Lv10, first-turn castable); the team gains +20% Final Skill Power and +10% Attack while >=1 ally is alive"),
@@ -767,6 +770,7 @@ class MainWindow(tk.Tk):
             (self.var_guild_raid_mercenary, "Guild Raid Self-Mercenary", "Uses today's configured hero with their equipment; falls back to the selected guild member if no valid hero is configured"),
             (self.var_guild_raid_reward_x10, "Guild Raid Reward x10", "Multiplies the Guild Raid daily and weekly rank reward mails (item 150001, gold and the secondary reward) by 10"),
             (self.var_energy_flask_x10, "Energy Flask x10 Stamina", "The Energy Flask awards 1000 stamina instead of 100 on each collection (windows unchanged)"),
+            (self.var_energy_flask_5h, "Energy Flask 5-Hour Claim Windows", "Extends both daily Energy Flask collection windows from 3 hours to 5 hours (12:00-17:00 and 18:00-23:00)"),
             (self.var_option_max_attributes, "Option Rolls: Max Quality", "Every equipment option roll (potion, granted gear and re-roll) lands on the best value available for the attribute and the equipment grade; locked lines keep the stock handling"),
             (self.var_rune_box_random_type, "Rune Box: Random Type", "The 4-star random rune box rolls any of the three basic rune types (the stock table points it at a single type the roll rejects)"),
             (self.var_limit_break_cost_tenth, "Awake: 90% Cheaper Limit Break", "Creature transcend above level 70 charges a tenth of the gold and evolution items"),
@@ -1808,6 +1812,7 @@ class MainWindow(tk.Tk):
             event_perfect_gene_1000=self.var_event_perfect_gene_1000.get(),
             gemstone_shop=self.var_gemstone_shop.get(),
             premium_shop_rebalance=self.var_premium_shop_rebalance.get(),
+            costume_shop_discount=self.var_costume_shop_discount.get(),
             alex_awakening=self.var_alex_awakening.get(),
             alex_rebalance=self.var_alex_rebalance.get(),
             alex_heros_mark=self.var_alex_heros_mark.get(),
@@ -1840,6 +1845,7 @@ class MainWindow(tk.Tk):
             guild_raid_mercenary=self.var_guild_raid_mercenary.get(),
             guild_raid_reward_x10=self.var_guild_raid_reward_x10.get(),
             energy_flask_x10=self.var_energy_flask_x10.get(),
+            energy_flask_5h=self.var_energy_flask_5h.get(),
             option_max_attributes=self.var_option_max_attributes.get(),
             rune_box_random_type=self.var_rune_box_random_type.get(),
             rune_box_random_roll=self.var_rune_box_random_roll.get(),

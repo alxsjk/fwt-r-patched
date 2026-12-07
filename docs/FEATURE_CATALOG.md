@@ -38,6 +38,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 02.11 | Event Shop Perfect Gene (10x100/day = 1,000/day) | `--event-perfect-gene-1000` | `event_perfect_gene_1000` | `var_event_perfect_gene_1000` | Yes |
 | 02.12 | Event Shop Gemstones (Red/Green/Blue, 5 coins, 100/day each) and Limited Edition order 21–30 | `--gemstone-shop` | `gemstone_shop` | `var_gemstone_shop` | Yes |
 | 02.13 | Premium Shop thematic package organization (112/111/215/185) & Lv.6 Gem packs x10 (30 per 200 crystals) | `--premium-shop-rebalance` | `premium_shop_rebalance` | `var_premium_shop_rebalance` | Yes |
+| 02.14 | Costume Shop 90% discount (all hero and Lord costumes) | `--costume-shop-discount` | `costume_shop_discount` | `var_costume_shop_discount` | Yes |
 
 ## 03 — Equipment, soulgear and costumes
 
@@ -97,6 +98,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 06.08 | Core crystal skills 90% discount | `--crystal-skill-90-off` | `crystal_skill_90_off` | `var_crystal_skill_90_off` | Yes |
 | 06.09 | Flat hero limit break cost (1M gold + 100 Balance Jade) | `--limit-break-cost-fixed` | `limit_break_cost_fixed` | `var_limit_break_cost_fixed` | Yes |
 | 06.10 | Unknown Paradise Full Ship Repair | `--worldboss-full-ship-repair` | `worldboss_full_ship_repair` | `var_worldboss_full_ship_repair` | Yes |
+| 06.11 | Energy Flask 5-hour claim windows (12:00-17:00 & 18:00-23:00) | `--energy-flask-5h` | `energy_flask_5h` | `var_energy_flask_5h` | Yes |
 
 ## 07 — Battle Arena and Guild Raid
 
@@ -135,6 +137,8 @@ selected guild mercenary. A hero without a costume remains valid. Enable 07.14
 | 08.08 | Mercenary auto-select recommendations (`DUNGEON_RECOM_INFO`) | Always on | Built-in fix | None | Always |
 | 08.09 | VIP Mystery Dungeon mercenary cancel ticket fix | Always on | Built-in fix | None | Always |
 | 08.10 | Dungeon retreat/defeat result fix (no false -101) | Always on | Built-in fix | None | Always |
+| 08.11 | Expedition re-send mercenary-in-use fix (no false -133) | Always on | Built-in fix | None | Always |
+| 08.12 | Guild Raid / Unknown Paradise / Arena mid-battle daily/weekly reset fix (no false -101) | Always on | Built-in fix | None | Always |
 
 ## 12 — Original hero modifications
 

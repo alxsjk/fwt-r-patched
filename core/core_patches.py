@@ -42,6 +42,18 @@ from core.convert_hex_guard import (
 from core.convert_hex_guard import apply_convert_hex_guard
 from core.costume_packages import CAVES as COSTUME_PACKAGE_CAVES
 from core.costume_packages import apply_costume_packages
+from core.costume_shop_discount import (
+    EXPECTED_COSTUME_SHOP_DISCOUNT_COUNT,
+    apply_costume_shop_discount,
+)
+from core.daily_reset_battle_fix import (
+    DAILY_RESET_CAVE_SIZE,
+    DAILY_RESET_CAVE_VADDR,
+    DAILY_RESET_FIX_SITES,
+    DAILY_RESET_SCRATCH_SIZE,
+    DAILY_RESET_SCRATCH_VADDR,
+    apply_daily_reset_battle_fix,
+)
 from core.dex_smali import (
     ResourceContract,
     ensure_apktool_jar,
@@ -56,9 +68,11 @@ from core.dungeon_recom_info import (
 from core.dungeon_recom_info import apply_dungeon_recom_info
 from core.dungeon_retreat_fix import apply_dungeon_retreat_fix
 from core.elf_mapping import canonicalize_segments, project_segments
+from core.energy_flask_5h import ENERGY_FLASK_5H_SITES, apply_energy_flask_5h_so
 from core.english_localization import apply_english_server_catalog
 from core.equipment_tier_upgrades import CAVES as EQUIPMENT_TIER_CAVES
 from core.equipment_tier_upgrades import apply_equipment_tiers
+from core.expedition_resend_fix import apply_expedition_resend_fix
 from core.gemstone_shop import GEMSTONE_EXPECTED_EDITS, apply_gemstone_shop
 from core.guild_raid_fire_support import (
     CAVE_SIZE as GUILD_RAID_FIRE_SUPPORT_CAVE_SIZE,
@@ -2098,6 +2112,7 @@ EXPECTED_PATCH_COUNTS = {
     "event_perfect_gene_1000": 2,
     "gemstone_shop": GEMSTONE_EXPECTED_EDITS,
     "premium_shop_rebalance": PREMIUM_SHOP_EXPECTED_EDITS,
+    "costume_shop_discount": EXPECTED_COSTUME_SHOP_DISCOUNT_COUNT,
     "surprise_transcendence_package": 6,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
@@ -2123,6 +2138,7 @@ EXPECTED_PATCH_COUNTS = {
     "gem_upgrade_gold_half": 1,
     "rune_upgrade_discount": 4,
     "energy_flask_x10": 1,
+    "energy_flask_5h": len(ENERGY_FLASK_5H_SITES),
     "gold_cylinder_x10": 2,
     "mana_cylinder_x10": len(MANA_CYLINDER_X10_SITES),
     "event_coin_x10": 1,
@@ -2169,6 +2185,8 @@ EXPECTED_PATCH_COUNTS = {
     "dungeon_recom_info": 2,
     "riddle_merc_cancel_fix": 1,
     "dungeon_retreat_fix": 4,
+    "expedition_resend_fix": 1,
+    "daily_reset_battle_fix": len(DAILY_RESET_FIX_SITES) + 1,
     "merlin_auto_support": 4,
     "rune_option_quality": 1,
     "trait_max_quality": 130,
@@ -2207,6 +2225,8 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "dungeon_recom_info",
     "riddle_merc_cancel_fix",
     "dungeon_retreat_fix",
+    "expedition_resend_fix",
+    "daily_reset_battle_fix",
     "merlin_auto_support",
     "rune_option_quality",
     "expedition_bonus",
@@ -2224,6 +2244,8 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "event_perfect_gene_1000",
     "gemstone_shop",
     "premium_shop_rebalance",
+    "costume_shop_discount",
+    "energy_flask_5h",
     "surprise_transcendence_package",
     "costume_packages_all",
     "equipment_tier_upgrades",
@@ -2443,6 +2465,7 @@ class PatchOptions:
     event_perfect_gene_1000: bool = False  # Event Shop 10x100 Perfect Genes/day (02.11)
     gemstone_shop: bool = False  # Replace summer items with Gemstones + reorder 21..30 (02.12)
     premium_shop_rebalance: bool = False  # Lv.6 Gems x10 + split 185 packages (02.13)
+    costume_shop_discount: bool = False   # 90% discount on Costume Shop incl. Lord costumes (02.14)
     surprise_transcendence_package: bool = False  # Surprise Sale offer 75103
     alex_awakening: bool = False  # Original Alex Awakening and Destiny Lance
     alex_rebalance: bool = False  # Rebalance Alex Skills 1-3, Passive, and Awake Thornbush
@@ -2452,6 +2475,7 @@ class PatchOptions:
     equipment_tier_upgrades: bool = False  # One hammer completes each tier
     recycle_six_star: bool = False        # Recycling grants a native 6★ equipment
     energy_flask_x10: bool = False   # Energy Flask awards 1000 stamina instead of 100
+    energy_flask_5h: bool = False    # Energy Flask claim windows extended 3h -> 5h (06.11)
     option_max_attributes: bool = False  # option-change potion rolls the best attributes
     rune_box_random_type: bool = False   # 4★ random rune box rolls any of the three types
     rune_quality_factor: int = 0         # 0 = off; N scales the rune attribute-quality bonus
@@ -3968,6 +3992,11 @@ def validate_cave_layout() -> None:
         POTENTIAL_MULTI_UNIQUE_CAVE_VADDR,
         POTENTIAL_MULTI_UNIQUE_CAVE_VADDR + POTENTIAL_MULTI_UNIQUE_CAVE_SIZE,
     ))
+    common_ranges.append((
+        "daily_reset_battle_fix",
+        DAILY_RESET_CAVE_VADDR,
+        DAILY_RESET_CAVE_VADDR + DAILY_RESET_CAVE_SIZE,
+    ))
 
     # The 0xB33634 client-patcher slot is shared between two mutually-exclusive
     # profiles; verify both against all permanent caves and against siblings.
@@ -4043,6 +4072,11 @@ def validate_cave_layout() -> None:
             "mp_gem_bonus_replay_and_flag",
             MP_GEM_BONUS_REPLAY_VADDR,
             MP_GEM_BONUS_FLAG_VADDR + MP_GEM_BONUS_FLAG_SIZE,
+        ),
+        (
+            "daily_reset_battle_fix_scratch",
+            DAILY_RESET_SCRATCH_VADDR,
+            DAILY_RESET_SCRATCH_VADDR + DAILY_RESET_SCRATCH_SIZE,
         ),
         # Reserved ELF .data globals bordering our scratch slots
         ("g_manual_setequip_rotation_pair", 0xBE2CB8, 0xBE2CBC),
@@ -7997,6 +8031,9 @@ def apply_all_patches(
     if options.premium_shop_rebalance:
         record("premium_shop_rebalance", apply_premium_shop_rebalance(so_buf))
 
+    if options.costume_shop_discount:
+        record("costume_shop_discount", apply_costume_shop_discount(so_buf))
+
     if options.hero_shop_offers:
         record("hero_shop_offers", apply_hero_shop_offers(so_buf))
     if options.surprise_transcendence_package:
@@ -8042,6 +8079,8 @@ def apply_all_patches(
 
     if options.energy_flask_x10:
         record("energy_flask_x10", apply_energy_flask_x10(so_buf))
+    if options.energy_flask_5h:
+        record("energy_flask_5h", apply_energy_flask_5h_so(so_buf, seg_offset))
     if options.option_max_attributes:
         record("option_max_attributes", apply_option_max_attributes(so_buf))
     if options.rune_box_random_type:
@@ -8112,6 +8151,13 @@ def apply_all_patches(
     # in GAME_RESULT, INFINITY_RESULT_GAME, TOG_RESULT_GAME, and RIDDLE_RESULT
     # so giving up a battle does not return ERROR -101 ("Not enough Crystals.").
     record("dungeon_retreat_fix", apply_dungeon_retreat_fix(so_buf, seg_offset))
+    # Bug fix, not an option: skip cross-expedition friend busy check so
+    # re-sending from the expedition completion screen does not fail with -133.
+    record("expedition_resend_fix", apply_expedition_resend_fix(so_buf, seg_offset))
+    # Bug fix, not an option: allow Guild Raid, Unknown Paradise, and Arena
+    # battles crossing daily/weekly reset to settle cleanly without -101
+    # (stale-period Guild Raid battles are shown and closed without scoring).
+    record("daily_reset_battle_fix", apply_daily_reset_battle_fix(so_buf, seg_offset))
 
     if options.gold_cylinder_x10:
         record("gold_cylinder_x10", apply_gold_cylinder_x10(so_buf))

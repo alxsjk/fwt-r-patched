@@ -111,6 +111,18 @@ def test_limit_break_profile_reconciliation_gates_verify_report() -> None:
             status="Active",
             details="always-on bug fix",
         ),
+        "expedition_resend_fix": FeatureReport(
+            name="expedition_resend_fix",
+            active=True,
+            status="Active",
+            details="always-on bug fix",
+        ),
+        "daily_reset_battle_fix": FeatureReport(
+            name="daily_reset_battle_fix",
+            active=True,
+            status="Active",
+            details="always-on bug fix",
+        ),
     }
     _reconcile_limit_break_reports(
         features,
@@ -147,6 +159,8 @@ def test_limit_break_profile_reconciliation_gates_verify_report() -> None:
         "dungeon_recom_info": features["dungeon_recom_info"],
         "riddle_merc_cancel_fix": features["riddle_merc_cancel_fix"],
         "dungeon_retreat_fix": features["dungeon_retreat_fix"],
+        "expedition_resend_fix": features["expedition_resend_fix"],
+        "daily_reset_battle_fix": features["daily_reset_battle_fix"],
     }
     _reconcile_limit_break_reports(
         matching,
