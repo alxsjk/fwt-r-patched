@@ -70,9 +70,9 @@ AWAKE_EFFECT_IDS = (NEW_AWAKE_THORNBUSH_ID,)
 _STEPS_TO_MAX = 9.0
 
 AWAKE_THORNBUSH_TOOLTIP = (
-    "Deals [FF0000]{0}%[FFFFFF] of Attack as damage to a Boss and enemies within 2 cells of where it lands, "
-    "exchanges positions with the Boss, and permanently turns tiles within 2 cells around the Boss and "
-    "1 cell around Alex into [41FF3A]Thornbush[FFFFFF]. Choose a Boss if more than one is present.@1-3"
+    "Deals [FF0000]{0}%[FFFFFF] of Attack as damage to a Boss, exchanges positions with the Boss, "
+    "and permanently turns tiles within 1 cell around the Boss and 1 cell around Alex into "
+    "[41FF3A]Thornbush[FFFFFF]. Choose a Boss if more than one is present.@1-3"
 )
 
 ENGLISH_TOOLTIPS: dict[int, str] = {

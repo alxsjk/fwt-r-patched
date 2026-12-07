@@ -681,9 +681,6 @@ def assemble_client_cave() -> tuple[bytes, bytes]:
         blr x16
         tbz w0, #0, hts_not_swap
         {_check_skill_id_eq_candidate('x20', 'x8', 'hts_normal')}
-        adrp x8, 0xbe6000
-        ldr w8, [x8, #0xb44]
-        cbnz w8, hts_not_swap
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_TAKE_SKILL_SWAP_EXEC)}
         br x16
@@ -732,9 +729,8 @@ def assemble_client_cave() -> tuple[bytes, bytes]:
         cbz x0, hts_restore_range
         str x0, [sp, #0x10]
         ldr x8, [x20, #0x18]
-        mov w11, #2
-        strb w11, [x8, #0x2d]
         mov w11, #1
+        strb w11, [x8, #0x2d]
         strb w11, [x8, #0x2e]
         ldp x1, x3, [sp]
         mov x2, x20
@@ -743,10 +739,6 @@ def assemble_client_cave() -> tuple[bytes, bytes]:
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_GAME_STAGE_CHANGE_TILE_TYPE)}
         blr x16
-        ldr x8, [x20, #0x18]
-        mov w11, #1
-        strb w11, [x8, #0x2d]
-        strb w11, [x8, #0x2e]
         ldr x0, [sp, #0x10]
         ldr x1, [sp]
         mov x2, x20
@@ -761,8 +753,6 @@ def assemble_client_cave() -> tuple[bytes, bytes]:
         ldr x8, [x20, #0x18]
         strb wzr, [x8, #0x2d]
         strb wzr, [x8, #0x2e]
-        adr x0, get_asset_tile
-        bl 0xb29b74
     hts_caster_done:
         sub x8, x29, #0x48
         {_load_il2cpp_base('x16')}
@@ -966,14 +956,7 @@ def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
     ):
         vm.mem_map(addr, size)
 
-    from core.alex_awakening_client import (
-        RVA_TAKE_SKILL_ENTRY,
-        SPLASH_CAVE_VADDR,
-        assemble_splash_cave,
-    )
-
     vm.mem_write(server_base + CLIENT_CAVE_START, cave_bytes)
-    vm.mem_write(server_base + SPLASH_CAVE_VADDR, assemble_splash_cave())
     vm.mem_write(server_base + RELEASE_LATE_HOOK_SITE, late_branch)
     vm.mem_write(server_base + IL2CPP_BASE_CACHE, struct.pack("<Q", il2cpp_base))
 
@@ -1165,17 +1148,6 @@ def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
             return
         if address == il2cpp_base + RVA_SKILL_IS_AWAKENING_SKILL:
             uc.reg_write(UC_ARM64_REG_W0, is_awake_return[0])
-            uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_LR))
-            return
-        if address == il2cpp_base + RVA_TAKE_SKILL_ENTRY:
-            last_calls.append((
-                "take_skill_splash",
-                (
-                    int(uc.reg_read(UC_ARM64_REG_X0)),
-                    int(uc.reg_read(UC_ARM64_REG_X1)),
-                    int(uc.reg_read(UC_ARM64_REG_X3)),
-                ),
-            ))
             uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_LR))
             return
         if address == il2cpp_base + RVA_EFFECT_IS_EQUAL:
@@ -1522,7 +1494,7 @@ def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
     assert struct.unpack("<Q", bytes(vm.mem_read(caster_obj + 0x88, 8)))[0] == near_boss_b
     assert struct.unpack("<Q", bytes(vm.mem_read(stack_top - 0x40 - 0x140, 8)))[0] == caster_tile
 
-    # 6b. Hook 5b with rebalance (_turnEnd == 99): applies 2-cell Thornbush centered on boss_dest_tile
+    # 6b. Hook 5b with rebalance (_turnEnd == 99): applies 1-cell Thornbush centered on boss_dest_tile
     # and 1-cell Thornbush centered on Alex's landing tile (near_boss_b)
     alex_awake_sd = struct.unpack("<Q", bytes(vm.mem_read(alex_awake + 0x18, 8)))[0]
     vm.mem_write(alex_awake_sd + 0x39, bytes([99]))
@@ -1534,17 +1506,13 @@ def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
     vm.reg_write(UC_ARM64_REG_X23, alloc(16))
     vm.reg_write(UC_ARM64_REG_X24, near_boss_b)
     vm.reg_write(UC_ARM64_REG_X8, heap + 0x5000)
-    vm.emu_start(il2cpp_base + RVA_TAKE_SKILL_CASTER_TILE_HOOK, 0, count=1000)
-    splash_calls = [c for c in last_calls if c[0] == "take_skill_splash"]
-    non_splash = [c for c in last_calls if c[0] != "take_skill_splash"]
-    assert non_splash == [
+    vm.emu_start(il2cpp_base + RVA_TAKE_SKILL_CASTER_TILE_HOOK, 0, count=500)
+    assert last_calls == [
         ("set_tile", (int(vm.reg_read(UC_ARM64_REG_X23)), near_boss_b)),
-        ("change_tile_type", (caster_obj, alex_awake, caster_tile, 5, 2, 1)),
+        ("change_tile_type", (caster_obj, alex_awake, caster_tile, 5, 1, 1)),
         ("change_tile_type", (caster_obj, alex_awake, near_boss_b, 5, 1, 1)),
         ("caster_tile_resume", (int(vm.reg_read(UC_ARM64_REG_X0)), int(vm.reg_read(UC_ARM64_REG_X1)))),
     ]
-    assert splash_calls, "Expected at least one post-swap 2-cell splash TakeSkill call"
-    assert all(caster == caster_obj for _, (_, caster, _) in splash_calls)
     assert struct.unpack("<Q", bytes(vm.mem_read(caster_obj + 0x88, 8)))[0] == near_boss_b
     assert struct.unpack("<Q", bytes(vm.mem_read(stack_top - 0x40 - 0x140, 8)))[0] == caster_tile
     assert bytes(vm.mem_read(alex_awake_sd + 0x2D, 2)) == b"\x00\x00"

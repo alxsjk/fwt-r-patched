@@ -20,8 +20,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   - Added [`core/max_stamina_999k.py`](core/max_stamina_999k.py) (post-Covault installer at `0xAB3360` -> cave `0xB35960..0xB35A34`) raising all 7 inlined `Define.MaxStamina` (`30000` / `30001`) comparison sites in `libil2cpp.so` (`0x178D838`, `0x17D7C0C`, `0x18226B8`, `0x1B2A088`, `0x1DA91F0`, `0x162545C`, `0x1626F64`) to `1,048,576` (`0x100000`).
 
 ### Changed
-- **Alex Awakening (`12.01` / `12.02`, Destiny Lance terrain & 2-cell AoE damage)**:
-  - Updated `hook_take_skill_caster_tile` in [`core/alex_awakening_client.py`](core/alex_awakening_client.py) to convert **2 cells around the Boss's landing tile** (including the Boss's tile) and **1 cell around Alex's landing tile** (including Alex's tile) into permanent Thornbush, added the post-swap 2-cell AoE splash damage helper at `0xB29B74..0xB29D1C` (calling `TakeSkill` `0x1F06D10` on living enemies within 2 cells of where the Boss lands, guarded against re-swapping via `0xBE6B44`), and updated the English tooltip in [`core/alex_rebalance.py`](core/alex_rebalance.py).
+- **Alex Awakening (`12.01` / `12.02`, Destiny Lance terrain)**:
+  - Updated `hook_take_skill_caster_tile` in [`core/alex_awakening_client.py`](core/alex_awakening_client.py) to also convert **1 cell around Alex's landing tile** (in addition to the existing **1 cell around the Boss's landing tile**) into permanent Thornbush after swapping positions, keeping single-target Boss damage, and updated the English tooltip in [`core/alex_rebalance.py`](core/alex_rebalance.py).
 
 ### Fixed
 - **Expedition re-send `"mercenary already in use"` (`08.11`, `expedition_resend_fix`, always on)**:

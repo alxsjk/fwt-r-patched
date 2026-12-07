@@ -59,9 +59,7 @@ def apply_alex_awakening(
         CLIENT_CAVE_START,
         RELEASE_LATE_HOOK_EXPECTED,
         RELEASE_LATE_HOOK_SITE,
-        SPLASH_CAVE_VADDR,
         assemble_client_cave,
-        assemble_splash_cave,
     )
     from core.alex_awakening_native import _candidate_in_memory
 
@@ -78,45 +76,33 @@ def apply_alex_awakening(
         diagnostics=diagnostics,
         use_skill3_anim=use_skill3_anim,
     )
-    splash_bytes = assemble_splash_cave()
     loads = read_load_segments(reference)
     cave_offset = translate_vaddr(loads, CLIENT_CAVE_START, len(cave_bytes))
-    splash_offset = translate_vaddr(loads, SPLASH_CAVE_VADDR, len(splash_bytes))
     late_offset = translate_vaddr(loads, RELEASE_LATE_HOOK_SITE, len(late_branch))
-    for offset, size in (
-        (cave_offset, len(cave_bytes)),
-        (splash_offset, len(splash_bytes)),
-        (late_offset, len(late_branch)),
-    ):
+    for offset, size in ((cave_offset, len(cave_bytes)), (late_offset, len(late_branch))):
         if patched[offset:offset + size] != reference[offset:offset + size]:
             raise ValueError(f"Alex Awakening overlaps an existing patch at {offset:#x}")
     if patched[late_offset:late_offset + len(late_branch)] != RELEASE_LATE_HOOK_EXPECTED:
         raise ValueError("Unexpected post-AppSealing call")
     output[cave_offset:cave_offset + len(cave_bytes)] = cave_bytes
-    output[splash_offset:splash_offset + len(splash_bytes)] = splash_bytes
     output[late_offset:late_offset + len(late_branch)] = late_branch
     return bytes(output)
 
 
 def inspect_alex_awakening_native(data: bytes | bytearray) -> bool:
     """Independently check the fixed reference-build native patch fingerprints."""
-    from core.alex_awakening_client import (
-        SPLASH_CAVE_VADDR,
-        assemble_client_cave,
-        assemble_splash_cave,
-    )
+    from core.alex_awakening_client import assemble_client_cave
 
     raw = bytes(data)
     loads = read_load_segments(raw)
-    default_client = assemble_client_cave()[1]
-    splash_bytes = assemble_splash_cave()
+    client_cave_default = assemble_client_cave()[1]
+    client_cave_skill3 = assemble_client_cave(use_skill3_anim=True)[1]
     valid_client_hashes = {
-        hashlib.sha256(default_client).hexdigest(),
-        hashlib.sha256(assemble_client_cave(use_skill3_anim=True)[1]).hexdigest(),
+        hashlib.sha256(client_cave_default).hexdigest(),
+        hashlib.sha256(client_cave_skill3).hexdigest(),
     }
     hashes: tuple[tuple[int, int, set[str]], ...] = (
-        (0xB2EA8C, len(default_client), valid_client_hashes),
-        (SPLASH_CAVE_VADDR, len(splash_bytes), {hashlib.sha256(splash_bytes).hexdigest()}),
+        (0xB2EA8C, len(client_cave_default), valid_client_hashes),
         (0xB34D44, 524, {"080c6b41acf00777b178b811ff2cb34e65b79427e6a75605535a874327508091"}),
     )
     signatures = (

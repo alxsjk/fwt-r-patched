@@ -20,18 +20,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from core.alex_awakening_client import (
-    SPLASH_CAVE_SIZE as ALEX_SPLASH_CAVE_SIZE,
-)
-from core.alex_awakening_client import (
-    SPLASH_CAVE_VADDR as ALEX_SPLASH_CAVE_VADDR,
-)
-from core.alex_awakening_client import (
-    SPLASH_FLAG_SIZE as ALEX_SPLASH_FLAG_SIZE,
-)
-from core.alex_awakening_client import (
-    SPLASH_FLAG_VADDR as ALEX_SPLASH_FLAG_VADDR,
-)
 from core.alex_heros_mark import (
     ALEX_MARK_CLIENT_CAVE_MAX_SIZE,
     ALEX_MARK_CLIENT_CAVE_VADDR,
@@ -4020,11 +4008,6 @@ def validate_cave_layout() -> None:
         DAILY_RESET_CAVE_VADDR + DAILY_RESET_CAVE_SIZE,
     ))
     common_ranges.append((
-        "alex_awake_splash",
-        ALEX_SPLASH_CAVE_VADDR,
-        ALEX_SPLASH_CAVE_VADDR + ALEX_SPLASH_CAVE_SIZE,
-    ))
-    common_ranges.append((
         "max_stamina_999k",
         MAX_STAMINA_999K_CAVE_VADDR,
         MAX_STAMINA_999K_CAVE_VADDR + MAX_STAMINA_999K_CAVE_SIZE,
@@ -4109,11 +4092,6 @@ def validate_cave_layout() -> None:
             "daily_reset_battle_fix_scratch",
             DAILY_RESET_SCRATCH_VADDR,
             DAILY_RESET_SCRATCH_VADDR + DAILY_RESET_SCRATCH_SIZE,
-        ),
-        (
-            "alex_awake_splash_flag",
-            ALEX_SPLASH_FLAG_VADDR,
-            ALEX_SPLASH_FLAG_VADDR + ALEX_SPLASH_FLAG_SIZE,
         ),
         # Reserved ELF .data globals bordering our scratch slots
         ("g_manual_setequip_rotation_pair", 0xBE2CB8, 0xBE2CBC),

@@ -21,7 +21,6 @@ from elftools.elf.elffile import ELFFile
 
 import core.apk_tooling as apk_tooling
 import fwt_patcher
-from core.alex_awakening_client import SPLASH_CAVE_VADDR, assemble_splash_cave
 from core.core_patches import PatchOptions, PatchResult
 from core.dex_smali import ResourceContract
 from core.elf_mapping import read_load_segments, translate_vaddr
@@ -84,20 +83,14 @@ def _compose_server(reference: bytes, patched: bytes) -> bytes:
             raise ValueError(f"Skill fixture overlaps existing patch at {offset:#x}")
         output[offset:offset + size] = candidate[offset:offset + size]
     late_branch, cave_bytes = assemble_client_cave()
-    splash_bytes = assemble_splash_cave()
-    loads = read_load_segments(reference)
     (cave_off, cave_size), (late_off, late_size) = _client_ranges(reference)
-    splash_off = translate_vaddr(loads, SPLASH_CAVE_VADDR, len(splash_bytes))
     if patched[cave_off:cave_off + cave_size] != reference[cave_off:cave_off + cave_size]:
         raise ValueError(f"Client cave overlaps existing patch at {cave_off:#x}")
-    if patched[splash_off:splash_off + len(splash_bytes)] != reference[splash_off:splash_off + len(splash_bytes)]:
-        raise ValueError(f"Alex splash cave overlaps existing patch at {splash_off:#x}")
     if patched[late_off:late_off + late_size] != reference[late_off:late_off + late_size]:
         raise ValueError(f"Client hook overlaps existing patch at {late_off:#x}")
     if patched[late_off:late_off + late_size] != RELEASE_LATE_HOOK_EXPECTED:
         raise ValueError(f"Unexpected post-AppSealing call at {late_off:#x}")
     output[cave_off:cave_off + cave_size] = cave_bytes
-    output[splash_off:splash_off + len(splash_bytes)] = splash_bytes
     output[late_off:late_off + late_size] = late_branch
     return bytes(output)
 
