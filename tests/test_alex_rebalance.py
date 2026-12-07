@@ -117,7 +117,7 @@ def test_expected_skill_updates_geometry_effects_and_tooltips() -> None:
         DONOR_SWAP_EFFECT_ID,
         NEW_AWAKE_THORNBUSH_ID,
     )
-    assert "within 2 cells around the Boss and 1 cell around Alex" in awake["_tooltip"]
+    assert "within 1 cell around the Boss and 1 cell around Alex" in awake["_tooltip"]
     assert awake["_tooltip"] == AWAKE_THORNBUSH_TOOLTIP
 
     assert expected_skill_updates(jp_path, ALEX_SKILL_1_ID, "foo@2-3")["_tooltip"] == "foo@3-3"
