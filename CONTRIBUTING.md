@@ -2,7 +2,9 @@
 
 Thank you for your interest in **FWT Reborn Patch**.
 
-This repository is strictly maintainer-controlled (**authorial / BDFL model**): **`@alxsjk`** is the sole code owner and final reviewer for all changes. Direct pushes to `main` are disabled, and all Pull Requests require explicit approval from `@alxsjk` plus passing CI checks before merging.
+This repository is strictly maintainer-controlled (**authorial / BDFL model**): **`@alxsjk`** is the sole code owner and final reviewer for all changes. For contributors, direct pushes to `main` are gated by the `Restrict Rules` ruleset: every change must come through a Pull Request referencing an approved issue, with explicit approval from `@alxsjk` and passing CI checks before merging.
+
+**Maintainer exception (ruleset bypass).** As the repository owner, `@alxsjk` may push release commits, documentation syncs and other authorial changes directly to `main`. GitHub records such pushes as `Bypassed rule violations` for the `pull_request` rule and the `PR Policy (Approved Issue)` status check — that check only runs on pull requests, so it does not exist on a direct push. The four CI `test (...)` jobs (Ubuntu / Windows x Python 3.12 / 3.13) still run on the pushed commit and are expected to pass. This exception does not extend to external contributors, who must always use the approved-issue + PR flow.
 
 ---
 

@@ -19,6 +19,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **Documentation**: added a release version-parity and tagging checklist to
   `CONTRIBUTING.md` so version strings, example filenames and release tags stay
   synchronized on every bump.
+- **Documentation**: clarified the maintainer direct-push (ruleset bypass)
+  exception in `CONTRIBUTING.md`: the PR-and-checks gate applies to
+  contributors, while the owner may push authorial and release commits directly;
+  the four CI test jobs still run on those commits.
 
 ## [2.5.68] - 2026-12-07
 
