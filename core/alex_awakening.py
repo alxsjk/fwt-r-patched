@@ -117,13 +117,13 @@ def inspect_alex_awakening_native(data: bytes | bytearray) -> bool:
         if hashlib.sha256(raw[offset:offset + size]).hexdigest() not in expected_digests:
             return False
     chained_signatures: dict[int, set[str]] = {
-        0x9029B8: {"4c9a0814"},   # b 0xB292E8 (Sione -> Alex)
-        0x8C39D0: {"ac960914"},   # b 0xB29480
-        0x800E00: {"aca10c14"},   # b 0xB294B0
-        0xA3608C: {"cdcc0314"},   # b 0xB293C0
-        0x8C3B70: {"24960914"},   # b 0xB29400
-        0xA11EF4: {"535d0414"},   # b 0xB29440
-        0xAB3378: {"66d80194", "22d90194"},   # bl 0xB29510 (Sione) or bl 0xB29800 (awake clips)
+        0x9029B8: {"4c9a0814", "50aa0814"},   # b 0xB292E8 (Sione) or b 0xB2D2F8 (Kitty)
+        0x8C39D0: {"ac960914", "b0a60914"},   # b 0xB29480 (Sione) or b 0xB2D490 (Kitty)
+        0x800E00: {"aca10c14", "b0b10c14"},   # b 0xB294B0 (Sione) or b 0xB2D4C0 (Kitty)
+        0xA3608C: {"cdcc0314", "d1dc0314"},   # b 0xB293C0 (Sione) or b 0xB2D3D0 (Kitty)
+        0x8C3B70: {"24960914", "28a60914"},   # b 0xB29400 (Sione) or b 0xB2D410 (Kitty)
+        0xA11EF4: {"535d0414", "576d0414"},   # b 0xB29440 (Sione) or b 0xB2D450 (Kitty)
+        0xAB3378: {"66d80194", "6ae80194", "22d90194"},   # Sione / Kitty / awake clips
     }
     for address, expected_hex in signatures:
         expected = bytes.fromhex(expected_hex)

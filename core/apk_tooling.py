@@ -2771,6 +2771,48 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Sione Hero's Mark resources: {exc}")
 
+        if options.kitty_awakening:
+            from core.kitty_awakening_assets import prepare_kitty_awakening_assets
+
+            try:
+                kitty_assets = prepare_kitty_awakening_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(kitty_assets)
+                if log_fn:
+                    log_fn(f"Prepared Kitty Awakening in {len(kitty_assets)} resource tables")
+            except Exception as exc:
+                failures.append(f"Kitty Awakening resources: {exc}")
+
+        if options.kitty_rebalance:
+            from core.kitty_rebalance import prepare_kitty_rebalance_assets
+
+            try:
+                kitty_rebal = prepare_kitty_rebalance_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(kitty_rebal)
+                if log_fn:
+                    log_fn(f"Prepared Kitty Rebalance in {len(kitty_rebal)} resource tables")
+            except Exception as exc:
+                failures.append(f"Kitty Rebalance resources: {exc}")
+
+        if options.kitty_heros_mark:
+            from core.kitty_heros_mark import prepare_kitty_heros_mark_assets
+
+            try:
+                kitty_mark = prepare_kitty_heros_mark_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(kitty_mark)
+                if log_fn:
+                    log_fn(f"Prepared Kitty's Hero's Mark in {len(kitty_mark)} resource tables")
+            except Exception as exc:
+                failures.append(f"Kitty Hero's Mark resources: {exc}")
+
         if options.awake_animation_clips:
             from core.awake_animation_clips import prepare_awake_animation_assets
 
@@ -2897,6 +2939,9 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.sione_awakening
         or options.sione_rebalance
         or options.sione_heros_mark
+        or options.kitty_awakening
+        or options.kitty_rebalance
+        or options.kitty_heros_mark
         or options.awake_animation_clips
         or options.limit_break_cost_tenth
         or options.limit_break_cost_fixed

@@ -38,6 +38,7 @@ FEATURE_GROUPS = (
         Feature("01.08", "devil_boost_x10", "var_devil_boost_x10", "--devil-boost-x10", "Devil's Soul EXP boost x10"),
         Feature("01.09", "coocoo_exp_x2", "var_coocoo_exp_x2", "--coocoo-exp-x2", "Coocoo EXP bonus x2"),
         Feature("01.10", "coocoo_level_x2", "var_coocoo_level_x2", "--coocoo-level-x2", "Coocoo drop level x2"),
+        Feature("01.11", "story_skip_button", "var_story_skip_button", "--story-skip-button", "Story dialogue Skip button"),
     )),
     FeatureGroup("02", "Summons and shops", (
         Feature("02.01", "summon_rates", "var_summon", "--summon-rates", "Summon profile 70/20/10"),
@@ -197,6 +198,9 @@ FEATURE_GROUPS = (
         Feature("12.06", "sione_heros_mark", "var_sione_heros_mark", "--sione-heros-mark", "Sione's Hero's Mark — Black Bride's Book"),
         Feature("12.07", "mp_gem_bonus", "var_mp_gem_bonus", "--mp-gem-bonus", "MP Gem Bonus (Max MP from MP gems)"),
         Feature("12.08", "awake_animation_clips", "var_awake_animation_clips", "--awake-animation-clips", "Alex & Sione Simplified Awake Animations"),
+        Feature("12.09", "kitty_awakening", "var_kitty_awakening", "--kitty-awakening", "Kitty Awakening: Overdrive Cannonball"),
+        Feature("12.10", "kitty_rebalance", "var_kitty_rebalance", "--kitty-rebalance", "Kitty Skills 1-3, Passive & Lava Terrain Rebalance"),
+        Feature("12.11", "kitty_heros_mark", "var_kitty_heros_mark", "--kitty-heros-mark", "Kitty's Hero's Mark — Molten Core"),
     )),
     FeatureGroup("13", "Heroes and traits", (
         Feature("13.01", "trait_max_quality", "var_trait_max_quality", "--trait-max-quality", "Traits: Max quality on every roll"),

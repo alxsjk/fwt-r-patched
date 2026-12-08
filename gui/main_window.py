@@ -646,6 +646,9 @@ class MainWindow(tk.Tk):
         self.var_sione_awakening = tk.BooleanVar(value=True)
         self.var_sione_rebalance = tk.BooleanVar(value=True)
         self.var_sione_heros_mark = tk.BooleanVar(value=True)
+        self.var_kitty_awakening = tk.BooleanVar(value=True)
+        self.var_kitty_rebalance = tk.BooleanVar(value=True)
+        self.var_kitty_heros_mark = tk.BooleanVar(value=True)
         self.var_mp_gem_bonus = tk.BooleanVar(value=False)
         self.var_awake_animation_clips = tk.BooleanVar(value=True)
         self.var_basic_skill_max = tk.BooleanVar(value=True)
@@ -668,6 +671,7 @@ class MainWindow(tk.Tk):
         self.var_energy_flask_x10 = tk.BooleanVar(value=True)
         self.var_energy_flask_5h = tk.BooleanVar(value=True)
         self.var_max_stamina_999k = tk.BooleanVar(value=True)
+        self.var_story_skip_button = tk.BooleanVar(value=True)
         self.var_option_max_attributes = tk.BooleanVar(value=True)
         self.var_rune_box_random_type = tk.BooleanVar(value=True)
         self.var_rune_box_random_roll = tk.BooleanVar(value=True)
@@ -751,6 +755,9 @@ class MainWindow(tk.Tk):
             (self.var_sione_awakening, "Sione Awakening: Your worst nightmare", "Awaken Sione to 6★ and unlock Your worst nightmare (4-turn CD, S3 range/FX, Heuksa AoE/icon, 600-1200% damage, 300% DoT, conditional 16-25% current HP Poison)"),
             (self.var_sione_rebalance, "Sione Passive & Poison Terrain Rebalance", "Adds Poison as Sione's 2nd terrain advantage; From Death restores MP and permanently stacks +3,000 Atk on kill / +6,000 Atk on ally death up to 30,000"),
             (self.var_sione_heros_mark, "Sione's Hero's Mark — Black Bride's Book", "Skill 1 gains +4% to +40% damage (Lv1-10); with >=2 Scissors allies, grants +10% Final Skill Power and +20% Reflect Damage to all party members"),
+            (self.var_kitty_awakening, "Kitty Awakening: Overdrive Cannonball", "Awaken Kitty to 6★ (Red stones, 6★ stat growth) and unlock Overdrive Cannonball (MoMo Awake kit with Passive Reset)"),
+            (self.var_kitty_rebalance, "Kitty Skills 1-3, Passive & Lava Terrain Rebalance", "Adds Lava terrain advantage; S1 135-200% (Sione range, 3x3 AoE); S2 160-200% + 10-tile push + face-away + Stun; S3 200-250% + 60-100% DoT + 20-40% Weaken; Passive +1-10% Atk/enemy +5% even turns"),
+            (self.var_kitty_heros_mark, "Kitty's Hero's Mark — Molten Core", "Based on MoMo's mark: >=2 Lava heroes grant party +10% ATK & +10% Final Skill Power; at Lv10 all of Kitty's skills turn affected tiles into Lava"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
@@ -773,6 +780,7 @@ class MainWindow(tk.Tk):
             (self.var_energy_flask_x10, "Energy Flask x10 Stamina", "The Energy Flask awards 1000 stamina instead of 100 on each collection (windows unchanged)"),
             (self.var_energy_flask_5h, "Energy Flask 5-Hour Claim Windows", "Extends both daily Energy Flask collection windows from 3 hours to 5 hours (12:00-17:00 and 18:00-23:00)"),
             (self.var_max_stamina_999k, "Max Stamina Cap Raised (>999,999)", "Raises the client's 30,000 MaxStamina cap across all 7 checks in libil2cpp.so to 1,048,576"),
+            (self.var_story_skip_button, "Story Dialogue Skip Button", "Displays the native ScenarioSkipButton during Story (SubScenario) dialogues so unlocked hero stories can be skipped in one tap"),
             (self.var_option_max_attributes, "Option Rolls: Max Quality", "Every equipment option roll (potion, granted gear and re-roll) lands on the best value available for the attribute and the equipment grade; locked lines keep the stock handling"),
             (self.var_rune_box_random_type, "Rune Box: Random Type", "The 4-star random rune box rolls any of the three basic rune types (the stock table points it at a single type the roll rejects)"),
             (self.var_limit_break_cost_tenth, "Awake: 90% Cheaper Limit Break", "Creature transcend above level 70 charges a tenth of the gold and evolution items"),
@@ -1821,6 +1829,9 @@ class MainWindow(tk.Tk):
             sione_awakening=self.var_sione_awakening.get(),
             sione_rebalance=self.var_sione_rebalance.get(),
             sione_heros_mark=self.var_sione_heros_mark.get(),
+            kitty_awakening=self.var_kitty_awakening.get(),
+            kitty_rebalance=self.var_kitty_rebalance.get(),
+            kitty_heros_mark=self.var_kitty_heros_mark.get(),
             mp_gem_bonus=self.var_mp_gem_bonus.get(),
             awake_animation_clips=self.var_awake_animation_clips.get(),
             basic_skill_max=self.var_basic_skill_max.get(),
@@ -1849,6 +1860,7 @@ class MainWindow(tk.Tk):
             energy_flask_x10=self.var_energy_flask_x10.get(),
             energy_flask_5h=self.var_energy_flask_5h.get(),
             max_stamina_999k=self.var_max_stamina_999k.get(),
+            story_skip_button=self.var_story_skip_button.get(),
             option_max_attributes=self.var_option_max_attributes.get(),
             rune_box_random_type=self.var_rune_box_random_type.get(),
             rune_box_random_roll=self.var_rune_box_random_roll.get(),

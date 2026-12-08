@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.67. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.68. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -20,6 +20,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 01.08 | Devil's Soul EXP boost x10 | `--devil-boost-x10` | `devil_boost_x10` | `var_devil_boost_x10` | Yes |
 | 01.09 | Coocoo EXP bonus x2 | `--coocoo-exp-x2` | `coocoo_exp_x2` | `var_coocoo_exp_x2` | Yes |
 | 01.10 | Coocoo drop level x2 | `--coocoo-level-x2` | `coocoo_level_x2` | `var_coocoo_level_x2` | Yes |
+| 01.11 | Story dialogue Skip button (reuses native `ScenarioSkipButton` in Story / `SubScenario` dialogues) | `--story-skip-button` | `story_skip_button` | `var_story_skip_button` | Yes |
 
 ## 02 — Summons and shops
 
@@ -155,6 +156,9 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 12.06 | Sione's Hero's Mark — Black Bride's Book | `--sione-heros-mark` | `sione_heros_mark` | `var_sione_heros_mark` | Yes |
 | 12.07 | MP Gem Bonus (Max MP from MP gems) | `--mp-gem-bonus` | `mp_gem_bonus` | `var_mp_gem_bonus` | No (opt-in) |
 | 12.08 | Alex & Sione Simplified Awake Animations (`Paladin_Skill3` <- `Dominic_Skill3`, `Scione_Skill3` <- `Dojin_Skill3`) | `--awake-animation-clips` | `awake_animation_clips` | `var_awake_animation_clips` | Yes |
+| 12.09 | Kitty Awakening: Overdrive Cannonball (`0x110065 -> 0x110066`, Rock/Red stones, 6★ `_hpf=347`/`_apf=107.4`, MoMo Awake kit with Passive Reset) | `--kitty-awakening` | `kitty_awakening` | `var_kitty_awakening` | Yes |
+| 12.10 | Kitty Skills 1-3, Passive & Lava Terrain Rebalance (S1 135-200% Sione range / Amora 3×3 AoE; S2 160-200% + 10-tile push + face-away + Stun; S3 200-250% + 60-100% DoT + 20-40% Weaken; Passive +1-10% Atk/enemy +5% even turns; Glacier + Lava) | `--kitty-rebalance` | `kitty_rebalance` | `var_kitty_rebalance` | Yes |
+| 12.11 | Kitty's Hero's Mark — Molten Core (`0x11006110`, MoMo donor, +5%-20% Awake damage, `>= 2` Lava heroes party +10% ATK & +10% Final Skill Power; Lv10 runtime hook turns all Kitty skills' tiles into Lava) | `--kitty-heros-mark` | `kitty_heros_mark` | `var_kitty_heros_mark` | Yes |
 
 ## 13 — Heroes and traits
 

@@ -584,27 +584,29 @@ def inspect_sione_awakening_native(data: bytes | bytearray) -> bool:
     if raw[row_off:row_off + 24] != bytes(expected_row):
         return False
 
-    # Check branch sites point to Sione caves (or Awake Auto wrapper at 0xB29800 for 0xAB3378)
+    # Check branch sites point to Sione caves (or Kitty's chained caves / Awake Auto wrapper)
     late_off = translate_vaddr(loads, RELEASE_LATE_HOOK_SITE, 4)
     valid_late_words = {
         _asm(f"bl {SIONE_CLIENT_CAVE:#x}", RELEASE_LATE_HOOK_SITE),
+        _asm("bl 0xb2d520", RELEASE_LATE_HOOK_SITE),
         _asm("bl 0xb29800", RELEASE_LATE_HOOK_SITE),
     }
     if raw[late_off:late_off + 4] not in valid_late_words:
         return False
 
     checks = [
-        (_MISS, _asm(f"b {SIONE_REBIRTH_CAVE:#x}", _MISS)),
-        (_ID_HOOK_VADDR, _asm(f"b {SIONE_ID_CAVE:#x}", _ID_HOOK_VADDR)),
-        (_COST_HOOK_VADDR, _asm(f"b {SIONE_COST_CAVE:#x}", _COST_HOOK_VADDR)),
+        (_MISS, {_asm(f"b {SIONE_REBIRTH_CAVE:#x}", _MISS), _asm("b 0xb2d2f8", _MISS)}),
+        (_ID_HOOK_VADDR, {_asm(f"b {SIONE_ID_CAVE:#x}", _ID_HOOK_VADDR), _asm("b 0xb2d490", _ID_HOOK_VADDR)}),
+        (_COST_HOOK_VADDR, {_asm(f"b {SIONE_COST_CAVE:#x}", _COST_HOOK_VADDR), _asm("b 0xb2d4c0", _COST_HOOK_VADDR)}),
     ]
     for idx, (_name, site, *_rest) in enumerate(BACKWALK_SPECS):
         target = SIONE_BACKWALK_CAVE + idx * ALEX_BACKWALK_STRIDE
-        checks.append((site, _asm(f"b {target:#x}", site)))
+        kitty_target = 0xB2D3D0 + idx * ALEX_BACKWALK_STRIDE
+        checks.append((site, {_asm(f"b {target:#x}", site), _asm(f"b {kitty_target:#x}", site)}))
 
-    for addr, expected in checks:
-        off = translate_vaddr(loads, addr, len(expected))
-        if raw[off:off + len(expected)] != expected:
+    for addr, expected_set in checks:
+        off = translate_vaddr(loads, addr, 4)
+        if raw[off:off + 4] not in expected_set:
             return False
 
     # Check candidate cost row

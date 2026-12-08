@@ -356,6 +356,10 @@ from core.riddle_merc_cancel_fix import (
     RIDDLE_MERC_CANCEL_VADDR,
     inspect_riddle_merc_cancel_fix,
 )
+from core.story_skip_button import (
+    LATE_HOOK_SITE as STORY_SKIP_BUTTON_HOOK_SITE,
+)
+from core.story_skip_button import inspect_story_skip_button
 from core.surprise_transcendence_package import inspect_surprise_transcendence_package
 
 MIN_ELF_ALIGN = 16384
@@ -980,6 +984,21 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         _feature(reports, "sione_awakening", "Sione Awakening: Your worst nightmare", False, "Unknown", str(exc))
 
     try:
+        from core.kitty_awakening import inspect_kitty_awakening
+
+        active = inspect_kitty_awakening(so_bytes)
+        _feature(
+            reports,
+            "kitty_awakening",
+            "Kitty Awakening: Overdrive Cannonball",
+            active,
+            "Active" if active else "Original / Partial",
+            "Native and client anim hooks verified" if active else "Hooks not fully patched",
+        )
+    except Exception as exc:
+        _feature(reports, "kitty_awakening", "Kitty Awakening: Overdrive Cannonball", False, "Unknown", str(exc))
+
+    try:
         from core.awake_animation_clips import inspect_awake_animation_so
 
         active, details = inspect_awake_animation_so(raw_so)
@@ -1070,6 +1089,21 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         )
     except Exception as exc:
         _feature(reports, "sione_heros_mark", "Sione's Hero's Mark — Black Bride Book", False, "Unknown", str(exc))
+
+    try:
+        from core.kitty_heros_mark import inspect_kitty_heros_mark_native
+
+        active = inspect_kitty_heros_mark_native(so_bytes)
+        _feature(
+            reports,
+            "kitty_heros_mark",
+            "Kitty's Hero's Mark — Molten Core",
+            active,
+            "Active" if active else "Original / Partial",
+            "kIds 5 sites + Lv10 Lava client hook verified" if active else "Hooks not fully patched",
+        )
+    except Exception as exc:
+        _feature(reports, "kitty_heros_mark", "Kitty's Hero's Mark — Molten Core", False, "Unknown", str(exc))
 
     try:
         active = inspect_costume_packages(so_bytes, seg_offset)
@@ -1824,6 +1858,29 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "max_stamina_999k",
             "Max Stamina Cap Raised (>999,999)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-j. Story dialogue Skip button (post-Covault)
+    try:
+        active, detail = inspect_story_skip_button(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "story_skip_button",
+            "Story Dialogue Skip Button",
+            active,
+            "Active (ScenarioSkipButton enabled in Story / SubScenario dialogues)"
+            if active
+            else f"Original ({detail})",
+            f"0x{STORY_SKIP_BUTTON_HOOK_SITE:x}",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "story_skip_button",
+            "Story Dialogue Skip Button",
             False,
             "Unknown",
             str(exc),
@@ -3772,9 +3829,39 @@ def _inspect_apk_resources(
         missing_archive_detail=missing_detail or "Alex's Hero's Mark resource archive missing",
         missing_status=missing_status,
     )
+    from core.kitty_awakening_assets import inspect_kitty_awakening_assets
+    from core.kitty_heros_mark import inspect_kitty_heros_mark_assets
+    from core.kitty_rebalance import inspect_kitty_rebalance_assets
     from core.sione_awakening_assets import inspect_sione_awakening_assets
     from core.sione_heros_mark import inspect_sione_heros_mark_assets
     from core.sione_rebalance import inspect_sione_rebalance_assets
+
+    _reconcile_so_and_resource_report(
+        features,
+        key="kitty_awakening",
+        name="Kitty Awakening: Overdrive Cannonball",
+        active_status="Active",
+        inner_zip=inner_zip,
+        inspector=lambda z: (
+            (ok := inspect_kitty_awakening_assets(z)),
+            "27 datatables verified" if ok else "Kitty Awakening datatables incomplete",
+        ),
+        missing_archive_detail=missing_detail or "Kitty Awakening resource archive missing",
+        missing_status=missing_status,
+    )
+    _reconcile_so_and_resource_report(
+        features,
+        key="kitty_heros_mark",
+        name="Kitty's Hero's Mark — Molten Core",
+        active_status="Active (mark row, Awake overlap boost, Lava party set, Lv10 Lava hook)",
+        inner_zip=inner_zip,
+        inspector=lambda z: (
+            (ok := inspect_kitty_heros_mark_assets(z)),
+            "40 datatables verified" if ok else "Kitty Hero's Mark datatables incomplete",
+        ),
+        missing_archive_detail=missing_detail or "Kitty Hero's Mark resource archive missing",
+        missing_status=missing_status,
+    )
 
     _reconcile_so_and_resource_report(
         features,
@@ -4077,6 +4164,15 @@ def _inspect_apk_resources(
                 "24 datatables verified" if ok else "Sione Rebalance datatables incomplete",
             ),
         ),
+        (
+            "kitty_rebalance",
+            "Kitty Skills 1-3, Passive & Lava Terrain Rebalance",
+            "Active (Skills 1-3, Passive & Lava terrain)",
+            lambda z: (
+                (ok := inspect_kitty_rebalance_assets(z)),
+                "24 datatables verified" if ok else "Kitty Rebalance datatables incomplete",
+            ),
+        ),
     )
     if inner_zip is not None:
         for asset_key, asset_name, active_label, inspector_fn in asset_only_specs:
@@ -4336,6 +4432,12 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["sione_rebalance"] = "Sione Passive & Poison Terrain Rebalance"
     if options.sione_heros_mark:
         expected["sione_heros_mark"] = "Sione's Hero's Mark — Black Bride's Book"
+    if options.kitty_awakening:
+        expected["kitty_awakening"] = "Kitty Awakening: Overdrive Cannonball"
+    if options.kitty_rebalance:
+        expected["kitty_rebalance"] = "Kitty Skills 1-3, Passive & Lava Terrain Rebalance"
+    if options.kitty_heros_mark:
+        expected["kitty_heros_mark"] = "Kitty's Hero's Mark — Molten Core"
     if options.mp_gem_bonus:
         expected["mp_gem_bonus"] = "MP Gem Bonus (Max MP from MP gems)"
     if options.awake_animation_clips:
@@ -4368,6 +4470,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["energy_flask_5h"] = "Energy Flask 5-Hour Claim Windows"
     if options.max_stamina_999k:
         expected["max_stamina_999k"] = "Max Stamina Cap Raised (>999,999)"
+    if options.story_skip_button:
+        expected["story_skip_button"] = "Story Dialogue Skip Button"
     if options.option_max_attributes:
         expected["option_max_attributes"] = "Option Max Quality Rolls"
     if options.trait_max_quality:

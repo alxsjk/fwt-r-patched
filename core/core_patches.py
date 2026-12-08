@@ -170,6 +170,19 @@ from core.mythical_shop import apply_mythical_shop
 from core.perfect_gene_shop import apply_perfect_gene_shop
 from core.premium_shop import PREMIUM_SHOP_EXPECTED_EDITS, apply_premium_shop_rebalance
 from core.riddle_merc_cancel_fix import apply_riddle_merc_cancel_fix
+from core.story_skip_button import (
+    CAVE_SIZE as STORY_SKIP_BUTTON_CAVE_SIZE,
+)
+from core.story_skip_button import (
+    CAVE_VADDR as STORY_SKIP_BUTTON_CAVE_VADDR,
+)
+from core.story_skip_button import (
+    SCRATCH_SIZE as STORY_SKIP_BUTTON_SCRATCH_SIZE,
+)
+from core.story_skip_button import (
+    SCRATCH_VADDR as STORY_SKIP_BUTTON_SCRATCH_VADDR,
+)
+from core.story_skip_button import apply_story_skip_button
 from core.surprise_transcendence_package import apply_surprise_transcendence_package
 from core.version import APP_VERSION
 
@@ -2125,6 +2138,8 @@ EXPECTED_PATCH_COUNTS = {
     "alex_heros_mark": 8,
     "sione_awakening": 1,
     "sione_heros_mark": 5,
+    "kitty_awakening": 1,
+    "kitty_heros_mark": 6,
     "awake_animation_clips": 1,
     "basic_skill_max": 1,
     "rune_reveal": 1,
@@ -2147,6 +2162,7 @@ EXPECTED_PATCH_COUNTS = {
     "energy_flask_x10": 1,
     "energy_flask_5h": len(ENERGY_FLASK_5H_SITES),
     "max_stamina_999k": 2,
+    "story_skip_button": 1,
     "gold_cylinder_x10": 2,
     "mana_cylinder_x10": len(MANA_CYLINDER_X10_SITES),
     "event_coin_x10": 1,
@@ -2255,6 +2271,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "costume_shop_discount",
     "energy_flask_5h",
     "max_stamina_999k",
+    "story_skip_button",
     "surprise_transcendence_package",
     "costume_packages_all",
     "equipment_tier_upgrades",
@@ -2291,6 +2308,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "guild_raid_mercenary_gems",
     "alex_heros_mark",
     "sione_heros_mark",
+    "kitty_heros_mark",
     "mp_gem_bonus",
     "dev_log_dispatch",
     "dev_build_marker",
@@ -2480,12 +2498,15 @@ class PatchOptions:
     alex_rebalance: bool = False  # Rebalance Alex Skills 1-3, Passive, and Awake Thornbush
     sione_awakening: bool = False  # Original Sione Awakening and "Your worst nightmare" (12.04)
     sione_rebalance: bool = False  # Sione Passive 30k Atk stack & Poison terrain (12.05)
+    kitty_awakening: bool = False  # Original Kitty Awakening and "Overdrive Cannonball" (12.09)
+    kitty_rebalance: bool = False  # Kitty Skills 1-3, Passive & Lava terrain rebalance (12.10)
     costume_packages_all: bool = False  # One copy of each eligible owned costume
     equipment_tier_upgrades: bool = False  # One hammer completes each tier
     recycle_six_star: bool = False        # Recycling grants a native 6★ equipment
     energy_flask_x10: bool = False   # Energy Flask awards 1000 stamina instead of 100
     energy_flask_5h: bool = False    # Energy Flask claim windows extended 3h -> 5h (06.11)
     max_stamina_999k: bool = False   # Raise client MaxStamina cap from 30,000 to >999,999 (06.12)
+    story_skip_button: bool = False  # Story dialogue Skip button in SubScenario (01.11)
     option_max_attributes: bool = False  # option-change potion rolls the best attributes
     rune_box_random_type: bool = False   # 4★ random rune box rolls any of the three types
     rune_quality_factor: int = 0         # 0 = off; N scales the rune attribute-quality bonus
@@ -2537,6 +2558,7 @@ class PatchOptions:
     guild_raid_mercenary_gems: bool = False  # Bridge synthetic negative equip_idx on Guild Raid mercenaries so socketed gems apply
     alex_heros_mark: bool = False  # Alex's Hero's Mark "The Unbroken Lance" (12.03)
     sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
+    kitty_heros_mark: bool = False  # Kitty's Hero's Mark "Molten Core" + Lv10 Lava hook (12.11)
     mp_gem_bonus: bool = False  # MP gems grant Max MP bonus via StatContainer hook (12.07, opt-in)
     awake_animation_clips: bool = False  # Inject donor _Skill3 Awake clips for Alex & Sione (12.08)
     basic_skill_max: bool = False  # Basic skills 1-4 one-click max upgrade toward Lv. 10 (13.06)
@@ -3809,6 +3831,8 @@ def validate_cave_layout() -> None:
     common_ranges.append(("sione_awakening_native", 0xB292E8, 0xB29800))
     common_ranges.append(("awake_animation_clips_auto", 0xB29800, 0xB29980))
     common_ranges.append(("sione_heros_mark_server", 0xB30B24, 0xB30BC4))
+    common_ranges.append(("kitty_awakening_native", 0xB2D2F8, 0xB2D8D8))
+    common_ranges.append(("kitty_heros_mark", 0xB2E0F4, 0xB2E630))
     common_ranges.append(("equipment_guaranteed_10", 0xB35DE4, 0xB36080))
     common_ranges.append(("rune_max_upgrade", 0xB36080, 0xB360A0))
     common_ranges.append(("rune_guaranteed_15", 0xB360A0, 0xB36100))
@@ -4012,6 +4036,11 @@ def validate_cave_layout() -> None:
         MAX_STAMINA_999K_CAVE_VADDR,
         MAX_STAMINA_999K_CAVE_VADDR + MAX_STAMINA_999K_CAVE_SIZE,
     ))
+    common_ranges.append((
+        "story_skip_button",
+        STORY_SKIP_BUTTON_CAVE_VADDR,
+        STORY_SKIP_BUTTON_CAVE_VADDR + STORY_SKIP_BUTTON_CAVE_SIZE,
+    ))
 
     # The 0xB33634 client-patcher slot is shared between two mutually-exclusive
     # profiles; verify both against all permanent caves and against siblings.
@@ -4093,6 +4122,12 @@ def validate_cave_layout() -> None:
             DAILY_RESET_SCRATCH_VADDR,
             DAILY_RESET_SCRATCH_VADDR + DAILY_RESET_SCRATCH_SIZE,
         ),
+        (
+            "story_skip_button_scratch",
+            STORY_SKIP_BUTTON_SCRATCH_VADDR,
+            STORY_SKIP_BUTTON_SCRATCH_VADDR + STORY_SKIP_BUTTON_SCRATCH_SIZE,
+        ),
+        ("kitty_awakening_scratch", 0xBE6B58, 0xBE6BB8),
         # Reserved ELF .data globals bordering our scratch slots
         ("g_manual_setequip_rotation_pair", 0xBE2CB8, 0xBE2CBC),
         ("__emutls_weighted_summon_rng", 0xBE2CC0, 0xBE2CE0),
@@ -7831,12 +7866,14 @@ def validate_patch_options(options: PatchOptions) -> None:
         raise ValueError("Alex Awakening requires the exact reference build; --force is unsupported.")
     if options.sione_awakening and options.allow_unknown:
         raise ValueError("Sione Awakening requires the exact reference build; --force is unsupported.")
+    if options.kitty_awakening and options.allow_unknown:
+        raise ValueError("Kitty Awakening requires the exact reference build; --force is unsupported.")
     if options.awake_animation_clips and not (
-        options.alex_awakening or options.sione_awakening
+        options.alex_awakening or options.sione_awakening or options.kitty_awakening
     ):
         raise ValueError(
-            "Awake Animation Clips (--awake-animation-clips) requires --alex-awakening "
-            "and/or --sione-awakening."
+            "Awake Animation Clips (--awake-animation-clips) requires --alex-awakening, "
+            "--sione-awakening, and/or --kitty-awakening."
         )
 
     if options.summon_rates and options.summon_rates_50_30_20:
@@ -8098,6 +8135,8 @@ def apply_all_patches(
         record("energy_flask_5h", apply_energy_flask_5h_so(so_buf, seg_offset))
     if options.max_stamina_999k:
         record("max_stamina_999k", apply_max_stamina_999k(so_buf, seg_offset))
+    if options.story_skip_button:
+        record("story_skip_button", apply_story_skip_button(so_buf, seg_offset))
     if options.option_max_attributes:
         record("option_max_attributes", apply_option_max_attributes(so_buf))
     if options.rune_box_random_type:
@@ -8223,6 +8262,11 @@ def apply_all_patches(
 
         so_buf[:] = apply_sione_heros_mark_native(canonical_before, bytes(so_buf))
         record("sione_heros_mark", 5)
+    if options.kitty_heros_mark:
+        from core.kitty_heros_mark import apply_kitty_heros_mark_native
+
+        so_buf[:] = apply_kitty_heros_mark_native(canonical_before, bytes(so_buf))
+        record("kitty_heros_mark", 6)
 
     if options.mp_gem_bonus:
         record("mp_gem_bonus", apply_mp_gem_bonus(so_buf, seg_offset))
@@ -8323,7 +8367,8 @@ def apply_all_patches(
         options.dev,
         patch_count=len(applied)
         + (1 if options.alex_awakening else 0)
-        + (1 if options.sione_awakening else 0),
+        + (1 if options.sione_awakening else 0)
+        + (1 if options.kitty_awakening else 0),
     ).items():
         record(dev_key, dev_value)
 
@@ -8361,6 +8406,15 @@ def apply_all_patches(
             use_skill3_anim=options.awake_animation_clips,
         )
         record("sione_awakening", 1)
+    if options.kitty_awakening:
+        from core.kitty_awakening import apply_kitty_awakening
+
+        patched_so = apply_kitty_awakening(
+            so_bytes,
+            patched_so,
+            use_skill3_anim=options.awake_animation_clips,
+        )
+        record("kitty_awakening", 1)
     if options.awake_animation_clips:
         from core.awake_animation_clips import apply_awake_animation_so
 
@@ -8369,6 +8423,7 @@ def apply_all_patches(
             patched_so,
             alex_awakening=options.alex_awakening,
             sione_awakening=options.sione_awakening,
+            kitty_awakening=options.kitty_awakening,
         )
         record("awake_animation_clips", 1)
     if options.basic_skill_max:

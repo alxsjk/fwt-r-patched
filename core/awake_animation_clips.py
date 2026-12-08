@@ -428,6 +428,7 @@ def build_awake_auto_cave(
     *,
     alex_awakening: bool,
     sione_awakening: bool,
+    kitty_awakening: bool = False,
 ) -> bytes:
     """Assemble the wrapper + Auto-Battle ``ExcuteAttackStateWithAwakeningSkill`` cave."""
     from core.alex_awakening_client import (
@@ -438,17 +439,28 @@ def build_awake_auto_cave(
         _load_il2cpp_base,
         _mov32,
     )
+    from core.kitty_awakening_native import (
+        KITTY_AWAKE_SKILL_ID,
+        KITTY_CLIENT_CAVE,
+    )
     from core.sione_awakening_native import (
         ALEX_AWAKE_SKILL_ID,
         SIONE_AWAKE_SKILL_ID,
         SIONE_CLIENT_CAVE,
     )
 
-    if not (alex_awakening or sione_awakening):
-        raise ValueError("build_awake_auto_cave requires alex_awakening and/or sione_awakening")
+    if not (alex_awakening or sione_awakening or kitty_awakening):
+        raise ValueError("build_awake_auto_cave requires alex_awakening, sione_awakening, and/or kitty_awakening")
 
-    prev_target = SIONE_CLIENT_CAVE if sione_awakening else CLIENT_CAVE_START
+    if kitty_awakening:
+        prev_target = KITTY_CLIENT_CAVE
+    elif sione_awakening:
+        prev_target = SIONE_CLIENT_CAVE
+    else:
+        prev_target = CLIENT_CAVE_START
     target_ids: list[int] = []
+    if kitty_awakening:
+        target_ids.append(KITTY_AWAKE_SKILL_ID)
     if sione_awakening:
         target_ids.append(SIONE_AWAKE_SKILL_ID)
     if alex_awakening:
@@ -551,14 +563,16 @@ def apply_awake_animation_so(
     *,
     alex_awakening: bool,
     sione_awakening: bool,
+    kitty_awakening: bool = False,
 ) -> bytes:
     """Chain Auto-Battle ``AttackState`` redirection into ``AWAKE_AUTO_CAVE_VADDR``."""
     from core.alex_awakening_client import CLIENT_CAVE_START, RELEASE_LATE_HOOK_SITE
     from core.elf_mapping import read_load_segments, translate_vaddr
+    from core.kitty_awakening_native import KITTY_CLIENT_CAVE
     from core.sione_awakening_native import SIONE_CLIENT_CAVE
 
-    if not (alex_awakening or sione_awakening):
-        raise ValueError("apply_awake_animation_so requires alex_awakening and/or sione_awakening")
+    if not (alex_awakening or sione_awakening or kitty_awakening):
+        raise ValueError("apply_awake_animation_so requires alex_awakening, sione_awakening, and/or kitty_awakening")
     if len(reference) != len(patched):
         raise ValueError("Unexpected patched server length")
 
@@ -567,13 +581,19 @@ def apply_awake_animation_so(
     cave_bytes = build_awake_auto_cave(
         alex_awakening=alex_awakening,
         sione_awakening=sione_awakening,
+        kitty_awakening=kitty_awakening,
     )
     cave_off = translate_vaddr(loads, AWAKE_AUTO_CAVE_VADDR, AWAKE_AUTO_CAVE_SIZE)
     ref_cave_off = translate_vaddr(ref_loads, AWAKE_AUTO_CAVE_VADDR, AWAKE_AUTO_CAVE_SIZE)
     if patched[cave_off:cave_off + AWAKE_AUTO_CAVE_SIZE] != reference[ref_cave_off:ref_cave_off + AWAKE_AUTO_CAVE_SIZE]:
         raise ValueError(f"Awake animation auto cave overlaps an existing patch at {AWAKE_AUTO_CAVE_VADDR:#x}")
 
-    prev_target = SIONE_CLIENT_CAVE if sione_awakening else CLIENT_CAVE_START
+    if kitty_awakening:
+        prev_target = KITTY_CLIENT_CAVE
+    elif sione_awakening:
+        prev_target = SIONE_CLIENT_CAVE
+    else:
+        prev_target = CLIENT_CAVE_START
     expected_prev_bl = _asm(f"bl {prev_target:#x}", RELEASE_LATE_HOOK_SITE)
     late_off = translate_vaddr(loads, RELEASE_LATE_HOOK_SITE, 4)
     if patched[late_off:late_off + 4] != expected_prev_bl:
@@ -604,20 +624,29 @@ def inspect_awake_animation_so(data: bytes | bytearray) -> tuple[bool, str]:
     if raw[late_off:late_off + 4] != _asm(f"bl {AWAKE_AUTO_CAVE_VADDR:#x}", RELEASE_LATE_HOOK_SITE):
         return False, "Awake animation Auto-Battle wrapper not installed"
 
-    matched_combo: tuple[bool, bool] | None = None
-    for alex_on, sione_on in ((True, True), (True, False), (False, True)):
+    matched_combo: tuple[bool, bool, bool] | None = None
+    for alex_on, sione_on, kitty_on in (
+        (True, True, True),
+        (True, True, False),
+        (True, False, True),
+        (False, True, True),
+        (True, False, False),
+        (False, True, False),
+        (False, False, True),
+    ):
         expected_auto = build_awake_auto_cave(
             alex_awakening=alex_on,
             sione_awakening=sione_on,
+            kitty_awakening=kitty_on,
         )
         cave_off = translate_vaddr(loads, AWAKE_AUTO_CAVE_VADDR, len(expected_auto))
         if raw[cave_off:cave_off + len(expected_auto)] == expected_auto:
-            matched_combo = (alex_on, sione_on)
+            matched_combo = (alex_on, sione_on, kitty_on)
             break
     if matched_combo is None:
         return False, "Awake animation Auto-Battle cave mismatch"
 
-    alex_on, sione_on = matched_combo
+    alex_on, sione_on, kitty_on = matched_combo
     if alex_on:
         _, expected_alex = assemble_client_cave(diagnostics=False, use_skill3_anim=True)
         alex_off = translate_vaddr(loads, CLIENT_CAVE_START, len(expected_alex))
@@ -629,5 +658,9 @@ def inspect_awake_animation_so(data: bytes | bytearray) -> tuple[bool, str]:
         if raw[sione_off:sione_off + len(expected_sione)] != expected_sione:
             return False, "Sione client hook still selects Skill2 instead of Skill3 (0x10)"
 
-    targets = "+".join(label for label, flag in (("Alex", alex_on), ("Sione", sione_on)) if flag)
+    targets = "+".join(
+        label
+        for label, flag in (("Alex", alex_on), ("Sione", sione_on), ("Kitty", kitty_on))
+        if flag
+    )
     return True, f"slot-16 Skill3 + Auto-Battle AttackState verified ({targets})"

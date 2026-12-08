@@ -7,6 +7,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.68] - 2026-12-07
+
+### Added
+- **Story Dialogue Skip Button (`01.11`, `--story-skip-button`, in `--all`)**:
+  - Added [`core/story_skip_button.py`](core/story_skip_button.py) (post-Covault installer at `0xAB3368` -> cave `0xB323EC..0xB329B8`, RW scratch `0xBE6B48..0xBE6B58`) hooking `DialogGUI.OpenDialogueWindow` (`0x1787194`), `ScenarioSkipButton.OnSkipSceneButtonPressed + 0x60` (`0x1AB1970`), and `SubSceneDialogueMgr.OnCloseDialogEvent` (`0x1D24104`) so the native dungeon `ScenarioSkipButton` appears during Lobby Story (`SubScenario`) dialogues and skips straight to story completion (`READ_SUB_STORY`) in one tap while leaving dungeon cutscenes untouched.
+- **Kitty Awakening, Rebalance & Hero's Mark (`12.09`–`12.11`, included in `--all`)**:
+  - `12.09` (`--kitty-awakening`, [`core/kitty_awakening.py`](core/kitty_awakening.py), [`core/kitty_awakening_assets.py`](core/kitty_awakening_assets.py), [`core/kitty_awakening_native.py`](core/kitty_awakening_native.py)): enables Kitty's 5★→6★ Awakening (`0x110065 → 0x110066`, Rock/Red Awakening Stones `2228245` via Momo donor `0xBA33C8`, 6★ stat growth `_hpf = 347`, `_apf = 107.4`) and unlocks **"Overdrive Cannonball"** (`0x100065`, cloned from MoMo's Awake with Passive Reset `t=165`, `44k–80k` Defense-ignoring damage, and `172%–235.9%` Attack damage).
+  - `12.10` (`--kitty-rebalance`, [`core/kitty_rebalance.py`](core/kitty_rebalance.py)): adds **Lava** (`_moveType1 = 6`) as Kitty's 2nd terrain advantage alongside Glacier, and rebalances Skill 1 (`135%–200%`, Sione range `(5, 0)`, Amora 3×3 AoE `(1, 1)`), Skill 2 (`160%–200%`, 10-tile knockback, Khun face-away `t=207`, keeps Stun), Skill 3 (`200%–250%`, `60%–100%` DoT, `20%–40%` Weakening), and Passive (`+1%–10%` Atk per enemy, `+5%` Atk on even turns, keeps odd-turn HP recovery).
+  - `12.11` (`--kitty-heros-mark`, [`core/kitty_heros_mark.py`](core/kitty_heros_mark.py)): adds **"Molten Core"** (`0x11006110`, cloned from MoMo's mark, `+5%–20%` Awake damage boost across Lv 1–10) with a `>= 2` Lava Terrain party set effect (`+10%` ATK and `+10%` Final Skill Power for all allies) plus a post-Covault `Character::TakeSkill` (`0x1F06D10`) runtime hook (`0xAB32FC` -> `0xB2E198`) that turns all of Kitty's active skills' affected tiles into **Lava** (`MovingType.Lava = 6`) once the mark reaches Lv 10.
+
 ## [2.5.67] - 2026-12-07
 
 ### Added
