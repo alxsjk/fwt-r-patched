@@ -48,6 +48,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **Documentation**: synced the `pydantic-settings` pin in `PATCH_SPEC.md`
   section 2.4 with the actual `2.16.4` requirement.
 
+- **Toolchain**: pinned the documented REA invocation to `@6.8.0` in
+  `AGENTS.md` and `PATCH_SPEC.md` (npm `@latest` now resolves to 7.0.0,
+  which rejects the FWT `--binary` workflow) and corrected the Node.js
+  entry from `24.22.1` / Windows workstation to `26.12.1` on the Linux host
+  over SSH. Windows support stays in the project because CI still tests
+  `windows-latest`.
+
 ## [2.5.68] - 2026-12-07
 
 ### Added

@@ -166,13 +166,13 @@ to modify an arbitrary raw ELF; use `read_load_segments()` and
 | Tool | Pinned Version | Role | Status |
 |---|---:|---|---|
 | frida-tools | 14.13.2 | Locate/validate RVAs, dump decrypted `libil2cpp.so`, test hooks | Available for runtime client inspection |
-| REA | 6.8.0 (`npx rea-agents@latest`) | RE MCP/CLI: IL2CPP metadata, APK, ADB, ELF, pcap | Tested; decoded FWT metadata |
-| Node.js | 24.22.1 (local) | REA runtime requirement | Installed on Windows workstation |
+| REA | 6.8.0 (`npx rea-agents@6.8.0`) | RE MCP/CLI: IL2CPP metadata, APK, ADB, ELF, pcap | Tested; decoded FWT metadata |
+| Node.js | 26.12.1 (local, Linux host) | REA runtime requirement | Available on the Linux workstation over SSH; no Windows clone is used |
 
 **REA findings on FWT:**
 
 ```bash
-npx -y rea-agents@latest inspect-il2cpp-metadata \
+npx -y rea-agents@6.8.0 inspect-il2cpp-metadata \
   global-metadata.dat --binary libil2cpp.so --detail summary \
   --evidence_output evidence-il2cpp
 ```
