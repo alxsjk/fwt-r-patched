@@ -21,8 +21,8 @@ cryptography==50.0.2
 Pillow==13.0.0
 
 # Data manipulation and exploration
-polars[rtcompat]==2.1.0
-pandas==3.1.1
+polars[rtcompat]==2.2.0
+pandas==3.1.2
 # DuckDB 2.x requires x86-64-v3 (AVX2). This project also supports legacy
 # x86-64 CPUs, so the runtime file pins the AVX2-free 1.5.x line.
 duckdb==1.5.6
@@ -35,5 +35,5 @@ rich==15.0.0
 typer==0.29.3
 click==8.5.1
 python-dotenv==1.2.4
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
 adbutils==2.12.0

@@ -156,16 +156,16 @@ to modify an arbitrary raw ELF; use `read_load_segments()` and
 | Ghidra | 12.2 (JDK 25) | C++/ARM64 decompilation | Decompiled `refresh_laboratory_charge_state`, `laboratory_use_fields`, `use_potion`, `charge`, and `issue` |
 | pwntools | 4.15.0 (isolated venv) | `ELF`, ROP, parsing, and REA integration | Optional isolated venv for ELF/ROP helpers |
 
-> **pwntools + unicorn:** `pwntools 4.15.0` excludes `unicorn 2.1.3/2.1.4` in its
+> **pwntools + unicorn:** `pwntools 4.15.1` excludes `unicorn 2.1.3/2.1.4` in its
 > package metadata. The isolated venv uses `unicorn 2.1.4` (prebuilt wheel) and
-> `pwntools 4.15.0 --no-deps`; `from pwn import ELF` works normally. `pip check`
+> `pwntools 4.15.1 --no-deps`; `from pwn import ELF` works normally. `pip check`
 > only reports that metadata exclusion, which does not affect ELF parsing.
 
 ### 2.3 Client Runtime / IL2CPP
 
 | Tool | Pinned Version | Role | Status |
 |---|---:|---|---|
-| frida-tools | 14.13.0 | Locate/validate RVAs, dump decrypted `libil2cpp.so`, test hooks | Available for runtime client inspection |
+| frida-tools | 14.13.2 | Locate/validate RVAs, dump decrypted `libil2cpp.so`, test hooks | Available for runtime client inspection |
 | REA | 6.8.0 (`npx rea-agents@latest`) | RE MCP/CLI: IL2CPP metadata, APK, ADB, ELF, pcap | Tested; decoded FWT metadata |
 | Node.js | 24.22.1 (local) | REA runtime requirement | Installed on Windows workstation |
 
@@ -189,14 +189,14 @@ npx -y rea-agents@latest inspect-il2cpp-metadata \
 
 | Tool | Pinned Version | Role |
 |---|---:|---|
-| polars | 2.1.0 (`rtcompat`) | Fast tabular analysis; compatible with CPUs lacking AVX2 |
-| pandas | 3.1.1 | Tabular/CSV/JSON analysis |
+| polars | 2.2.0 (`rtcompat`) | Fast tabular analysis; compatible with CPUs lacking AVX2 |
+| pandas | 3.1.2 | Tabular/CSV/JSON analysis |
 | duckdb | 2.0.0 (1.5.6 on legacy CPUs) | SQL over JSON/CSV; 2.x requires AVX2/BMI2 |
 | orjson | 3.13.0 | Fast JSON serialization |
 | ijson | 3.6.0 | Streaming parser for large JSON files |
 | jmespath | 1.1.0 | JSON querying |
 | rich | 15.0.0 | Rich terminal formatting (optional) |
-| typer/click | 0.28.0 / 8.5.1 | CLI helpers (optional) |
+| typer/click | 0.29.3 / 8.5.1 | CLI helpers (optional) |
 | pydantic-settings | 2.16.2 | Typed settings (optional) |
 | adbutils | 2.12.0 | Python ADB library (optional; patcher uses `subprocess`) |
 | UnityPy | 1.25.4 (via `uv --with`) | Read/repack `.unity3d` datatables (e.g., `laboratorycount`) |

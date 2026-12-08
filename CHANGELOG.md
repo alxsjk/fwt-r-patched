@@ -24,6 +24,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
   contributors, while the owner may push authorial and release commits directly;
   the four CI test jobs still run on those commits.
 
+- **Dependencies**: bumped compatibility-safe pins — `pandas 3.1.1 -> 3.1.2`,
+  `pydantic-settings 2.16.3 -> 2.16.4`, `hypothesis 6.170.27 -> 6.170.34`,
+  `pwntools 4.15.0 -> 4.15.1` (patch), and `polars[rtcompat] 2.1.0 -> 2.2.0`
+  (minor). `polars 2.2.0` declares upstream breaking changes, but no tracked
+  code imports polars and the `rtcompat` extra plus `requires_python >=3.11`
+  are unchanged, so the project has no affected call sites. `websockets 13.1`
+  (frida-tools requires `<14`), `duckdb 1.5.6` (2.x requires AVX2), and major
+  bumps `cryptography 51.0.1`, REA `7.0.0` and Node.js 26 remain intentionally
+  held back; see `docs/PATCH_SPEC.md` sections 2.2-2.4.
+- **Documentation**: synced the `PATCH_SPEC.md` toolchain table with the
+  actual pins (`frida-tools 14.13.2`, `typer 0.29.3`, `pwntools 4.15.1`).
+
 ## [2.5.68] - 2026-12-07
 
 ### Added
