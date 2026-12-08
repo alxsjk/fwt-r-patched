@@ -1,6 +1,6 @@
-# FWT Re-Patched — Technical Specification of Patches & Tooling
+# FWT Reborn Patch — Technical Specification of Patches & Tooling
 
-> Living document. Last updated: 2026-11-26.
+> Living document. Last updated: 2026-12-08.
 >
 > Scope: Korean offline APK of Fantasy War Tactics **0.682 v1574**, embedded local
 > server (`libfwt_local_server.so`), IL2CPP client (`libil2cpp.so`), and DEX
@@ -20,9 +20,9 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `main` (post-`2.5.65`), `--all` enables **85** selectable features (plus default 16 KB alignment and the 6 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, `dungeon_recom_info`, `riddle_merc_cancel_fix`, and `dungeon_retreat_fix` fixes; see [FEATURE_CATALOG.md](FEATURE_CATALOG.md)).
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.68`, the authoritative `--all` set is the **92** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 6 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, `dungeon_recom_info`, `riddle_merc_cancel_fix`, and `dungeon_retreat_fix` fixes). The December 2026 additions are catalog rows `66`–`71` below and their technical entries at the end of this document.
 
-## Original hero modifications (12.01–12.03)
+## Original hero modifications (12.01–12.11)
 
 Feature `12.01` (`--alex-awakening`, `PatchOptions.alex_awakening`) adds Alex's
 5★→6★ Awakening and Destiny Lance in 2.5.45. The implementation updates the
@@ -307,6 +307,12 @@ Status legend:
 | 63 | `riddle_merc_cancel_fix` | VIP Mystery Dungeon Mercenary Cancel Fix | SO | `RIDDLE_START` `pending_battles` gate `0x804C84` (`tbz w19, #0, #0x804d24` -> `b #0x804d24`) | Always-on bug fix (`08.09`); prevents ticket lockout when cancelling mercenary selection |
 | 64 | `dungeon_retreat_fix` | Dungeon Retreat/Defeat Result Fix | SO | `dispatch_json_impl`: `0x8080B0` (`GAME_RESULT` `cbz w8, #0x810740` -> `nop`), `0x81115C` (`INFINITY_RESULT_GAME` `b.ne #0x8117e0` -> `nop`), `0x812B80` (`TOG_RESULT_GAME` `cbz w8, #0x813168` -> `nop`), `0x8167BC` (`RIDDLE_RESULT` `cbz w8, #0x81d7f0` -> `nop`) | Always-on bug fix (`08.10`); prevents false `ERROR: -101` (`"Not enough Crystals."`) when giving up or losing in battle while suppressing win rewards and clearing `pending_battles` |
 | 65 | `awake_animation_clips` | Alex & Sione Simplified Awake Animations | SO (runtime client) + Resources (`assets/fwt_resources_v1.zip` -> `character/player/{paladin,scione}.unity3d`) | Clones `Dominic_Skill3` -> `Paladin_Skill3` (`3.57s`) and `Dojin_Skill3` -> `Scione_Skill3` (`3.67s`) at `_animationNames[16]`; switches `SkillContainer::get_animationType` (`0x2022FA0`) return from `3` (`Skill2`) to `0x10` (slot 16) in `12.01`/`12.04`; chains `0xAB3378` -> cave `0xB29800..0xB29980` to redirect Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) -> `0x1A390F8` (`AttackState`) | Default (`12.08`; included in `--all`, requires `--alex-awakening` and/or `--sione-awakening`) |
+| 66 | `story_skip_button` | Story Dialogue Skip Button | SO (runtime client) + RW scratch | post-Covault epilogue word `0xAB3368`; cave `0xB323EC..0xB329D8` (1,516 B); client RVAs `0x1787194` / `0x1AB1970` / `0x1D24104`; scratch `0xBE6B48..0xBE6B58` | Active (`01.11`, 2.5.68) |
+| 67 | `costume_shop_discount` | Costume Shop 90% Discount (Hero & Lord) | SO (`.rodata` JSON) | in-place `"shop_kind":22` / `"item_category":16` `price_jewelry` -> `max(1, price // 10)`; leading-space padding preserves byte length, no cave | Active (`02.14`, 2.5.67) |
+| 68 | `kitty_awakening` | Kitty Awakening: Overdrive Cannonball | SO + assets | `0x110065` -> `0x110066`; Momo donor `0xBA33C8`; `_skill4` -> `0x100065`; cave `0xB2D2F8..0xB2D8D8` (1,504 B) | Active (`12.09`, 2.5.68) |
+| 69 | `kitty_rebalance` | Kitty Skills, Passive & Lava Terrain | assets (24 UnityFS tables) | creature rows `0x110061..0x110066` / `0x310065`; `_moveType1 = 6` (Lava); effect IDs `0x10006101`–`0x10006106` | Active (`12.10`, 2.5.68) |
+| 70 | `kitty_heros_mark` | Kitty's Hero's Mark — Molten Core | SO + assets + runtime client | `soulgearId 0x11006110`; overlap group `20565`, set group `30065`, set skill `0xB12065`; server cave `0xB2E0F4..0xB2E194`; Lv10 hook `0xB2E198..0xB2E630` via `0xAB32FC` | Active (`12.11`, 2.5.68) |
+| 71 | `basic_skill_max` | Basic Skills 1-4 One-Click Max Upgrade | SO | `SKILL_LEVELUP_CREATURE` call `0x800E40` -> `level_up` `0x8C4A54`; gene split `0x8C4CF0`; cave `0xB3B608..0xB3BA84` (1,148 B) | Active (`13.06`, 2.5.65) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -1956,3 +1962,108 @@ handling.
 - Reference patch count: 1 (auto wrapper cave + chained `0xAB3378` branch).
   Covered by Capstone + Unicorn emulation and APK inspection tests in
   `tests/test_awake_animation_clips.py`.
+
+#### 66. `story_skip_button` — Story Dialogue Skip Button (`01.11`, 2.5.68)
+
+- Implementation: [`core/story_skip_button.py`](../core/story_skip_button.py);
+  tests in [`tests/test_story_skip_button.py`](../tests/test_story_skip_button.py).
+- Stock 0.682 dungeon cutscenes spawn `ScenarioSkipButton`, but
+  `SubSceneDialogueMgr` opens `DialogGUI` with `isSubScene = true` and never
+  creates one. This post-Covault client patch hooks the free epilogue word
+  `0xAB3368` (`adrp x2, #0x57e000` -> `bl installer_entry`) in
+  `finalize_covault_code_permissions_after_startup`; all code and replay buffers
+  live in `itanium_demangle::AbstractManglingParser::parseUnresolvedName(bool)`
+  cave `0xB323EC..0xB329D8` (1,516 B, single 16 KB page `0xB30000`).
+- Three client hooks: `DialogGUI.OpenDialogueWindow` (0.682 RVA `0x1787194`)
+  records `g_active_dialog` and lazily instantiates
+  `WidgetGUIPrefabs.scenarioSkipPrefab` via `NGUITools.AddChild`;
+  `ScenarioSkipButton.OnSkipSceneButtonPressed + 0x60` (RVA `0x1AB1970`) closes
+  the SubScene dialogue with `DialogGUI.CloseWindowWithTween` and
+  `MonoBehaviour.StopAllCoroutines`; `SubSceneDialogueMgr.OnCloseDialogEvent`
+  (RVA `0x1D24104`) clears state on normal completion.
+- RW scratch `0xBE6B48..0xBE6B58` (16 B, `{DialogGUI*, GameObject*}`) sits in
+  the loader-mapped `LOAD[4]` RW tail page immediately after
+  `daily_reset_battle_fix` (`0xBE6B40..0xBE6B44`), leaving `LOAD[4].p_memsz`
+  untouched for `core/alex_awakening.py` compatibility. Server helpers:
+  `IL2CPP_BASE_CACHE = 0xBE3798`, `PATCH_IL2CPP_HELPER = 0xAB575C`,
+  `PLT_MPROTECT = 0xB476D0`, `CLEAR_CACHE = 0xB41794`.
+
+#### 67. `costume_shop_discount` — Costume Shop 90% Discount (`02.14`, 2.5.67)
+
+- Implementation: [`core/costume_shop_discount.py`](../core/costume_shop_discount.py).
+- Discounts every positive `price_jewelry` in the embedded shop catalog rows
+  `"shop_kind":22` / `"item_category":16` (Hero and Lord costumes) in
+  `libfwt_local_server.so` by `max(1, price // 10)`, right-aligning the
+  replacement with ASCII spaces so the JSON and `.rodata` byte lengths are
+  preserved exactly. No ELF cave is used.
+- Every stock positive costume price is `>= 60` (2–4 digits), so each patched
+  price shrinks by one digit and begins with a leading space, making both
+  patching and inspection idempotent without flag bits.
+
+#### 68. `kitty_awakening` — Kitty Awakening: Overdrive Cannonball (`12.09`, 2.5.68)
+
+- Implementation: [`core/kitty_awakening.py`](../core/kitty_awakening.py)
+  (orchestrator), [`core/kitty_awakening_native.py`](../core/kitty_awakening_native.py)
+  (ELF), [`core/kitty_awakening_assets.py`](../core/kitty_awakening_assets.py)
+  (UnityFS); tests in [`tests/test_kitty_awakening.py`](../tests/test_kitty_awakening.py).
+- Server: `0x110065` -> `0x110066` evolution using Rock-type donor Momo
+  (`0xBA33C8`, Red Awakening Stones `2228245` x120); binds the 6-star `_skill4`
+  slot to `0x100065` ("Overdrive Cannonball"); wires reverse-identity backwalk
+  stubs and installs the post-Covault `SkillContainer.get_animationType` /
+  `HandleInputState.CastingAction` client hooks. Composes with Alex (12.01)
+  and/or Sione (12.04) Awakening in any combination.
+- Cave inside `itanium_demangle::AbstractManglingParser`
+  (`0xB2D2F8..0xB2D8D8`, 1,504 B, page `0xB2C000`), split into rebirth
+  `0xB2D2F8` (216 B), backwalk `0xB2D3D0` (192 B), id `0xB2D490` (48 B),
+  cost `0xB2D4C0` (48 B), candidate cost `0xB2D4F0` (44 B), and client
+  `0xB2D520..0xB2D8D8` (952 B).
+- Assets: `KITTY_FIVE = 0x110065`, `KITTY_SIX = 0x110066`,
+  `KITTY_AWAKE_SKILL_ID = 0x100065`, effect IDs `0x10006501`–`0x10006503`;
+  Momo donor `0x110485` -> `0x110486`.
+
+#### 69. `kitty_rebalance` — Kitty Skills, Passive & Lava Terrain (`12.10`, 2.5.68)
+
+- Implementation: [`core/kitty_rebalance.py`](../core/kitty_rebalance.py).
+- Asset-only patch across 24 localized UnityFS datatables (8 `creaturedata*`,
+  8 `skilldata*`, 8 `skilleffecttable*`); no ELF cave.
+- Adds Lava (`_moveType1 = 6`) alongside Glacier (`_moveType0 = 4`) on all
+  Kitty rows `0x110061..0x110066` and `0x310065`.
+- Skill 1 `1048673` (135–200% Atk, Sione S1 range `(5, 0)`, Amora 3x3 AoE
+  `(1, 1)`, -2 Move on DoT targets); Skill 2 `1048674` (160–200%, 10-tile
+  knockback, Khun face-away `t=207`, keeps Stun); Skill 3 (200–250%,
+  60–100% DoT, 20–40% Weakening); Passive (+1–10% Atk per enemy, +5% Atk on
+  even turns, keeps odd-turn HP recovery). Effect IDs
+  `0x10006101`–`0x10006106`.
+
+#### 70. `kitty_heros_mark` — Kitty's Hero's Mark "Molten Core" (`12.11`, 2.5.68)
+
+- Implementation: [`core/kitty_heros_mark.py`](../core/kitty_heros_mark.py).
+- Creates `creatureId 0x110061`, `soulgearId 0x11006110`; clones Momo's mark
+  (`285507856` / `0x11048110`, *Rattling Clockwork*) icon and base stats into
+  `soulgeartable*.unity3d` (8 locales, `partsType = 3`).
+- `skilloverlaptable*.unity3d` group `20565` (10 rows targeting `0x100065`);
+  set effects in `setitemtable*`, `skilldata*`, `skilleffecttable*` group
+  `30065`, set skill `0xB12065`: with `>= 2` Lava heroes
+  (`precondition = 27` `LavaMemeberIsGreaterThan`, `pv = 2.0`) grants +10% ATK
+  (type 58) and +10% Final Skill Power (type 68) to all allies.
+- Server `fwt_valid_soulgear_idx::kIds` cave `0xB2E0F4..0xB2E194` (160 B),
+  chaining with Alex (12.03) and/or Sione (12.06). Client Lv 10 hook
+  `0xB2E198..0xB2E630` installed at free epilogue word `0xAB32FC`: hooks
+  `Character::TakeSkill` (0.682 RVA `0x1F06D10`) so that when Kitty casts any
+  active skill (`0x100061`, `0x100062`, `0x100064`, `0x100065`) at enchant
+  level `>= 10`, `GameStage::ChangeTileType` (`0x16640E8`) converts the
+  affected tiles to Lava (`MovingType.Lava = 6`) on `hitFrameNo == 0`.
+
+#### 71. `basic_skill_max` — Basic Skills 1-4 One-Click Max Upgrade (`13.06`, 2.5.65)
+
+- Implementation: [`core/basic_skill_max.py`](../core/basic_skill_max.py);
+  tests in [`tests/test_basic_skill_max.py`](../tests/test_basic_skill_max.py).
+- Hooks `SKILL_LEVELUP_CREATURE` at `0x800E40` (call to
+  `CreatureSkillStateAccess::level_up` at `0x8C4A54`) and the own-vs-perfect
+  gene split at `0x8C4CF0` (continuations `0x8C4CF4` / `0x8C4CFC`) via the
+  audited demangler-only cave `0xB3B608..0xB3BA84`
+  (`FunctionEncoding::printRight`, 1,148 B).
+- `FN_STATE_GENE_COUNT = 0xA284A0`. For basic skills 1–4
+  (`skill_level_01..04`) a single upgrade advances as many consecutive steps
+  toward level 10 as one selected gene type can afford; own-hero genes take
+  priority whenever `own_balance >= cost[L]`, and Awake stays +1.

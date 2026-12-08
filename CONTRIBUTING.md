@@ -48,6 +48,24 @@ Set your local `ANDROID_HOME`, `JAVA_HOME`, and required `FWT_DATATABLE_CRYPT_KE
 
 ---
 
+## Release Version Parity
+
+`APP_VERSION` in `core/version.py` is the single source of truth. Whenever it is
+bumped, update these files together and verify none is stale:
+
+- `pyproject.toml` (`project.version`)
+- `README.md` (header, example APK/ZIP filenames, and `android:versionName`)
+- `docs/FEATURE_CATALOG.md` (header)
+- `CHANGELOG.md` (new `## [x.y.z]` entry)
+- `output/releases.json` / `output/RELEASES.md` via `tools/register_release.py`
+
+Verify with `.venv/bin/python -c "import core.version as v; print(v.APP_VERSION)"`
+and a repository-wide search for the previous version string; stale example
+filenames are the most commonly missed. Tag every published release with
+`git tag -a v<x.y.z> <release-commit>` and push the tag. The CHANGELOG lists
+early versions that predate the current squashed history, so do not backfill
+tags for those without a verified commit SHA.
+
 ## Required Verification Before Opening a PR
 
 Run all checks inside `.venv` after your final edit:

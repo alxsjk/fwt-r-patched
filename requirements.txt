@@ -1,4 +1,4 @@
-# FWT Re-Patched - runtime / analysis / data dependencies
+# FWT Reborn Patch - runtime / analysis / data dependencies
 # Pinned to the latest compatible releases checked on 2026-11-13.
 # Python 3.12+ is required by the current dependency set.
 

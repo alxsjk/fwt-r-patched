@@ -7,6 +7,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Documentation**: refreshed the README feature-group ID ranges to match `docs/FEATURE_CATALOG.md` (up to `01.11`, `02.14`, `03.16`, `04.08`, `06.12`, `07.14`, `08.12`, `12.11`, `13.06`) and aligned the display name to "FWT Reborn Patch" across root docs, package metadata and the constitution (v1.0.3). The signed `fwt_re_patched_build_type.txt` build identity, the apktool cache path and its download User-Agent are intentionally unchanged: they are functional contracts, not display names.
+- **Documentation**: brought `docs/PATCH_SPEC.md` up to `2.5.68`: refreshed the
+  "Last updated" date, corrected the `12.01–12.11` hero-modification range and the
+  stale `--all` count, and added catalog rows plus technical entries `66`–`71`
+  for `01.11`, `02.14`, `12.09`–`12.11` and `13.06`.
+- **Documentation**: restored the missing `[2.5.27]` entry ("option quality and
+  rune quality") from commit `c42d4f6`, which had been dropped from the published
+  CHANGELOG and left a gap between `2.5.28` and `2.5.26`.
+- **Documentation**: added a release version-parity and tagging checklist to
+  `CONTRIBUTING.md` so version strings, example filenames and release tags stay
+  synchronized on every bump.
+
 ## [2.5.68] - 2026-12-07
 
 ### Added
@@ -847,6 +860,42 @@ build remain in progress.
   the `[Unreleased]` section above; this entry marks the build that was validated on the
   device with `--equipment-option-factor 10 --equipment-lock-fix --rune-quality-factor 10
   --rune-box-random-roll`.
+
+## [2.5.27] - 2026-11-11
+
+**Option quality and rune quality.** Two new features, both verified at the byte
+level in the generated APK and covered by `tests/test_option_quality_patches.py`
+(212 tests, ruff and mypy clean, release verification passing with 41 feature
+reports).
+
+### Option-change potion: best attributes (`--option-max-attributes`)
+
+`normalized_equipment_options_vector_json` (`0x9a08cc`) takes a quality bias in its last two
+arguments: a `bool` and an `int` worth ``mastery_level * 30``. Every path that grants or
+re-rolls gear passes the player's Lord mastery (skill code 20301, clamped to 15) — granting a
+new item (`grant_equipment_json`), smelting (`apply_equipment_smelt_json`) and the state-access
+change handler all pass `1` plus the computed bonus. The potion path
+(`refresh_equipment_options_for_code_json`, `0xa16fb8`) is the only one that calls the roll with
+`false` and `0`, so it never received the mastery bonus at all.
+
+The patch restores the maximum bias at the potion site: `mov w3, #1` and `mov w4, #0x1c2`
+(15 × 30).
+
+### Rune options: maximum quality row (`--rune-option-quality`)
+
+`rolled_rune_options_json` (`0xa2e65c`) reads the Lord mastery (skill code 20501), clamps it to
+15 and indexes a 30-byte-per-row weight table at `0x719f10` with it, so the mastery level picks
+how good the rolled rune attributes are. The patch replaces the mastery lookup with `mov x0,
+#0xf`, keeping the existing clamp and always selecting the best row.
+
+### Why these two and not the rest of the requested list
+
+The Lord mastery is the hidden multiplier the user suspected: `mastery_level_in_state`
+(`0xa16d24`) is called by 30 sites, including gear grants, smelts, rune rolls and rune enchant
+success. The remaining requested features (hero Awake cost, soulgear/hero-mark upgrade success,
+the SkyRuneSlot defence-only bug, subjugate drop list) live behind data tables or inside
+`libil2cpp.so`, which is stripped; mapping them needs an IL2CPP dump, and there is no
+`dotnet`/`mono` on this machine to run Il2CppDumper.
 
 ## [2.5.26] - 2026-11-11
 

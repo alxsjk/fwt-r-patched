@@ -1,1 +1,1 @@
-"""Tkinter desktop interface for FWT Re-Patched."""
+"""Tkinter desktop interface for FWT Reborn Patch."""

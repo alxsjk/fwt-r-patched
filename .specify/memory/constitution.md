@@ -1,4 +1,4 @@
-# FWT Re-Patched Constitution
+# FWT Reborn Patch Constitution
 
 ## Core Principles
 
@@ -39,4 +39,4 @@ Patched APKs MUST store native `.so` libraries uncompressed, enforce `PT_LOAD p_
 
 This constitution supersedes ad-hoc conventions for all human and AI-agent contributions. Amendments follow semantic versioning (`MAJOR` for breaking principle removals/redefinitions, `MINOR` for new principles or expanded gates, `PATCH` for clarifications) and SHOULD be performed via `/speckit-constitution`. Any intentional deviation from a principle or complexity exception MUST be justified in writing in `docs/` or the active feature `plan.md` Complexity Tracking table. Runtime agent guidance lives in `AGENTS.md`.
 
-**Version**: 1.0.2 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-11-26
+**Version**: 1.0.3 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-08

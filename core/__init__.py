@@ -1,1 +1,1 @@
-"""Core patching, inspection and APK tooling for FWT Re-Patched."""
+"""Core patching, inspection and APK tooling for FWT Reborn Patch."""

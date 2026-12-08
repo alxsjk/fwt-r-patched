@@ -149,6 +149,17 @@ Before changing development build instrumentation:
   via `tools/register_release.py`. Clean temporary RE dumps (`output/*.asm`,
   `output/*.txt`, unpacked temp directories) and superseded build artifacts
   from `output/` once packaging finishes.
+- **Version-string parity**: `APP_VERSION` in `core/version.py` is the single
+  source of truth. On every bump update all of these together — `pyproject.toml`
+  (`project.version`), `README.md` (header plus the `x.y.z` example filenames and
+  `android:versionName`), `docs/FEATURE_CATALOG.md` (header), and `CHANGELOG.md`
+  (new `## [x.y.z]` entry). Confirm with
+  `.venv/bin/python -c "import core.version as v; print(v.APP_VERSION)"` and a
+  repository-wide search for the previous version string; stale examples are
+  the most commonly missed.
+- **Tag every published release** (`git tag -a v<x.y.z> <release-commit>` and push
+  the tag). The CHANGELOG lists early versions that predate the current squashed
+  history; do not backfill tags for those without a verified commit SHA.
 - Document novel reverse-engineering discoveries and unprecedented patch
   mechanisms (such as `docs/HERO_AWAKENING_GUIDE.md`,
   `docs/SKILL_REBALANCE_GUIDE.md`, `docs/GUILD_RAID_SELF_MERCENARY.md`, or

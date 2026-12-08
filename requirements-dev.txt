@@ -1,4 +1,4 @@
-# FWT Re-Patched - development and quality dependencies
+# FWT Reborn Patch - development and quality dependencies
 # Install with: python -m pip install -r requirements-dev.txt
 -r requirements.txt
 

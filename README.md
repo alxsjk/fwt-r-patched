@@ -42,24 +42,26 @@ For developers and modders who want to understand network packets, AES/zlib encr
 
 The interface and the [complete feature catalog](docs/FEATURE_CATALOG.md) share permanent IDs. Use these numbers to identify the option to change:
 
-01. **Campaign, expeditions and modes** — 01.01–01.10
-02. **Summons and shops** — 02.01–02.10
-03. **Equipment and soulgear** — 03.01–03.11
-04. **Runes** — 04.01–04.05
+01. **Campaign, expeditions and modes** — 01.01–01.11
+02. **Summons and shops** — 02.01–02.14
+03. **Equipment, soulgear and costumes** — 03.01–03.16
+04. **Runes** — 04.01–04.08
 05. **Gems** — 05.01–05.05
-06. **Resources and upgrade costs** — 06.01–06.10
-07. **Battle Arena and Guild Raid** — 07.01–07.10
-08. **Language, network and build** — 08.01–08.08
+06. **Resources and upgrade costs** — 06.01–06.12
+07. **Battle Arena and Guild Raid** — 07.01–07.14
+08. **Language, network and build** — 08.01–08.12
 09. **Development: telemetry and controls** — 09.01–09.06
 10. **Development: tools** — 10.01–10.05
 11. **Development: experimental** — 11.01–11.02
-12. **Original hero modifications** — 12.01–12.03
-13. **Heroes and traits** — 13.01–13.05
+12. **Original hero modifications** — 12.01–12.11
+13. **Heroes and traits** — 13.01–13.06
 14. **Auto-battle AI** — 14.01
 
 The catalog lists each CLI flag, GUI variable and `PatchOptions` or `DevOptions` field, including summon alternatives, LAN mode, alignment, the always-on Coocoo fix and separate development controls. Feature 02.08 makes costume packages 3 and 4 award one copy of each eligible owned costume, collectable from shop mail, up to 10 purchases per package per day. Feature 03.11 makes one appropriate hammer finish the current equipment tier (+10 → +15, +15 → +20, +20 → +26), with the confirmation and stat preview showing the target. Descriptions, addresses and historical evidence remain in [PATCH_SPEC.md](docs/PATCH_SPEC.md), and custom Auto Mode AI targeting rules follow [AUTO_MODE_AI_GUIDE.md](docs/AUTO_MODE_AI_GUIDE.md).
 
-### Original hero modifications (12.01–12.03)
+### Original hero modifications (12.01–12.11)
+
+Features 12.03–12.11 extend this group with Hero's Marks, Sione and Kitty Awakenings and rebalances, the MP gem bonus and simplified Awake animations. See the [feature catalog](docs/FEATURE_CATALOG.md) for flags, option fields and `--all` status.
 
 Feature 12.01 adds Alex's original 5★→6★ Awakening and Destiny Lance as an independent option in the **Original hero modifications** section and via `--alex-awakening` (also included in `--all`, incompatible with `--force`). See the [guide](docs/HERO_AWAKENING_GUIDE.md) for implementation details and validation notes.
 
