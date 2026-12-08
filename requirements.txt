@@ -17,7 +17,7 @@ websockets==13.1
 # Asset datatable patching (internal flask schedule / honor rewards)
 UnityPy==1.25.4
 attrs==26.1.0
-cryptography==50.0.2
+cryptography==51.0.1
 Pillow==13.0.0
 
 # Data manipulation and exploration

@@ -184,6 +184,13 @@ npx -y rea-agents@latest inspect-il2cpp-metadata \
   (`0x1CE9214`, offset `0x1E4`, size `0x5C4`).
 - Limitations: `inspect-apk-signature` refuses APKs > 512 MB (ours is ~1 GB);
   `inspect-binary-layout` requires `pwntools` on Linux x64.
+- **Version pin:** 6.8.0 is the tested version. REA 7.0.0 was evaluated against
+  the same `global-metadata.dat` + `libil2cpp.so` pair and refused it — first
+  with `resource_constraint` (`native-index-capacity`, 1 GiB default) and then,
+  with `--max-native-index-bytes` raised, with `input_conflict`
+  (`code-gen-modules-not-found`). A metadata-only 7.0.0 call succeeds, but the
+  documented `--binary` workflow does not. Keep `npx rea-agents@6.8.0` until the
+  pairing is revalidated.
 
 ### 2.4 Data & Asset Exploration
 
@@ -197,7 +204,7 @@ npx -y rea-agents@latest inspect-il2cpp-metadata \
 | jmespath | 1.1.0 | JSON querying |
 | rich | 15.0.0 | Rich terminal formatting (optional) |
 | typer/click | 0.29.3 / 8.5.1 | CLI helpers (optional) |
-| pydantic-settings | 2.16.2 | Typed settings (optional) |
+| pydantic-settings | 2.16.4 | Typed settings (optional) |
 | adbutils | 2.12.0 | Python ADB library (optional; patcher uses `subprocess`) |
 | UnityPy | 1.25.4 (via `uv --with`) | Read/repack `.unity3d` datatables (e.g., `laboratorycount`) |
 | `tools/extract_env_keys.py` | UnityPy/cryptography | Extracts `.env` cipher credentials from the user's reference APK (prints key lengths only) |

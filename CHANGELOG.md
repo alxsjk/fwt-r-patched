@@ -36,6 +36,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **Documentation**: synced the `PATCH_SPEC.md` toolchain table with the
   actual pins (`frida-tools 14.13.2`, `typer 0.29.3`, `pwntools 4.15.1`).
 
+- **Dependencies**: bumped `cryptography 50.0.2 -> 51.0.1` after verifying
+  byte-identical AES-128/192/256-CBC/PKCS7 ciphertext for the datatable
+  cipher helpers (three synthetic key vectors, round-trip and UnityFS prefix
+  validated) and passing the full verification gates.
+- **Toolchain**: evaluated REA 7.0.0 against the FWT `global-metadata.dat` +
+  `libil2cpp.so` pair: it rejects the documented `--binary` workflow
+  (`native-index-capacity`, then `code-gen-modules-not-found` with the index
+  limit raised), while 6.8.0 reproduces every documented metadata count.
+  REA stays pinned at 6.8.0.
+- **Documentation**: synced the `pydantic-settings` pin in `PATCH_SPEC.md`
+  section 2.4 with the actual `2.16.4` requirement.
+
 ## [2.5.68] - 2026-12-07
 
 ### Added
