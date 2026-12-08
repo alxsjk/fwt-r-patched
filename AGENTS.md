@@ -103,6 +103,21 @@ Before adding or editing patches or `PatchOptions` flags:
 3. Update `core/patch_inspector.py` detection, `validate_patch_options()` in `core/core_patches.py`, GUI parity in `gui/main_window.py` (`_collect_patch_options()`), and [`tests/test_suite_health.py`](tests/test_suite_health.py) / [`tests/test_gui_feature_parity.py`](tests/test_gui_feature_parity.py).
 4. Ensure Android 16 alignment (`.so` stored uncompressed, `PT_LOAD p_align >= 16384`, `zipalign -f 16384`) remains satisfied.
 
+### Reverse-Engineering Toolchain
+
+The RE stack is documented with pinned versions in [`docs/PATCH_SPEC.md`](docs/PATCH_SPEC.md) (§§2.2–2.4). Use it before reverse engineering a target by hand or proposing a new tool:
+
+- **`core/elf_mapping.py` + pyelftools/lief** — ELF sections, symbols, and validated `vaddr → file_offset` translation. All native addresses MUST be translated dynamically per `PT_LOAD` segment.
+- **Capstone / Keystone / Unicorn** — ARM64 disassembly, trampoline encoding, and emulation evidence; ARM64 patches and code caves require reproducible instruction checks and inspector assertions.
+- **Ghidra 12.2 (JDK 25)** — C++/ARM64 decompilation of specific server functions (`refresh_laboratory_charge_state`, `use_potion`, `charge`, `issue`). Use it to understand a function before writing a hook; routine patching does not need it.
+- **REA 6.8.0** (`npx rea-agents@latest`, Node.js 24.22.1) — RE MCP/CLI for IL2CPP metadata, APK, ADB, ELF and pcap; tested on FWT metadata v24 (14,614 types, 111,579 methods) with `inspect-il2cpp-metadata global-metadata.dat --binary libil2cpp.so --detail summary`. Use it to resolve method names/RVAs in `libil2cpp.so`. Limits: `inspect-apk-signature` refuses APKs > 512 MB (ours is ~1 GB); `inspect-binary-layout` needs pwntools on Linux x64.
+- **frida-tools 14.13.2** — runtime client inspection: locate/validate RVAs, dump the decrypted `libil2cpp.so`, test hooks. Required for AppSealing/Covault, whose method bodies are zeroed on disk.
+- **pwntools 4.15.0** (isolated venv, `--no-deps` with unicorn 2.1.4) — ELF/ROP helpers and REA integration.
+- **UnityPy 1.25.4** — read/repack `.unity3d` datatables; all soulgear, skilldata and `assets/fwt_resources_v1.zip` work goes through it. No other tool in the stack reads UnityFS.
+- **polars / pandas / duckdb / orjson / ijson / jmespath** — large JSON and datatable exploration; keep `duckdb<2` on legacy CPUs lacking AVX2.
+
+Selection: IL2CPP metadata and method names → REA; native ARM64 bodies → Ghidra + Capstone/Keystone/Unicorn; datatables → UnityPy; decrypted runtime client → frida-tools. Do not add a third decompiler (`sai2fast/zword` or similar): it overlaps Ghidra/Capstone, does not read UnityFS/IL2CPP, and would add a Rust toolchain to CI. Verification of every patch stays in `core/patch_inspector.py` and the test suite, not in an external analyzer.
+
 ### Dev Instrumentation (`--dev*`)
 
 Before changing development build instrumentation:
