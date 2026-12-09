@@ -7,54 +7,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-- **Documentation**: refreshed the README feature-group ID ranges to match `docs/FEATURE_CATALOG.md` (up to `01.11`, `02.14`, `03.16`, `04.08`, `06.12`, `07.14`, `08.12`, `12.11`, `13.06`) and aligned the display name to "FWT Reborn Patch" across root docs, package metadata and the constitution (v1.0.3). The signed `fwt_re_patched_build_type.txt` build identity, the apktool cache path and its download User-Agent are intentionally unchanged: they are functional contracts, not display names.
-- **Documentation**: brought `docs/PATCH_SPEC.md` up to `2.5.68`: refreshed the
-  "Last updated" date, corrected the `12.01–12.11` hero-modification range and the
-  stale `--all` count, and added catalog rows plus technical entries `66`–`71`
-  for `01.11`, `02.14`, `12.09`–`12.11` and `13.06`.
-- **Documentation**: restored the missing `[2.5.27]` entry ("option quality and
-  rune quality") from commit `c42d4f6`, which had been dropped from the published
-  CHANGELOG and left a gap between `2.5.28` and `2.5.26`.
-- **Documentation**: added a release version-parity and tagging checklist to
-  `CONTRIBUTING.md` so version strings, example filenames and release tags stay
-  synchronized on every bump.
-- **Documentation**: clarified the maintainer direct-push (ruleset bypass)
-  exception in `CONTRIBUTING.md`: the PR-and-checks gate applies to
-  contributors, while the owner may push authorial and release commits directly;
-  the four CI test jobs still run on those commits.
-
-- **Dependencies**: bumped compatibility-safe pins — `pandas 3.1.1 -> 3.1.2`,
-  `pydantic-settings 2.16.3 -> 2.16.4`, `hypothesis 6.170.27 -> 6.170.34`,
-  `pwntools 4.15.0 -> 4.15.1` (patch), and `polars[rtcompat] 2.1.0 -> 2.2.0`
-  (minor). `polars 2.2.0` declares upstream breaking changes, but no tracked
-  code imports polars and the `rtcompat` extra plus `requires_python >=3.11`
-  are unchanged, so the project has no affected call sites. `websockets 13.1`
-  (frida-tools requires `<14`), `duckdb 1.5.6` (2.x requires AVX2), and major
-  bumps `cryptography 51.0.1`, REA `7.0.0` and Node.js 26 remain intentionally
-  held back; see `docs/PATCH_SPEC.md` sections 2.2-2.4.
-- **Documentation**: synced the `PATCH_SPEC.md` toolchain table with the
-  actual pins (`frida-tools 14.13.2`, `typer 0.29.3`, `pwntools 4.15.1`).
-
-- **Dependencies**: bumped `cryptography 50.0.2 -> 51.0.1` after verifying
-  byte-identical AES-128/192/256-CBC/PKCS7 ciphertext for the datatable
-  cipher helpers (three synthetic key vectors, round-trip and UnityFS prefix
-  validated) and passing the full verification gates.
-- **Toolchain**: evaluated REA 7.0.0 against the FWT `global-metadata.dat` +
-  `libil2cpp.so` pair: it rejects the documented `--binary` workflow
-  (`native-index-capacity`, then `code-gen-modules-not-found` with the index
-  limit raised), while 6.8.0 reproduces every documented metadata count.
-  REA stays pinned at 6.8.0.
-- **Documentation**: synced the `pydantic-settings` pin in `PATCH_SPEC.md`
-  section 2.4 with the actual `2.16.4` requirement.
-
-- **Toolchain**: pinned the documented REA invocation to `@6.8.0` in
-  `AGENTS.md` and `PATCH_SPEC.md` (npm `@latest` now resolves to 7.0.0,
-  which rejects the FWT `--binary` workflow) and corrected the Node.js
-  entry from `24.22.1` / Windows workstation to `26.12.1` on the Linux host
-  over SSH. Windows support stays in the project because CI still tests
-  `windows-latest`.
-
 ## [2.5.69] - 2026-12-09
 
 ### Changed
@@ -71,6 +23,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **Awakening Ver2 Full-Screen Cut-In & Animation Fix (`12.08` `--awake-animation-clips`, `12.09` `--kitty-awakening`)**:
   - Extended `12.08` to Kitty by injecting a clean `AndroidGirl_Skill3` clip (cloned from `AndroidGirl_Skill2`, leaving `AndroidGirl_Appeal` untouched) at `_animationNames[16]` and setting Kitty's Awakening skill to `_useParameterKind = 5` (matching Alex and Sione).
   - Fixed `core/kitty_awakening_native.py` so Kitty returns slot `0x10` when `12.08` is enabled, fixed the Alex 6★ row vaddr used for chain detection (`0x6DB754 -> 0x6DADFC`, which previously dropped Alex's animation hook when Kitty was also enabled), and updated `HandleInputState::CastingAction` (`0x1885DBC`) and Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) to enter **`AwakeningAttackVer2State`** so Alex, Sione, and Kitty all display the full-screen portrait + Awake sound cut-in (`ShowSkillCutIn` / `etc_ui_skillcutin_01`) followed by their slot-16 `_Skill3` animation.
+- **Documentation & Governance**:
+  - Refreshed the README feature-group ID ranges to match `docs/FEATURE_CATALOG.md` (up to `01.11`, `02.14`, `03.16`, `04.08`, `06.12`, `07.14`, `08.12`, `12.11`, `13.06`), aligned the display name to "FWT Reborn Patch" across root docs, package metadata and the constitution (v1.0.3), brought `docs/PATCH_SPEC.md` up to date, restored the missing `[2.5.27]` entry from commit `c42d4f6`, and added release version-parity/tagging and maintainer direct-push notes to `CONTRIBUTING.md`.
+- **Dependencies & Toolchain**:
+  - Bumped compatibility-safe pins (`pandas 3.1.1 -> 3.1.2`, `pydantic-settings 2.16.3 -> 2.16.4`, `hypothesis 6.170.27 -> 6.170.34`, `pwntools 4.15.0 -> 4.15.1`, `polars[rtcompat] 2.1.0 -> 2.2.0`, `cryptography 50.0.2 -> 51.0.1` after byte-identical AES-CBC/PKCS7 cipher verification).
+  - Pinned REA to `@6.8.0` in `AGENTS.md` and `docs/PATCH_SPEC.md` (REA `7.0.0` rejects the FWT `--binary` workflow) and synced the Linux host Node.js `26.12.1` toolchain docs.
 
 ## [2.5.68] - 2026-12-07
 

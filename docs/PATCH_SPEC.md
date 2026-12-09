@@ -1,6 +1,6 @@
 # FWT Reborn Patch — Technical Specification of Patches & Tooling
 
-> Living document. Last updated: 2026-12-08.
+> Living document. Last updated: 2026-12-09.
 >
 > Scope: Korean offline APK of Fantasy War Tactics **0.682 v1574**, embedded local
 > server (`libfwt_local_server.so`), IL2CPP client (`libil2cpp.so`), and DEX
@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.68`, the authoritative `--all` set is the **92** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 6 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, `dungeon_recom_info`, `riddle_merc_cancel_fix`, and `dungeon_retreat_fix` fixes). The December 2026 additions are catalog rows `66`–`71` below and their technical entries at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.69`, the authoritative `--all` set is the **92** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 6 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, `dungeon_recom_info`, `riddle_merc_cancel_fix`, and `dungeon_retreat_fix` fixes). The December 2026 additions are catalog rows `66`–`71` below and their technical entries at the end of this document.
 
 ## Original hero modifications (12.01–12.11)
 
