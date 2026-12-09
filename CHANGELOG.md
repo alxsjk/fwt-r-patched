@@ -55,6 +55,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
   over SSH. Windows support stays in the project because CI still tests
   `windows-latest`.
 
+## [2.5.69] - 2026-12-09
+
+### Changed
+- **Kitty Skill 2 (`12.10` `--kitty-rebalance`, `12.09` `--kitty-awakening`, `12.11` `--kitty-heros-mark`)**:
+  - Knockback lowered from 10 to **5 tiles** (matching `_range = 5`, `_skillRangeType = 5`) and cloned from Warrior Guardian `34869344` (`_effectTarget = 0`, `_effectChance = 1.0`) so **every enemy in the ray** is pushed to the farthest reachable tile regardless of blockers.
+  - Clean 4-slot resolution order: **face-away (`type 207`) → push 5 tiles (`type 122`) → stock Stun on DoT (`17371177`, 2 turns with `_turnEnd = 1`) → damage (`160%–200%` Atk)**, with localized `_tooltip` tokens mapped to `@4-3@3-0@0-1@2-3`.
+  - **Cooperative Attacks enabled despite Push**: added a post-Covault client hook in `core/kitty_awakening_native.py` on `GameRule::IsCastableSkillWithCoopPlay` (`0x15D946C`) returning `true` for Kitty Skill 2 (`0x100062`), bypassing the engine's stock `type 122` Push exclusion.
+  - **Guaranteed Back-Attack Direction Bonus**: added post-Covault hooks on `GameRule::CalculateDirectionFactor` (`0x15E8EE0` in `core/kitty_heros_mark.py`) and `GameRule::CheckDirectionFactorCondition` (`0x15D91CC` in `core/kitty_awakening_native.py`) so every enemy in Kitty Skill 2's ray receives both the full direction-bonus damage multiplier and the on-screen Direction Bonus indicator alongside the visual face-away.
+- **Kitty Passive (`12.10` `--kitty-rebalance`)**:
+  - Removed even/odd turn-parity logic from *Master of Mechanics*: `_effect01` recovers MAX HP **every turn** (`2%→20%`, new effect `0x1000610C` with `precondition = 255`), `_effect02` grants `+0.5%→+5%` Attack per enemy in range (`type 51`), and `_effect03` grants `+1%→+10%` Attack **while standing on Lava terrain** (`type 58`, `precondition = 116`, `_preconValue = 6.0`).
+- **Kitty Hero's Mark Lv 10 (`12.11` `--kitty-heros-mark`)**:
+  - **Own-tile Lava conversion for Skills 2 & 3**: resolves Kitty's live tile via `ICharacterAsset::get_tile` (`[caster + 0x28]`, direct `Il2CppClass.interfaceOffsets` lookup matching Alex Awakening) and temporarily sets `SkillData._skillEffectRange = 0, _skillEffectRangeType = 9` around the second `GameStage::ChangeTileType` call before restoring the original bytes. Skill 1 and the Awakening stay area-only.
+  - **Counterattack Lava guard**: skips Lava terrain conversion when `castPowerInfos[0].attackType == SkillAttackType.Counter (3)` so Kitty's counterattacks do not flood the map with Lava.
+- **Awakening Ver2 Full-Screen Cut-In & Animation Fix (`12.08` `--awake-animation-clips`, `12.09` `--kitty-awakening`)**:
+  - Extended `12.08` to Kitty by injecting a clean `AndroidGirl_Skill3` clip (cloned from `AndroidGirl_Skill2`, leaving `AndroidGirl_Appeal` untouched) at `_animationNames[16]` and setting Kitty's Awakening skill to `_useParameterKind = 5` (matching Alex and Sione).
+  - Fixed `core/kitty_awakening_native.py` so Kitty returns slot `0x10` when `12.08` is enabled, fixed the Alex 6★ row vaddr used for chain detection (`0x6DB754 -> 0x6DADFC`, which previously dropped Alex's animation hook when Kitty was also enabled), and updated `HandleInputState::CastingAction` (`0x1885DBC`) and Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) to enter **`AwakeningAttackVer2State`** so Alex, Sione, and Kitty all display the full-screen portrait + Awake sound cut-in (`ShowSkillCutIn` / `etc_ui_skillcutin_01`) followed by their slot-16 `_Skill3` animation.
+
 ## [2.5.68] - 2026-12-07
 
 ### Added

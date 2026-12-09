@@ -6,14 +6,22 @@ Rebalances Kitty's kit across all 24 localized UnityFS datatables
   (``_moveType0 = 4``) on all Kitty rows (``0x110061..0x110066``, ``0x310065``).
 - Skill 1 (``1048673`` TX-01): 135%–200% Atk damage, Sione S1 range ``(5, 0)``,
   Amora S2 3x3 square AoE ``(1, 1)``, keeps -2 Move on DoT targets.
-- Skill 2 (``1048674`` Cannon): 160%–200% Atk damage, pushes target 10 tiles
-  away (Yuri S2 ``PushTarget`` type 122), forces target to face away (Khun
-  Aguero type 207), keeps Stun on DoT targets.
+- Skill 2 (``1048674`` Cannon): 160%–200% Atk damage, pushes every enemy in the
+  ray 5 tiles away (one skill range) to the farthest reachable tile, ignoring
+  blockers — ``_effectTarget = 0`` ("all affected targets", the stock Lily /
+  Warrior Guardian family) with a guaranteed ``_effectChance = 1.0``. Forces
+  them all to face away (Khun Aguero type 207, ``_effectTarget = 0``) *before*
+  the push and the blast, then keeps the stock Stun on DoT targets. Resolution
+  order (``_effect01`` → ``_effect04``) is face-away → push → stun → damage,
+  with damage in the last active slot as the engine requires.
 - Skill 3 (``1048676`` Napalm): 200%–250% Atk damage, 60%–100% DoT, 20%–40%
   Weakening.
-- Passive (``1048675`` Master of Mechanics): +1%–10% Atk per enemy, +5% Atk on
-  even turns (``pre=95`` ``CurrentTurnIsOdd`` for 0-indexed odd = UI even
-  turns), preserves odd-turn Max HP recovery (``22089736``).
+- Passive (``1048675`` Master of Mechanics): level-scaled across the 9 upgrade
+  steps, with no even/odd turn logic:
+  ``_effect01`` MAX HP recovery 2%→20% **every turn**; ``_effect02`` +0.5%→+5%
+  Atk per enemy in range; ``_effect03`` +1%→+10% Atk while standing on Lava
+  terrain (``precondition = 116`` with ``_preconValue = 6.0``, the stock
+  "while on Lava terrain" mechanism).
 """
 
 from __future__ import annotations
@@ -41,6 +49,15 @@ KITTY_S2_ID = 1048674
 KITTY_S3_ID = 1048676
 KITTY_PASSIVE_ID = 1048675
 
+# Stock Stun row of Skill 2 (type 8, `precondition = 5` — target under DoT).
+# The rebalance keeps it but moves it after the face-away and the push.
+KITTY_S2_STUN_EFF = 17371177
+
+# Skill 2 push distance, in tiles. Matches the skill's own cast range (``_range``
+# = 5, ``_skillRangeType`` = 5), so the target is knocked back across exactly one
+# full skill range.
+KITTY_S2_PUSH_TILES = 5.0
+
 # Collision-free new effect IDs (audited across all 8 locales)
 KITTY_S1_DMG_EFF = 0x10006101
 KITTY_S2_PUSH_EFF = 0x10006102
@@ -50,7 +67,21 @@ KITTY_S3_DOT_EFF = 0x10006105
 KITTY_S3_WEAKEN_EFF = 0x10006106
 KITTY_S3_DMG_EFF = 0x10006107
 KITTY_PASSIVE_PER_ENEMY_EFF = 0x10006108
-KITTY_PASSIVE_EVEN_ATK_EFF = 0x10006109
+KITTY_PASSIVE_LAVA_ATK_EFF = 0x10006109
+KITTY_PASSIVE_HEAL_EFF = 0x1000610C
+
+# Passive tuning curves, (Lv 1, Lv 10) over 9 upgrade steps. Every value scales
+# with the passive level; no even/odd turn logic remains.
+KITTY_PASSIVE_PER_ENEMY_ATK = (0.005, 0.05)   # +0.5% -> +5% Attack per enemy in range
+KITTY_PASSIVE_LAVA_ATK = (0.01, 0.10)         # +1% -> +10% Attack while on Lava terrain
+KITTY_PASSIVE_HEAL_RATE = (0.02, 0.20)        # 2% -> 20% MAX HP recovery every turn
+
+# `EffectConditionType` 116 = "while the caster stands on terrain <_preconValue>"
+# (stock set effects 152047732/152047733 read "Increases Attack by 5% while on
+# Lava terrain").
+PRECOND_ON_TERRAIN = 116
+PRECOND_UNCONDITIONAL = 255
+DONOR_PASSIVE_HEAL = 22089736
 
 ALL_NEW_REBALANCE_EFFS = (
     KITTY_S1_DMG_EFF,
@@ -61,12 +92,13 @@ ALL_NEW_REBALANCE_EFFS = (
     KITTY_S3_WEAKEN_EFF,
     KITTY_S3_DMG_EFF,
     KITTY_PASSIVE_PER_ENEMY_EFF,
-    KITTY_PASSIVE_EVEN_ATK_EFF,
+    KITTY_PASSIVE_LAVA_ATK_EFF,
+    KITTY_PASSIVE_HEAL_EFF,
 )
 
 # Donor effect IDs
 DONOR_S1_DMG = 16846873
-DONOR_S2_PUSH = 34869367        # Yuri S2 PushTarget (type 122)
+DONOR_S2_PUSH = 34869344          # Warrior Guardian: type 122, target 0, value 3, guaranteed
 DONOR_S2_FACE_AWAY = 50728961   # Khun passive sub-skill (type 207)
 DONOR_S2_DMG = 16846880
 DONOR_S3_DOT = 17174564
@@ -76,21 +108,43 @@ DONOR_PASSIVE_PER_ENEMY = 22155267
 DONOR_PASSIVE_ATK_UP = 22614168  # Momo passive APUpRate (type 58)
 
 KITTY_S2_TOOLTIP = (
-    "Summons a laser cannon dealing [FF0000]{0}%[FFFFFF] of Attack, pushing "
-    "the target [FF0000]{3}[FFFFFF] tiles away and forcing enemies to face away "
-    "from Kitty. Also [FF0000]Stuns[FFFFFF] enemies under damage over time for "
-    "{2} turn(s) at a [00D4FF]{1}%[FFFFFF] chance.@4-3@1-0@0-1@2-3"
+    "Summons a laser cannon that forces every enemy in its path to face away "
+    "from Kitty before the blast, pushing them [FF0000]{3}[FFFFFF] tiles away "
+    "and dealing [FF0000]{0}%[FFFFFF] of Attack. Also [FF0000]Stuns[FFFFFF] "
+    "enemies under damage over time for {2} turn(s) at a [00D4FF]{1}%[FFFFFF] "
+    "chance.@4-3@3-0@0-1@2-3"
 )
 KITTY_PASSIVE_TOOLTIP = (
     "Kitty's Attack increases by [41FF3A]{0}%[FFFFFF] for [00D4FF]every enemy "
-    "in range[FFFFFF] and by [41FF3A]{2}%[FFFFFF] on even-numbered turns. "
-    "Additionally, Kitty recovers [41FF3A]{1}%[FFFFFF] of MAX HP every "
-    "odd-numbered turn through auto-fix.@2-3@1-3@3-3"
+    "in range[FFFFFF] and by [41FF3A]{2}%[FFFFFF] while she stands on "
+    "[00D4FF]Lava terrain[FFFFFF]. Additionally, she recovers "
+    "[41FF3A]{1}%[FFFFFF] of MAX HP every turn through auto-fix."
+    "@2-3@1-3@3-3"
 )
 
 
 def _f32(value: float) -> float:
     return float(struct.unpack("<f", struct.pack("<f", value))[0])
+
+
+def _lv_curve(bounds: tuple[float, float]) -> tuple[float, float]:
+    """Return ``(_effectValue, _effectValueFactor)`` for a ``(Lv 1, Lv 10)`` pair.
+
+    Standard hero skills have 9 upgrade steps above Lv 1, so the effective value
+    is ``value + (level - 1) * factor``.
+    """
+    lv1, lv10 = bounds
+    return _f32(lv1), _f32((lv10 - lv1) / 9.0)
+
+
+def _s2_slots() -> dict[str, int]:
+    """Skill 2 effect-slot layout — single source for the patch and the inspector."""
+    return {
+        "_effect01": KITTY_S2_FACE_AWAY_EFF,
+        "_effect02": KITTY_S2_PUSH_EFF,
+        "_effect03": KITTY_S2_STUN_EFF,
+        "_effect04": KITTY_S2_DMG_EFF,
+    }
 
 
 def _read_source(
@@ -170,11 +224,21 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
     s2_push.update(
         _skillEffectId=KITTY_S2_PUSH_EFF,
         _skillEffectType=122,
-        _effectTarget=7,
+        # `_effectTarget = 0` is the "push away from the caster, resolving to the
+        # farthest reachable tile" family (59 stock rows, e.g. Lily's Dusting),
+        # which ignores blocking units on the path. The previous donor used
+        # `_effectTarget = 7` — a straight-line push (Camelia/Yuri) that needs a
+        # clear corridor and silently did nothing when two enemies shared the
+        # line.
+        _effectTarget=0,
         _precondition=255,
         _preconValue=_f32(-1.0),
         _effectValueType=1,
-        _effectValue=_f32(10.0),
+        # Guaranteed push: the old clone inherited the donor's 55% (+5%/level)
+        # chance, so the knockback could simply not happen.
+        _effectChance=_f32(1.0),
+        _effectChanceFactor=_f32(-1.0),
+        _effectValue=_f32(KITTY_S2_PUSH_TILES),
         _effectValueFactor=_f32(0.0),
     )
 
@@ -219,22 +283,39 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
     )
 
     p_enemy = _find_donor(rows, DONOR_PASSIVE_PER_ENEMY, 51, path)
+    p_enemy_value, p_enemy_factor = _lv_curve(KITTY_PASSIVE_PER_ENEMY_ATK)
     p_enemy.update(
         _skillEffectId=KITTY_PASSIVE_PER_ENEMY_EFF,
-        _effectValue=_f32(0.01),
-        _effectValueFactor=_f32(0.01),  # 1% + 9*1% = 10% at Lv10
+        _effectValue=_f32(p_enemy_value),
+        _effectValueFactor=_f32(p_enemy_factor),
     )
 
-    p_even = _find_donor(rows, DONOR_PASSIVE_ATK_UP, 58, path)
-    p_even.update(
-        _skillEffectId=KITTY_PASSIVE_EVEN_ATK_EFF,
+    # Terrain-conditional Attack: the same mechanism stock set effects use
+    # ("Increases Attack by X% while on Lava terrain": rows 152047732/3 —
+    # `_precondition = 116` with `_preconValue` holding the MovingType).
+    p_lava = _find_donor(rows, DONOR_PASSIVE_ATK_UP, 58, path)
+    p_lava_value, p_lava_factor = _lv_curve(KITTY_PASSIVE_LAVA_ATK)
+    p_lava.update(
+        _skillEffectId=KITTY_PASSIVE_LAVA_ATK_EFF,
         _skillEffectType=58,
         _effectTarget=1,
-        _precondition=95,  # CurrentTurnIsOdd (0-indexed odd = UI even turns 2, 4, 6...)
-        _preconValue=_f32(-1.0),
+        _precondition=PRECOND_ON_TERRAIN,
+        _preconValue=_f32(float(KITTY_MOVE_TYPE_LAVA)),
         _effectValueType=2,
-        _effectValue=_f32(0.05),
-        _effectValueFactor=_f32(0.0),
+        _effectValue=_f32(p_lava_value),
+        _effectValueFactor=_f32(p_lava_factor),
+    )
+
+    # MAX HP recovery on every turn: clone of Kitty's stock heal row with the
+    # turn-parity condition (94) dropped for the unconditional value.
+    p_heal = _find_donor(rows, DONOR_PASSIVE_HEAL, 50, path)
+    p_heal_value, p_heal_factor = _lv_curve(KITTY_PASSIVE_HEAL_RATE)
+    p_heal.update(
+        _skillEffectId=KITTY_PASSIVE_HEAL_EFF,
+        _precondition=255,
+        _preconValue=_f32(-1.0),
+        _effectValue=_f32(p_heal_value),
+        _effectValueFactor=_f32(p_heal_factor),
     )
 
     rows.extend((
@@ -246,7 +327,8 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         s3_weak,
         s3_dmg,
         p_enemy,
-        p_even,
+        p_lava,
+        p_heal,
     ))
     return rows
 
@@ -269,12 +351,18 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
     )
 
     s2 = by_id[KITTY_S2_ID]
+    if s2.get("_effect01") != KITTY_S2_STUN_EFF:
+        raise ValueError(
+            f"Unexpected Skill 2 slot 1 in {path}: {s2.get('_effect01')!r} "
+            f"(expected stock Stun {KITTY_S2_STUN_EFF})"
+        )
     s2.update(
         _turnStart=0,
+        # Deliberate: `_turnEnd = 1` prints "{2} turn(s)" = 2 in the tooltip,
+        # so the Stun on DoT targets lasts 2 turns (design decision, not a
+        # stock parity slip). Skill 1 keeps the same value for its -2 Move.
         _turnEnd=1,
-        _effect02=KITTY_S2_PUSH_EFF,
-        _effect03=KITTY_S2_FACE_AWAY_EFF,
-        _effect04=KITTY_S2_DMG_EFF,
+        **_s2_slots(),
     )
     if s2.get("_tooltip") not in (None, "", "-1"):
         s2["_tooltip"] = KITTY_S2_TOOLTIP
@@ -288,8 +376,9 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
 
     passive = by_id[KITTY_PASSIVE_ID]
     passive.update(
+        _effect01=KITTY_PASSIVE_HEAL_EFF,
         _effect02=KITTY_PASSIVE_PER_ENEMY_EFF,
-        _effect03=KITTY_PASSIVE_EVEN_ATK_EFF,
+        _effect03=KITTY_PASSIVE_LAVA_ATK_EFF,
     )
     if passive.get("_tooltip") not in (None, "", "-1"):
         passive["_tooltip"] = KITTY_PASSIVE_TOOLTIP
@@ -356,14 +445,16 @@ def inspect_kitty_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or s1.get("_skillEffectRange") != 1
                 or s1.get("_skillEffectRangeType") != 1
                 or s1.get("_effect02") != KITTY_S1_DMG_EFF
-                or s2.get("_effect02") != KITTY_S2_PUSH_EFF
-                or s2.get("_effect03") != KITTY_S2_FACE_AWAY_EFF
-                or s2.get("_effect04") != KITTY_S2_DMG_EFF
+                or s2.get("_effect01") != _s2_slots()["_effect01"]
+                or s2.get("_effect02") != _s2_slots()["_effect02"]
+                or s2.get("_effect03") != _s2_slots()["_effect03"]
+                or s2.get("_effect04") != _s2_slots()["_effect04"]
                 or s3.get("_effect01") != KITTY_S3_DOT_EFF
                 or s3.get("_effect02") != KITTY_S3_WEAKEN_EFF
                 or s3.get("_effect03") != KITTY_S3_DMG_EFF
+                or p.get("_effect01") != KITTY_PASSIVE_HEAL_EFF
                 or p.get("_effect02") != KITTY_PASSIVE_PER_ENEMY_EFF
-                or p.get("_effect03") != KITTY_PASSIVE_EVEN_ATK_EFF
+                or p.get("_effect03") != KITTY_PASSIVE_LAVA_ATK_EFF
             ):
                 return False
         elif re.fullmatch(r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d", path):
@@ -371,9 +462,30 @@ def inspect_kitty_rebalance_assets(archive: zipfile.ZipFile) -> bool:
             by_id = {r.get("_skillEffectId"): r for r in _rows(path)}
             if not all(eid in by_id for eid in ALL_NEW_REBALANCE_EFFS):
                 return False
-            if by_id[KITTY_S2_PUSH_EFF].get("_effectValue") != _f32(10.0):
+            if by_id[KITTY_S2_PUSH_EFF].get("_effectValue") != _f32(KITTY_S2_PUSH_TILES):
                 return False
-            if by_id[KITTY_PASSIVE_EVEN_ATK_EFF].get("_precondition") != 95:
+            if by_id[KITTY_S2_PUSH_EFF].get("_effectTarget") != 0:
+                return False
+            if by_id[KITTY_S2_PUSH_EFF].get("_effectChance") != _f32(1.0):
+                return False
+            if by_id[KITTY_S2_FACE_AWAY_EFF].get("_effectTarget") != 0:
+                return False
+            for eff_id, curve in (
+                (KITTY_PASSIVE_PER_ENEMY_EFF, KITTY_PASSIVE_PER_ENEMY_ATK),
+                (KITTY_PASSIVE_HEAL_EFF, KITTY_PASSIVE_HEAL_RATE),
+                (KITTY_PASSIVE_LAVA_ATK_EFF, KITTY_PASSIVE_LAVA_ATK),
+            ):
+                expected_value, expected_factor = _lv_curve(curve)
+                if by_id[eff_id].get("_effectValue") != _f32(expected_value):
+                    return False
+                if by_id[eff_id].get("_effectValueFactor") != _f32(expected_factor):
+                    return False
+            if by_id[KITTY_PASSIVE_HEAL_EFF].get("_precondition") != PRECOND_UNCONDITIONAL:
+                return False
+            lava_atk = by_id[KITTY_PASSIVE_LAVA_ATK_EFF]
+            if lava_atk.get("_precondition") != PRECOND_ON_TERRAIN:
+                return False
+            if lava_atk.get("_preconValue") != _f32(float(KITTY_MOVE_TYPE_LAVA)):
                 return False
 
     return c_count == 8 and s_count == 8 and e_count == 8

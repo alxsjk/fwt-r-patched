@@ -2821,6 +2821,7 @@ def _patch_resources_zip_file(
                     archive,
                     alex_awakening=options.alex_awakening,
                     sione_awakening=options.sione_awakening,
+                    kitty_awakening=options.kitty_awakening,
                     existing_replacements=replacements,
                 )
                 if awake_clips:

@@ -197,7 +197,7 @@ FEATURE_GROUPS = (
         Feature("12.05", "sione_rebalance", "var_sione_rebalance", "--sione-rebalance", "Sione Passive (30k Atk stack) & Poison Terrain Rebalance"),
         Feature("12.06", "sione_heros_mark", "var_sione_heros_mark", "--sione-heros-mark", "Sione's Hero's Mark — Black Bride's Book"),
         Feature("12.07", "mp_gem_bonus", "var_mp_gem_bonus", "--mp-gem-bonus", "MP Gem Bonus (Max MP from MP gems)"),
-        Feature("12.08", "awake_animation_clips", "var_awake_animation_clips", "--awake-animation-clips", "Alex & Sione Simplified Awake Animations"),
+        Feature("12.08", "awake_animation_clips", "var_awake_animation_clips", "--awake-animation-clips", "Alex, Sione & Kitty Simplified Awake Animations"),
         Feature("12.09", "kitty_awakening", "var_kitty_awakening", "--kitty-awakening", "Kitty Awakening: Overdrive Cannonball"),
         Feature("12.10", "kitty_rebalance", "var_kitty_rebalance", "--kitty-rebalance", "Kitty Skills 1-3, Passive & Lava Terrain Rebalance"),
         Feature("12.11", "kitty_heros_mark", "var_kitty_heros_mark", "--kitty-heros-mark", "Kitty's Hero's Mark — Molten Core"),

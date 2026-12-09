@@ -63,6 +63,15 @@ AWAKE_CLIP_LAYOUTS: dict[str, AwakeClipLayout] = {
         donor_hero="dojin",
         donor_clip="Dojin_Skill3",
     ),
+    # Kitty clones her own Skill 3 clip (`AndroidGirl_Skill2`) into a new
+    # `AndroidGirl_Skill3` clip at `_animationNames[16]` so Awakening plays the
+    # standard simplified cut-in intro + her native Skill 3 rig/VFX cleanly.
+    "kitty": AwakeClipLayout(
+        target_bundle="androidgirl",
+        target_clip_name="AndroidGirl_Skill3",
+        donor_hero="androidgirl",
+        donor_clip="AndroidGirl_Skill2",
+    ),
 }
 
 
@@ -331,15 +340,18 @@ def prepare_awake_animation_assets(
     *,
     alex_awakening: bool,
     sione_awakening: bool,
+    kitty_awakening: bool = False,
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
-    """Inject simplified Awake clips for enabled awakenings (Alex and/or Sione)."""
+    """Inject simplified Awake clips for enabled awakenings (Alex, Sione, Kitty)."""
     replacements: dict[str, bytes] = {}
     selected: list[str] = []
     if alex_awakening:
         selected.append("alex")
     if sione_awakening:
         selected.append("sione")
+    if kitty_awakening:
+        selected.append("kitty")
     if not selected:
         return replacements
 
@@ -362,6 +374,7 @@ def inspect_awake_animation_assets(
     *,
     check_alex: bool = True,
     check_sione: bool = True,
+    check_kitty: bool = False,
 ) -> tuple[bool, str]:
     """Inspect whether enabled hero bundles contain their injected ``_Skill3`` Awake clip."""
     try:
@@ -374,6 +387,8 @@ def inspect_awake_animation_assets(
         targets.append(("Alex", AWAKE_CLIP_LAYOUTS["alex"]))
     if check_sione:
         targets.append(("Sione", AWAKE_CLIP_LAYOUTS["sione"]))
+    if check_kitty:
+        targets.append(("Kitty", AWAKE_CLIP_LAYOUTS["kitty"]))
     if not targets:
         targets = [("Alex", AWAKE_CLIP_LAYOUTS["alex"]), ("Sione", AWAKE_CLIP_LAYOUTS["sione"])]
 
@@ -522,7 +537,7 @@ def build_awake_auto_cave(
     haaa_match:
         ldr x22, [x20, #0x18]
         cbz x22, haaa_null
-        b haaa_attack
+        b haaa_awake
     haaa_orig:
         mov x1, xzr
         {_load_il2cpp_base('x16')}
@@ -531,6 +546,7 @@ def build_awake_auto_cave(
         ldr x22, [x20, #0x18]
         cbz x22, haaa_null
         tbz w0, #0, haaa_attack
+    haaa_awake:
         {_load_il2cpp_base('x16')}
         {_add_rva('x16', 'x16', RVA_AUTO_AWAKE_CONT)}
         br x16
@@ -657,6 +673,24 @@ def inspect_awake_animation_so(data: bytes | bytearray) -> tuple[bool, str]:
         sione_off = translate_vaddr(loads, SIONE_CLIENT_CAVE, len(expected_sione))
         if raw[sione_off:sione_off + len(expected_sione)] != expected_sione:
             return False, "Sione client hook still selects Skill2 instead of Skill3 (0x10)"
+    if kitty_on:
+        from core.kitty_awakening_native import (
+            KITTY_CLIENT_CAVE,
+        )
+        from core.kitty_awakening_native import (
+            _make_client_anim_cave as _make_kitty_client_anim_cave,
+        )
+
+        upstream_kitty = "sione" if sione_on else ("alex" if alex_on else "stock")
+        expected_kitty = _make_kitty_client_anim_cave(
+            upstream=upstream_kitty,
+            has_alex=alex_on,
+            has_sione=sione_on,
+            use_skill3_anim=True,
+        )
+        kitty_off = translate_vaddr(loads, KITTY_CLIENT_CAVE, len(expected_kitty))
+        if raw[kitty_off:kitty_off + len(expected_kitty)] != expected_kitty:
+            return False, "Kitty client hook still selects Skill2 instead of Skill3 (0x10)"
 
     targets = "+".join(
         label

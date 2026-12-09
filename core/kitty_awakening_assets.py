@@ -140,7 +140,7 @@ def _mutate_skill(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]
         _skillEffectRangeType=1,
         _cooltime=1,
         _effectChance=_f32(1.0),
-        _useParameterKind=4,
+        _useParameterKind=5,
         _turnStart=0,
         _turnEnd=1,
         _effect01=KITTY_AWAKE_RESET_EFF,

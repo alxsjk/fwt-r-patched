@@ -1943,27 +1943,29 @@ handling.
   installed at runtime via `PATCH_IL2CPP_HELPER`). Emulated end-to-end with
   Unicorn and audited with Capstone in `tests/test_guild_raid_mercenary_gems.py`.
 
-#### 65. `awake_animation_clips` — Alex & Sione Simplified Awake Animations (`12.08`)
+#### 65. `awake_animation_clips` — Alex, Sione & Kitty Simplified Awake Animations (`12.08`)
 
 - Asset injection ([`core/awake_animation_clips.py`](../core/awake_animation_clips.py))
-  clones `Dominic_Skill3` -> `Paladin_Skill3` and `Dojin_Skill3` ->
-  `Scione_Skill3`, appends the new clip `PPtr` to the 7 hero prefab
+  clones `Dominic_Skill3` -> `Paladin_Skill3`, `Dojin_Skill3` ->
+  `Scione_Skill3` and `AndroidGirl_Skill2` -> `AndroidGirl_Skill3` (creating a
+  clean slot-16 clip on Kitty's native rig while keeping `AndroidGirl_Appeal`
+  untouched), appends the new clip `PPtr` to the hero prefab
   `Animation.m_Animations` components (leaving empty attachment `Animation`
   components untouched), populates `_animationNames[16]`, and registers the
   `.anim` entry in `AssetBundle.m_Container`.
 - Runtime client hooks (`libfwt_local_server.so`):
-  - **Manual (`SkillContainer::get_animationType`, `0x2022FA0`)**:
-    `use_skill3_anim=True` switches Alex (`0xB2EA8C..0xB2FAA0`) and Sione
-    (`0xB29510..0xB29800`) client caves from `mov w0, #3` (`Skill2`) to
-    `mov w0, #0x10` (slot `16`), matching `_animationNames[16]` when
-    `AttackState` calls `GetAnimationName(16)`.
+  - **Manual (`SkillContainer::get_animationType` `0x2022FA0` & `HandleInputState::CastingAction` `0x1885DBC`)**:
+    `use_skill3_anim=True` switches Alex (`0xB2EA8C..0xB2FAA0`), Sione
+    (`0xB29510..0xB29800`), and Kitty (`0xB2D520..0xB2D8D8`) from `mov w0, #3`
+    to `mov w0, #0x10` (slot `16`) and routes `CastingAction` to
+    `RVA_CASTING_ACTION_AWAKE_STATE` (`AwakeningAttackVer2State`, selected by
+    `_useParameterKind == 5`) so all three display the full-screen portrait +
+    Awake sound cut-in (`ShowSkillCutIn` / `etc_ui_skillcutin_01`) followed by
+    their slot-16 `_Skill3` animation.
   - **Auto-Battle (`ExcuteAttackStateWithAwakeningSkill`, `0x1A3901C`)**:
-    because `_useParameterKind == 5` uses `AwakeningAttackVer2State`
-    (`get_playAnimationAtAwake() == 0`), `apply_awake_animation_so()` chains
-    `0xAB3378` (`RELEASE_LATE_HOOK_SITE`) through `0xB29800..0xB29980` (`bl` to
-    the prior Sione/Alex installer, then installs a 4-word trampoline over
-    `0x1A3901C`) so `0x100185`/`0x100307` load `[x20 + 0x18]` into `x22` and
-    jump to `0x1A390F8` (`AttackState`, or `0x1A3927C` on null), while all
+    `apply_awake_animation_so()` chains `0xAB3378` (`RELEASE_LATE_HOOK_SITE`)
+    through `0xB29800..0xB29980` so `0x100185`/`0x100307`/`0x100065` enter
+    `0x1A3902C` (`AwakeningAttackVer2State`, or `0x1A3927C` on null), while all
     other skill IDs replay `Skill::IsAwakeningSkill` (`0x1B6F560`) and follow
     stock branches (`0x1A3902C` / `0x1A390F8`).
 - Reference patch count: 1 (auto wrapper cave + chained `0xAB3378` branch).
@@ -2036,11 +2038,21 @@ handling.
 - Adds Lava (`_moveType1 = 6`) alongside Glacier (`_moveType0 = 4`) on all
   Kitty rows `0x110061..0x110066` and `0x310065`.
 - Skill 1 `1048673` (135–200% Atk, Sione S1 range `(5, 0)`, Amora 3x3 AoE
-  `(1, 1)`, -2 Move on DoT targets); Skill 2 `1048674` (160–200%, 10-tile
-  knockback, Khun face-away `t=207`, keeps Stun); Skill 3 (200–250%,
-  60–100% DoT, 20–40% Weakening); Passive (+1–10% Atk per enemy, +5% Atk on
-  even turns, keeps odd-turn HP recovery). Effect IDs
-  `0x10006101`–`0x10006106`.
+  `(1, 1)`, -2 Move on DoT targets); Skill 2 `1048674` (160–200%, 5-tile
+  knockback — one full skill range — resolved in the order face-away
+  (`t=207`) → push → stock Stun → damage; the Khun face-away `t=207` now
+  occupies `_effect01` so the turn happens before the push and the blast,
+  damage stays in `_effect04` as the engine requires; the push row is cloned
+  from Warrior Guardian `34869344` with `_effectTarget = 0` — every affected
+  enemy is shoved to the farthest reachable tile ignoring blockers — and
+  `_effectChance = 1.0`); Skill 3 (200–250%,
+  60–100% DoT, 20–40% Weakening); Passive, level-scaled over the 9 upgrade
+  steps with no even/odd turn logic (`_effect01` MAX HP recovery **2%→20% every
+  turn**, `_effect02` +0.5%→+5% Atk per enemy in range, `_effect03` +1%→+10%
+  Atk while standing on Lava terrain — `precondition = 116` +
+  `_preconValue = 6.0`, the stock "while on Lava terrain" mechanism). Effect IDs
+  `0x10006101`–`0x10006109` and `0x1000610C`, plus the stock Stun row
+  `17371177` reused in `_effect03`.
 
 #### 70. `kitty_heros_mark` — Kitty's Hero's Mark "Molten Core" (`12.11`, 2.5.68)
 
@@ -2055,11 +2067,24 @@ handling.
   (type 58) and +10% Final Skill Power (type 68) to all allies.
 - Server `fwt_valid_soulgear_idx::kIds` cave `0xB2E0F4..0xB2E194` (160 B),
   chaining with Alex (12.03) and/or Sione (12.06). Client Lv 10 hook
-  `0xB2E198..0xB2E630` installed at free epilogue word `0xAB32FC`: hooks
-  `Character::TakeSkill` (0.682 RVA `0x1F06D10`) so that when Kitty casts any
-  active skill (`0x100061`, `0x100062`, `0x100064`, `0x100065`) at enchant
-  level `>= 10`, `GameStage::ChangeTileType` (`0x16640E8`) converts the
-  affected tiles to Lava (`MovingType.Lava = 6`) on `hitFrameNo == 0`.
+  `0xB2E198..0xB2E630` installed at free epilogue word `0xAB32FC`:
+  1. Hooks `Character::TakeSkill` (0.682 RVA `0x1F06D10`) so when Kitty casts
+     any active skill (`0x100061`, `0x100062`, `0x100064`, `0x100065`) at
+     enchant level `>= 10`, `GameStage::ChangeTileType` (`0x1657D8C`) converts
+     the affected tiles to Lava (`MovingType.Lava = 6`) on `hitFrameNo == 0`.
+     Counterattacks (`castPowerInfos[0].attackType == SkillAttackType.Counter = 3`)
+     are skipped. For Skill 2 (`0x100062`) and Skill 3 (`0x100064`), a second
+     `ChangeTileType` call resolves Kitty's live tile via
+     `ICharacterAsset::get_tile` (`[caster + 0x28]`, direct `interfaceOffsets`
+     lookup) and temporarily overrides `_skillEffectRange = 0, _skillEffectRangeType = 9`
+     so the caster's own tile is also converted to Lava before restoring the
+     original bytes.
+  2. Hooks `GameRule::CalculateDirectionFactor` (`0x15E8EE0`) to grant Kitty
+     Skill 2 (`0x100062`) the full back-attack direction bonus multiplier
+     (paired with `GameRule::CheckDirectionFactorCondition` `0x15D91CC` and
+     `GameRule::IsCastableSkillWithCoopPlay` `0x15D946C` in
+     `core/kitty_awakening_native.py`). Cave usage `0xB2E198..0xB2E620`
+     (1,160 B, 16 B free).
 
 #### 71. `basic_skill_max` — Basic Skills 1-4 One-Click Max Upgrade (`13.06`, 2.5.65)
 

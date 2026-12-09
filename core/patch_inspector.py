@@ -3894,8 +3894,11 @@ def _inspect_apk_resources(
 
     alex_active = bool(features.get("alex_awakening") and features["alex_awakening"].active)
     sione_active = bool(features.get("sione_awakening") and features["sione_awakening"].active)
-    check_alex = alex_active or not (alex_active or sione_active)
-    check_sione = sione_active or not (alex_active or sione_active)
+    kitty_active = bool(features.get("kitty_awakening") and features["kitty_awakening"].active)
+    any_active = alex_active or sione_active or kitty_active
+    check_alex = alex_active or not any_active
+    check_sione = sione_active or not any_active
+    check_kitty = kitty_active
     _reconcile_so_and_resource_report(
         features,
         key="awake_animation_clips",
@@ -3906,6 +3909,7 @@ def _inspect_apk_resources(
             z,
             check_alex=check_alex,
             check_sione=check_sione,
+            check_kitty=check_kitty,
         ),
         missing_archive_detail=missing_detail or "Awake animation character resource archive missing",
         missing_status=missing_status,

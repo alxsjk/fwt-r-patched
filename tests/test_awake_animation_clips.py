@@ -53,7 +53,11 @@ from fwt_patcher import _has_selected_feature, build_parser, run_cli
 
 
 def test_layout_descriptor_is_frozen() -> None:
-    assert set(AWAKE_CLIP_LAYOUTS) == {"alex", "sione"}
+    assert set(AWAKE_CLIP_LAYOUTS) == {"alex", "sione", "kitty"}
+    kitty = AWAKE_CLIP_LAYOUTS["kitty"]
+    assert kitty.target_bundle == "androidgirl"
+    assert kitty.target_clip_name == "AndroidGirl_Skill3"
+    assert kitty.donor_clip == "AndroidGirl_Skill2"
     alex = AWAKE_CLIP_LAYOUTS["alex"]
     sione = AWAKE_CLIP_LAYOUTS["sione"]
 
@@ -197,10 +201,12 @@ def test_inject_awake_clips_preserves_originals_and_is_idempotent(reference_apk:
             resources,
             alex_awakening=True,
             sione_awakening=True,
+            kitty_awakening=True,
         )
         assert set(replacements) == {
             AWAKE_CLIP_LAYOUTS["alex"].bundle_path,
             AWAKE_CLIP_LAYOUTS["sione"].bundle_path,
+            AWAKE_CLIP_LAYOUTS["kitty"].bundle_path,
         }
 
         for hero_key, layout in AWAKE_CLIP_LAYOUTS.items():
@@ -420,8 +426,8 @@ def test_emulate_skill3_slot16_and_auto_attack_hooks() -> None:
 
     # 4. Exercise installed Auto-Battle trampoline on all four control paths
     cases = [
-        (ALEX_AWAKE_SKILL_ID, 1, 0xCAFEBABE, il2cpp_base + RVA_AUTO_AWAKE_ATTACK),
-        (SIONE_AWAKE_SKILL_ID, 1, 0xCAFEBABE, il2cpp_base + RVA_AUTO_AWAKE_ATTACK),
+        (ALEX_AWAKE_SKILL_ID, 1, 0xCAFEBABE, il2cpp_base + RVA_AUTO_AWAKE_CONT),
+        (SIONE_AWAKE_SKILL_ID, 1, 0xCAFEBABE, il2cpp_base + RVA_AUTO_AWAKE_CONT),
         (ALEX_AWAKE_SKILL_ID, 1, 0, il2cpp_base + RVA_AUTO_AWAKE_NULL),
         (0x100299, 1, 0xCAFEBABE, il2cpp_base + RVA_AUTO_AWAKE_CONT),
         (0x100299, 0, 0xCAFEBABE, il2cpp_base + RVA_AUTO_AWAKE_ATTACK),
