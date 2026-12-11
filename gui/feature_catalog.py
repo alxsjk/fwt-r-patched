@@ -183,11 +183,13 @@ FEATURE_GROUPS = (
         Feature("08.05", "allow_unknown", None, "--force", "Allow non-reference APK"),
         Feature("08.06", "hero_exp_cap", None, "always on", "Hero EXP cap and Limit Break floor"),
         Feature("08.07", "convert_hex_guard", None, "always on", "Non-hex inventory sync guard (KB-001)"),
-        Feature("08.08", "dungeon_recom_info", None, "always on", "Mercenary auto-select recommendations"),
+        Feature("08.08", "dungeon_recom_info", None, "always on", "Safe `DUNGEON_RECOM_INFO` response"),
         Feature("08.09", "riddle_merc_cancel_fix", None, "always on", "VIP Mystery Dungeon mercenary cancel ticket fix"),
         Feature("08.10", "dungeon_retreat_fix", None, "always on", "Dungeon retreat/defeat result fix (no false -101)"),
         Feature("08.11", "expedition_resend_fix", None, "always on", "Expedition re-send mercenary-in-use fix (no false -133)"),
         Feature("08.12", "daily_reset_battle_fix", None, "always on", "Guild Raid / Unknown Paradise / Arena mid-battle daily/weekly reset fix (no false -101)"),
+        Feature("08.13", "event_shop_always_open", None, "always on", "Event Shop always open (unbounded period; daily purchase limits unchanged)"),
+        Feature("08.14", "friend_delete_limit", None, "always on", "Unlimited daily friend deletions (client cap raised from 5 to 500)"),
     )),
     FeatureGroup("12", "Original hero modifications", (
         Feature("12.01", "alex_awakening", "var_alex_awakening", "--alex-awakening", "Alex Awakening: Destiny Lance"),
@@ -201,6 +203,7 @@ FEATURE_GROUPS = (
         Feature("12.09", "kitty_awakening", "var_kitty_awakening", "--kitty-awakening", "Kitty Awakening: Overdrive Cannonball"),
         Feature("12.10", "kitty_rebalance", "var_kitty_rebalance", "--kitty-rebalance", "Kitty Skills 1-3, Passive & Lava Terrain Rebalance"),
         Feature("12.11", "kitty_heros_mark", "var_kitty_heros_mark", "--kitty-heros-mark", "Kitty's Hero's Mark — Molten Core"),
+        Feature("12.12", "endorsi_reflect_duration", "var_endorsi_reflect_duration", "--endorsi-reflect-duration", "Endorsi Skill 2 Reflect Duration (2 turns)"),
     )),
     FeatureGroup("13", "Heroes and traits", (
         Feature("13.01", "trait_max_quality", "var_trait_max_quality", "--trait-max-quality", "Traits: Max quality on every roll"),

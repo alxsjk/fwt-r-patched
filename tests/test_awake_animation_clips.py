@@ -181,7 +181,10 @@ def test_extract_donor_clips_from_reference_apk(reference_apk: Path) -> None:
         for layout in AWAKE_CLIP_LAYOUTS.values():
             clip = _extract_clip(resources.read(layout.donor_bundle_path), layout.donor_clip)
             assert clip["m_Name"] == layout.donor_clip
-            assert len(clip.get("m_RotationCurves") or []) >= 30
+            # Kitty reuses her own shorter Skill 2 animation (22 rotation
+            # curves); the Alex/Sione Skill 3 donors are full-length clips.
+            min_curves = 20 if layout.donor_clip == "AndroidGirl_Skill2" else 30
+            assert len(clip.get("m_RotationCurves") or []) >= min_curves
 
 
 @pytest.mark.integration

@@ -1,11 +1,10 @@
-"""DUNGEON_RECOM_INFO friend recommendation fix (Feature 08.08).
+"""DUNGEON_RECOM_INFO safe-response fix (Feature 08.08).
 
 The stock embedded server never implements `DUNGEON_RECOM_INFO`: the client
 asks for the per-dungeon recommended friend mercenaries right before a battle
-(its `Result_DUNGEON_RECOM_INFO` parses `recom_list`), and the stub answers the
+(its `Result_DUNGEON_RECOM_INFO` parses `recom_list`) and the stub answers the
 generic {"CMD":..,"packet_no":..,"ERROR":0,"msg":""} ack with no list at all.
-The pre-battle "auto select" option therefore never has a candidate and no
-mercenary is picked automatically, even though manual friend selection works.
+The pre-battle "auto select" option therefore has no candidate list.
 
 This always-on server fix wraps the only dispatch call inside
 `fwt::EmbeddedStub::handle_json_request` (`0x7DAED0`, `bl 0x7E4030`), where
@@ -16,14 +15,18 @@ state-path `std::string`, and `x1` the request `std::string`:
   call (`x8/x0/x1` and the link register stay intact) and forwards every
   other CMD to the stock dispatcher -- one short scan of overhead;
 * on a match it answers
-  `{"CMD":"DUNGEON_RECOM_INFO","packet_no":<echo>,"ERROR":0,"msg":"","recom_list":[...]}`,
-  echoing `packet_no` via the server's own `int_field` (`0x7E08B8`), loading
-  the state via `load_state_snapshot` (`0x7DDECC`) and building
-  `recom_list` with `friend_list_json` (`0x8D5674`) -- the same friend array
-  source `GET_FRIEND_LIST` serves as `friend_lists` and `START_GAME` as
-  `recommend_list`, so the auto-select finally has candidates to rank;
-* if the state cannot be loaded it answers the plain ack (recom_list absent),
-  which is exactly the stock behavior.
+  `{"CMD":"DUNGEON_RECOM_INFO","packet_no":<echo>,"ERROR":0,"msg":"","recom_list":[]}`,
+  echoing `packet_no` via the server's own `int_field` (`0x7E08B8`).
+
+The list is deliberately empty. The earlier implementation loaded the state
+with `load_state_snapshot` (`0x7DDECC`) and built `recom_list` from
+`friend_list_json` (`0x8D5674`), then called `StateSnapshot::~StateSnapshot`
+(`0x7E0A14`); that combination double-freed a state-owned buffer and crashed
+the client on the recommended-hero screen (`Scudo: invalid chunk state when
+deallocating`, SIGABRT in `StateSnapshot::~StateSnapshot()+0x104`). No
+snapshot is loaded now, so the state-owned buffer is never touched. Manual
+friend selection still works through `GET_FRIEND_LIST`; only the automatic
+pre-battle pick has no candidates, which matches the stock offline behavior.
 
 The cave lives at `0xB301F8` in the unused
 `itanium_demangle::AbstractManglingParser::parseEncoding` body (3620 B,
@@ -49,30 +52,27 @@ CAVE_BYTES = bytes.fromhex(
     "2ec9e9f2cfe88952700140f91f020deb4000005408000014700540f91f020eeb"
     "4000005404000014702140791f020f6b000100546b0500918c0500f161feff54"
     "fd7bbfa96dcff297fd7bc1a8c0035fd6ff430bd1fd7b00a9fd030091f35301f9"
-    "f45701f9f55b01f9f30308aaf40300aaf50301aae08304910100009021101391"
+    "f45701f9f55b01f9f30308aaf40300aaf50301aae08304910100009021801191"
     "3eaff297e00315aae1830491827080527cc1f297ec030a91ed0300aa4e0180d2"
     "0f0080d2ad0000b511068052f1030a39ff070a3914000014b009ce9a11b60e9b"
     "31c2009191692f38ef050091ed0310aa4dffffb5f00500d1e90500d1290110cb"
     "3f0110ebea000054916970388a6969388a69303891692938100600f1e1feff54"
-    "9f692f38e0830791e1030a911baff297e08304917ca3fe97e8830091e00314aa"
-    "ddb6f297e983403949070034e0030591010000902138139110aff297e8830991"
-    "e0a30091e1030591bd94f697e0830591010000902158139108aff297e8030891"
-    "e0830591e1830791ecc4f297e00306910100009021fc139100aff297e8830891"
-    "e0030891e1030691e4c4f297e8030991e0830891e1830991e0c4f297e0830691"
-    "0100009021841491f4aef297e80313aae0030991e1830691d8c4f297e0830591"
-    "51a3fe97e08307914fa3fe97e00306914da3fe97e08306914ba3fe97e0030891"
-    "49a3fe97e083089147a3fe97e003099145a3fe97e083099143a3fe97e0030591"
-    "41a3fe97e083009175c1f29719000014e08305910100009021581391d7aef297"
-    "e8030891e0830591e1830791bbc4f297e003079101000090218c1491cfaef297"
-    "e80313aae0030891e1030791b3c4f297e08305912ca3fe97e08307912aa3fe97"
-    "e003079128a3fe97e003089126a3fe97e00313aaf35341f9f45741f9f55b41f9"
-    "fd7b40a9ff430b91c0035fd67061636b65745f6e6f00667269656e6473007b22"
-    "434d44223a2244554e47454f4e5f5245434f4d5f494e464f222c227061636b65"
-    "745f6e6f223a002c224552524f52223a302c226d7367223a22222c227265636f"
-    "6d5f6c697374223a007d002c224552524f52223a302c226d7367223a22227d00"
+    "9f692f38e0830791e1030a911baff297e08304917ca3fe97e083059101000090"
+    "21c8119115aff297e8030891e0830591e1830791f9c4f297e003069101000090"
+    "216c12910daff297e8830891e0030891e1030691f1c4f297e083069101000090"
+    "21fc129105aff297e80313aae0830891e1830691e9c4f297e083059162a3fe97"
+    "e083079160a3fe97e00306915ea3fe97e08306915ca3fe97e00308915aa3fe97"
+    "e083089158a3fe9719000014e08305910100009021c81191f0aef297e8030891"
+    "e0830591e1830791d4c4f297e00307910100009021041391e8aef297e80313aa"
+    "e0030891e1030791ccc4f297e083059145a3fe97e083079143a3fe97e0030791"
+    "41a3fe97e00308913fa3fe97e00313aaf35341f9f45741f9f55b41f9fd7b40a9"
+    "ff430b91c0035fd67061636b65745f6e6f00667269656e6473007b22434d4422"
+    "3a2244554e47454f4e5f5245434f4d5f494e464f222c227061636b65745f6e6f"
+    "223a002c224552524f52223a302c226d7367223a22222c227265636f6d5f6c69"
+    "7374223a5b5d007d002c224552524f52223a302c226d7367223a22227d00"
 )
 CAVE_SIZE = len(CAVE_BYTES)
-CAVE_ORIGINAL_SHA256 = "1c4f039749e9b48f784dffab7f5246398a8434458ac58bf2f12bb5ac2c1c5cd1"
+CAVE_ORIGINAL_SHA256 = "21ec0cfe903aaac58adfa5e86aa69a9064199ebdfd9b3b7db21997b8b5991a01"
 
 CAVES: tuple[tuple[int, bytes, str], ...] = (
     (CAVE_VADDR, CAVE_BYTES, CAVE_ORIGINAL_SHA256),

@@ -23,6 +23,9 @@ Follow this workflow whenever implementing or changing a gameplay feature or bug
 2. **Code Caves (`docs/CODE_CAVES.md`)**:
    - Allocate new native trampolines only from audited dead ranges (for example, remaining headroom or `tools/dead_code_map.py` candidates verified with `tools/lab_trap_apk.py`).
    - Register every new cave or scratch interval in `validate_cave_layout()` in `core/core_patches.py`.
+   - For a **client-side** constant that lives in `libil2cpp.so`: the library is Covault-encrypted (method bodies zeroed on disk), so a static byte edit will not work. Install a post-Covault runtime rewrite instead: copy the generic installer pattern from `core/max_stamina_999k.py` (read `IL2CPP_BASE_CACHE = 0xBE3798`, walk a `(rva, expected_word, replacement_word)` table, call `PATCH_IL2CPP_HELPER = 0xAB575C` per site so it fails closed on mismatch). REA resolves the RVA/method names; a decrypted runtime dump (`/proc/<pid>/mem`) supplies the expected words.
+   - Epilogue words `0xAB32F4..0xAB3394` are nearly all occupied by existing installers. A free entry point is an otherwise-unused `bl 0xAB575C` call in `patch_offline_convenience_flow` (list them by scanning for `bl` with that target); the new cave must replay that call with its original arguments and preserve the helper's `w0` for the caller before running its own patch loop.
+   - Validate any newly carved cave on the device with `tools/lab_trap_apk.py --trap <CAVE_VADDR>`: no `SIGTRAP`/`Fatal signal` during a full session means the range is dead in practice.
 3. **Options & Conflict Validation (`core/core_patches.py`)**:
    - Add or update the field on `PatchOptions` (and update `EXPECTED_PATCH_COUNTS` when the patch has a deterministic occurrence count).
    - For non-boolean `PatchOptions` fields, register the field in `_INTEGER_FEATURE_SCALES` or `_NON_FEATURE_FIELDS` in `tests/test_suite_health.py`.

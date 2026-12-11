@@ -295,6 +295,7 @@ from core.core_patches import (
     _stage_prefix,
     encode_arm64_branch,
     find_dev_build_marker,
+    inspect_event_shop_always_open,
     inspect_limit_break_table,
     limit_break_step10_state,
     potential_immunity_weight_state,
@@ -337,6 +338,7 @@ from core.expedition_resend_fix import (
     EXPEDITION_RESEND_HOOK_VADDR,
     inspect_expedition_resend_fix,
 )
+from core.friend_delete_limit import inspect_friend_delete_limit
 from core.gemstone_shop import inspect_gemstone_shop
 from core.guild_raid_fire_support import inspect_guild_raid_fire_support
 from core.guild_raid_mercenary_gems import inspect_guild_raid_mercenary_gems
@@ -1697,6 +1699,48 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             str(exc),
         )
 
+    # 8a-septies-e. Unlimited daily friend deletions (08.14)
+    try:
+        active = inspect_friend_delete_limit(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "friend_delete_limit",
+            "Unlimited Daily Friend Deletions (08.14)",
+            active,
+            "Patched (500/day client cap)" if active else "Original",
+            "0xAB0118 -> 0xB3D544 installer; RVAs 0x1C3F904/0x1C40938 rewritten at boot",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "friend_delete_limit",
+            "Unlimited Daily Friend Deletions (08.14)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-d. Event Shop always-open period (08.13)
+    try:
+        active, detail = inspect_event_shop_always_open(so_bytes)
+        _feature(
+            reports,
+            "event_shop_always_open",
+            "Event Shop Always Open (08.13)",
+            active,
+            "Patched (unbounded shop period)" if active else "Original",
+            detail,
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "event_shop_always_open",
+            "Event Shop Always Open (08.13)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
     # 8a-septies-c. DUNGEON_RECOM_INFO mercenary auto-select fix
     try:
         active = inspect_dungeon_recom_info(so_bytes, seg_offset)
@@ -1705,7 +1749,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             "dungeon_recom_info",
             "Mercenary Auto-Select Recommendations (DUNGEON_RECOM_INFO)",
             active,
-            "Patched (recom_list served from friends)" if active else "Original",
+            "Patched (empty recom_list; no state snapshot)" if active else "Original",
             f"hook 0x{DUNGEON_RECOM_INFO_HOOK_SITE:x}, cave 0x{DUNGEON_RECOM_INFO_CAVE_VADDR:x} checked",
         )
     except Exception as exc:
@@ -3829,6 +3873,7 @@ def _inspect_apk_resources(
         missing_archive_detail=missing_detail or "Alex's Hero's Mark resource archive missing",
         missing_status=missing_status,
     )
+    from core.endorsi_reflect_duration import inspect_endorsi_reflect_assets
     from core.kitty_awakening_assets import inspect_kitty_awakening_assets
     from core.kitty_heros_mark import inspect_kitty_heros_mark_assets
     from core.kitty_rebalance import inspect_kitty_rebalance_assets
@@ -4177,6 +4222,15 @@ def _inspect_apk_resources(
                 "24 datatables verified" if ok else "Kitty Rebalance datatables incomplete",
             ),
         ),
+        (
+            "endorsi_reflect_duration",
+            "Endorsi Skill 2 Reflect Duration (2 turns)",
+            "Active (Compressed Shield buffs last 2 turns)",
+            lambda z: (
+                (ok := inspect_endorsi_reflect_assets(z)),
+                "8 skilldata tables verified" if ok else "Endorsi reflect duration tables incomplete",
+            ),
+        ),
     )
     if inner_zip is not None:
         for asset_key, asset_name, active_label, inspector_fn in asset_only_specs:
@@ -4440,6 +4494,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["kitty_awakening"] = "Kitty Awakening: Overdrive Cannonball"
     if options.kitty_rebalance:
         expected["kitty_rebalance"] = "Kitty Skills 1-3, Passive & Lava Terrain Rebalance"
+    if options.endorsi_reflect_duration:
+        expected["endorsi_reflect_duration"] = "Endorsi Skill 2 Reflect Duration (2 turns)"
     if options.kitty_heros_mark:
         expected["kitty_heros_mark"] = "Kitty's Hero's Mark — Molten Core"
     if options.mp_gem_bonus:
@@ -4655,6 +4711,8 @@ def verify_report(report: InspectionReport, options: PatchOptions) -> list[str]:
 
 BASELINE_BUGFIX_KEYS = frozenset({
     "no_win_box",
+    "event_shop_always_open",
+    "friend_delete_limit",
     "hero_exp_cap",
     "convert_hex_guard",
     "dungeon_recom_info",

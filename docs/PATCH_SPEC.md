@@ -20,9 +20,9 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.69`, the authoritative `--all` set is the **92** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 6 always-on `no_win_box`, `hero_exp_cap`, `convert_hex_guard`, `dungeon_recom_info`, `riddle_merc_cancel_fix`, and `dungeon_retreat_fix` fixes). The December 2026 additions are catalog rows `66`–`71` below and their technical entries at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.70`, the authoritative `--all` set is the **93** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`74` at the end of this document.
 
-## Original hero modifications (12.01–12.11)
+## Original hero modifications (12.01–12.12)
 
 Feature `12.01` (`--alex-awakening`, `PatchOptions.alex_awakening`) adds Alex's
 5★→6★ Awakening and Destiny Lance in 2.5.45. The implementation updates the
@@ -307,7 +307,7 @@ Status legend:
 | 57 | `merlin_auto_support` | Merlin Slot-1 Auto Support (Magic infusion on Awake CD==1) | SO (runtime client patch) | post-Covault installer `0xAB3300` -> caves `0xB2B1B4..0xB2B530` (892 B) + `0xB2B620..0xB2B650` (48 B awake-CD trampoline calling client `0x1606428`) patching `AIStatePhaseFindSupport`/`InPlace` `IsUseSupportSkillState` (`0x20EDBCC`, `0x20F1AF0`) & `CompareFindTargetStep+0x178` (`0x20EEF2C`, `0x20F3338`) via `PATCH_IL2CPP_HELPER` | Active (14.01 + 14.02 + 14.03; Slot 1 + Auto Mode only, true remaining Awakening cooldown via `GetCurrentCoolTime`, skills before bonus/item cells, tie-break by strongest Awakening-skill damage instead of slot order, keeps healing rules & enemy fallback untouched) |
 | 58 | `trait_multi_unique` | Traits: Unique Attributes per Multi-Roll Batch | SO | `REQ_CHANGE_CREATURE_POTENTIAL` (`0x7FF69C`, `0x7FF7F4`) + `choose_potential_code_json` (`0x8BFE30`, `0x8C01E8`, `0x8C0524`, `0x8C07C8`) -> cave `0xB2B530..0xB2B620` (240 B) tracking a 63-bit batch `potentialType` bitmask in callee-saved `x27` | Active (13.04; shipped by `--all`, composes with `trait_allow_duplicates` `13.02`, falls back gracefully if candidates exhaust) |
 | 59 | `trait_immunity_weight_x2` | Traits: Double Immunity Weights (Slots 3-5) | SO | `kFwtPotentialDataRows` (`0x6CBBC8`) rows `300` (`id=35001, col=6`), `301` (`id=36001, col=12`), `302` (`id=37001, col=9`): stock weight `335` -> `20000` (2x normal `10000` stats) | Active (13.05; shipped by `--all`, orthogonal to `trait_max_quality` `13.01`) |
-| 60 | `dungeon_recom_info` | Mercenary Auto-Select Recommendations (`DUNGEON_RECOM_INFO`) | SO | `fwt::EmbeddedStub::handle_json_request` dispatch call `0x7DAED0` (`bl 0x7E4030`) -> cave `0xB301F8` (832 B, parseEncoding family): byte-scans the request for `"DUNGEON_RECOM_INFO"`, forwards other CMDs untouched, answers `recom_list` via `load_state_snapshot` (`0x7DDECC`) + `friend_list_json` (`0x8D5674`) + `int_field` packet_no echo (`0x7E08B8`), plain-ack fallback when the state cannot load | Always-on bug fix (08.08); the pre-battle "auto select" finally receives candidate mercenaries |
+| 60 | `dungeon_recom_info` | Safe `DUNGEON_RECOM_INFO` Response (`08.08`) | SO | `fwt::EmbeddedStub::handle_json_request` dispatch call `0x7DAED0` (`bl 0x7E4030`) -> cave `0xB301F8` (734 B, parseEncoding family): byte-scans the request for `"DUNGEON_RECOM_INFO"`, forwards other CMDs untouched, answers `recom_list:[]` with an `int_field` packet_no echo (`0x7E08B8`); no `StateSnapshot` is loaded | Always-on bug fix (08.08); empty, shape-correct list; avoids the `StateSnapshot` double free found on the recommended-hero screen |
 
 | 61 | `guild_raid_skill_turn_gate` | Guild Raid Lord Skills Auto-Cast Once per Turn | SO + client (runtime) | boot word `0xAB3374` (`mov w4, w19` -> `bl` cave `0xB30990`, 388 B) installs the 4-word absolute stub over `Player$$ExecuteReservedLordSkill` RVA `0x018E6FF0` (expected `0x2A1403E0, 0xAA1F03E1, 0x97FC1B68, 0x370019C0`) via `PATCH_IL2CPP_HELPER`; the body replays the block and gates `0x20000001/0x20000003/0x20000004` on `{instance, turn, mask}` at `0xBE62C8` -> hold `0x018E7334` / mark + resume `0x018E7000` | Active (07.10; shipped in `--all`; Fire Support `0x20000002` untouched) |
 | 62 | `mp_gem_bonus` | MP Gem Bonus (Max MP from MP gems) | SO + client (runtime) | boot word `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30DB0`) in cave `0xB30C88..0xB30FFC` (884 B) self-relocates the 4 stock prologue words of `StatContainer.GetMaxMPBonusConstant` (`0x16E4EBC`) after structural validation into replay buffer `0xB30FD8..0xB30FF8`, installs a 4-word absolute stub via `PATCH_IL2CPP_HELPER`, type-checks `dataContainer->klass->vtable` (`+0x122` / `+0x130`, clamped to 255) for `CreatureDataContainer.GetEquipment(int)` (`0x1F714E0`), dispatches `i = 0..14` through the matched vtable slot, and adds positive `GemAttributes._mp` (`+0x4C`) via `InventoryGemsManager.get_Instance` (`0x1EF3778`) and `GetBonusAttributes` (`0x1EF0168`) | Opt-in (12.07; excluded from `--all` pending device validation) |
@@ -320,6 +320,9 @@ Status legend:
 | 69 | `kitty_rebalance` | Kitty Skills, Passive & Lava Terrain | assets (24 UnityFS tables) | creature rows `0x110061..0x110066` / `0x310065`; `_moveType1 = 6` (Lava); effect IDs `0x10006101`–`0x10006106` | Active (`12.10`, 2.5.68) |
 | 70 | `kitty_heros_mark` | Kitty's Hero's Mark — Molten Core | SO + assets + runtime client | `soulgearId 0x11006110`; overlap group `20565`, set group `30065`, set skill `0xB12065`; server cave `0xB2E0F4..0xB2E194`; Lv10 hook `0xB2E198..0xB2E630` via `0xAB32FC` | Active (`12.11`, 2.5.68) |
 | 71 | `basic_skill_max` | Basic Skills 1-4 One-Click Max Upgrade | SO | `SKILL_LEVELUP_CREATURE` call `0x800E40` -> `level_up` `0x8C4A54`; gene split `0x8C4CF0`; cave `0xB3B608..0xB3BA84` (1,148 B) | Active (`13.06`, 2.5.65) |
+| 72 | `event_shop_always_open` | Event Shop Always Open | SO (`.rodata` JSON) | 4,409 `"start_date":"2026-06-01 00:00:00"` -> `2000-01-01` and 4,356 `"end_date":"2026-12-31 23:59:59"` -> `2099-12-31` (byte-length preserving, no cave) | Always-on bug fix (`08.13`) |
+| 73 | `endorsi_reflect_duration` | Endorsi Skill 2 Reflect Duration (2 turns) | assets (8 `skilldata*.unity3d`) | `_turnEnd` 0 -> 1 on skills `1052739` / `3149891`; stock `_effect01` `19206208` / `19206210` verified; tooltip `@0-1` renders `_turnEnd + 1` | Active (`12.12`, included in `--all`) |
+| 74 | `friend_delete_limit` | Unlimited Daily Friend Deletions | SO (post-Covault client installer) | `0xAB0118` (`bl 0xAB575C`) -> cave `0xB3D544` (156 B, `FunctionType::printRight`): replays the stock helper and rewrites client RVAs `0x1C3F904` / `0x1C40938` (`cmp w0/w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER` | Always-on bug fix (`08.14`) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -1391,15 +1394,13 @@ bootstrap's integrity contract must be updated in the same build:
   07.06/07.07/07.08 (standalone: the stock level-scaled magnitude persists
   for all hits for 1 turn).
 
-#### 60. `dungeon_recom_info` — Mercenary Auto-Select Recommendations (`DUNGEON_RECOM_INFO`)
+#### 60. `dungeon_recom_info` — Safe `DUNGEON_RECOM_INFO` Response (`08.08`)
 
 - The stock embedded server is one of the protocol's empty stubs: it never
   implements `DUNGEON_RECOM_INFO`, answering the generic
   `{"CMD":..,"packet_no":..,"ERROR":0,"msg":""}` ack. The client's
-  `Result_DUNGEON_RECOM_INFO` parses `recom_list` to rank candidate friend
-  mercenaries for the pre-battle "auto select" — with the stock ack there is
-  never a candidate, so no mercenary is picked automatically even though
-  manual selection (via `GET_FRIEND_LIST`, 164 KB of friends) works.
+  `Result_DUNGEON_RECOM_INFO` parses `recom_list` on the recommended-hero
+  screen, so the absence of a list is a visible gap.
 - The cave wraps the only dispatch call in
   `fwt::EmbeddedStub::handle_json_request` (`0x7DAED0`, `bl 0x7E4030`,
   original word `0x94002458`). At that site `x8` is the response sret
@@ -1412,28 +1413,35 @@ bootstrap's integrity contract must be updated in the same build:
   `x8/x0/x1` and the link register untouched) and forwards every other CMD
   to the stock dispatcher — one short scan of overhead per request.
 - Matched path: echoes `packet_no` through the server's own `int_field`
-  (`0x7E08B8`, default 900), loads the state via `load_state_snapshot`
-  (`0x7DDECC`; `+0x00` valid byte, `+0x08` state JSON string), builds
-  `recom_list` with `friend_list_json` (`0x8D5674`, key `"friends"` — the
-  same source `GET_FRIEND_LIST` serves as `friend_lists` and `START_GAME`
-  as `recommend_list`), and assembles the response with
-  `basic_string(char const*)` (`0x7DBFB0`), `operator+` (`0x7E1750`) and
-  `~basic_string` (`0xAD913C`); the final concatenation lands directly in
-  the caller's sret.
-- Fallback: when the snapshot's valid byte is 0 the cave answers the plain
-  ack (no `recom_list`), exactly the stock behavior, without destroying the
-  (never constructed) snapshot.
+  (`0x7E08B8`, default 900) and assembles
+  `{"CMD":"DUNGEON_RECOM_INFO","packet_no":<echo>,"ERROR":0,"msg":"","recom_list":[]}`
+  with `basic_string(char const*)` (`0x7DBFB0`), `operator+` (`0x7E1750`)
+  and `~basic_string` (`0xAD913C`); the final concatenation lands directly
+  in the caller's sret.
+- **2.5.70 fix:** the earlier implementation loaded the state via
+  `load_state_snapshot` (`0x7DDECC`), built `recom_list` with
+  `friend_list_json` (`0x8D5674`, key `"friends"`), and destroyed the
+  snapshot with `StateSnapshot::~StateSnapshot` (`0x7E0A14`). That
+  combination double-freed a state-owned buffer: on the recommended-hero
+  screen the client died with `scudo: invalid chunk state when deallocating`
+  followed by `SIGABRT` in `StateSnapshot::~StateSnapshot()+0x104`
+  (`lr 0x7E0B18`, `pc 0xB3B918`), reproducible on 2.5.69 and 2.5.70
+  `--all`, on a minimal always-on-only build, but never on a zero-patch
+  control build. No snapshot is loaded now, so the state-owned buffer is
+  never touched. Manual friend selection still works through
+  `GET_FRIEND_LIST`; only the automatic pre-battle pick has no candidates,
+  matching stock offline behavior.
 - Cave host: `0xB301F8` in the unused
   `itanium_demangle::AbstractManglingParser::parseEncoding` body (3620 B,
   demangler-only profile — the same dead-code family as the shipped
-  campaign caves); 832 bytes, rebuilt by
+  campaign caves); 734 bytes, rebuilt by
   `tools/gen_dungeon_recom_cave.py`, embedded in
   `core/dungeon_recom_info.py`.
 - Emulated end-to-end with Unicorn (both string layouts, passthrough
-  register/ABI preservation, matched response bytes, plain-ack fallback,
-  edge-length payloads, single-digit packet_no echo) in
-  `tests/test_dungeon_recom_info.py`; validated against the reference APK
-  stock bytes and `patch_inspector`.
+  register/ABI preservation, matched response bytes with no
+  `snapshot`/`friend_list`/`snapshot_dtor` calls, edge-length payloads,
+  single-digit packet_no echo) in `tests/test_dungeon_recom_info.py`;
+  validated against the reference APK stock bytes and `patch_inspector`.
 - Reference count: **2** (hook site + cave). Always-on bug fix (08.08), no
   CLI flag and no GUI control; idempotent.
 
@@ -2099,3 +2107,80 @@ handling.
   (`skill_level_01..04`) a single upgrade advances as many consecutive steps
   toward level 10 as one selected gene type can afford; own-hero genes take
   priority whenever `own_balance >= cost[L]`, and Awake stays +1.
+
+#### 72. `event_shop_always_open` — Event Shop Always Open (`08.13`, always-on)
+
+- Implementation: `apply_event_shop_always_open()` /
+  `inspect_event_shop_always_open()` in `core/core_patches.py`; the inspector
+  report is registered in `core/patch_inspector.py` and the key is part of
+  `BASELINE_BUGFIX_KEYS`.
+- The embedded server's shop catalog carries a fixed event period:
+  4,409 `"start_date":"2026-06-01 00:00:00"` rows and 4,356
+  `"end_date":"2026-12-31 23:59:59"` rows. Once the device clock passed the
+  end date, the Event Shop disappeared until the event cycle rotated.
+- Byte-length-preserving replacements: `2026-06-01 00:00:00` ->
+  `2000-01-01 00:00:00` and `2026-12-31 23:59:59` -> `2099-12-31 23:59:59`
+  (the latter already appears in the binary as an unrestricted-period
+  sentinel). No code cave or ELF address translation is involved; the strings
+  live in `.rodata` within LOAD1 (offset == vaddr).
+- Other windows are untouched: the 498 `2017-04-05`/548 `2050-05-11`
+  achievement period rows and the 28 hourly `2026-06-30 08:00`/`09:00`
+  event rows. Purchase limits are untouched too; `event_limits_daily`
+  (`02.05`) keeps the `limit_type` conversions and the daily counter hook.
+- Reference count: 8,765 replaced rows; the patch is idempotent and listed in
+  `IDEMPOTENT_PATCHES`.
+
+#### 73. `endorsi_reflect_duration` — Endorsi Skill 2 Reflect Duration (`12.12`)
+
+- Implementation: [`core/endorsi_reflect_duration.py`](../core/endorsi_reflect_duration.py);
+  prepared in `core/apk_tooling.py` after every other skilldata mutation and
+  verified by `inspect_endorsi_reflect_assets()` via the asset-only inspector
+  specs.
+- Stock `Compressed Shield` rows `1052739` and the costume variant `3149891`
+  have `_turnEnd = 0`. The client prints the shared skill duration as
+  `_turnEnd + 1` turns (tooltip token `@0-1`), so the 37.5% Damage Reflection
+  buff lasted one turn. Setting `_turnEnd = 1` yields two turns without
+  editing the localized `_tooltip` strings.
+- Baseline validation per bundle: `_effect01` must be `19206208` / `19206210`
+  (skill effect type 24, Reflect Damage), `_turnStart` must be 0, and
+  `_turnEnd` must be 0 or 1. The effect table is unchanged: reflect effects
+  have no duration field of their own, so the skill's turn window is the single
+  source of truth. The 80% Charming debuff on the same skill therefore also
+  lasts two turns.
+- All 8 localized `skilldata*.unity3d` bundles are patched with
+  `packer="original"` and re-encrypted with the original key/IV; each bundle
+  is round-trip verified. `existing_replacements` is honoured so the patch
+  composes with `alex_rebalance`, `sione_rebalance` and `kitty_rebalance`.
+
+#### 74. `friend_delete_limit` — Unlimited Daily Friend Deletions (`08.14`, always-on)
+
+- Implementation: [`core/friend_delete_limit.py`](../core/friend_delete_limit.py);
+  `apply_friend_delete_limit()` / `inspect_friend_delete_limit()` and the
+  `08.14` inspector report.
+- The cap is client-side in `libil2cpp.so`. `FriendListItem::OnConfirmRemoveFriend`
+  (RVA `0x1C3F834`) loads `LimitCountManager::GetLimitCount` (`0x19CD518`) for
+  `LimitCountType::RemoveFriendCount = 7`; the count is compared against the
+  inlined `GameDefs::MaxRemovalFriendCount = 5`:
+  - `0x1C3F904`: `cmp w0, #5` (`0x7100141F`), then `b.lt 0x1C3F998` ->
+    `b 0x159AB80` (`NetworkManager::SendRemoveFriend`), else
+    `mov w1, #-0x74` (`ERROR_FRIEND_DELETE_MAX`);
+  - `0x1C40938`: `cmp w20, #5` (`0x7100169F`) in
+    `FriendMakeGUI::UpdateFriend` (friend-tab counter/button state).
+  `LimitCountManager::ResetDaliyData+0x60` (`0x19CCEB8`) has the same
+  immediate but iterates the limit-type table and is left untouched.
+- `libil2cpp.so` ships with Covault-encrypted (zeroed) method bodies, so the
+  rewrite is installed at runtime. The installer chains into the second
+  `patch_words` call of `patch_offline_convenience_flow` (`0xAB0118`,
+  `bl 0xAB575C` -> `bl 0xB3D544`), replays the original helper call (keeping
+  `w0` for the caller), then rewrites both comparison immediates to 500
+  through `PATCH_IL2CPP_HELPER` (`0xAB575C`), which fails closed per site when
+  the runtime bytes differ.
+- Cave: `0xB3D544..0xB3D5E0` (156 B) inside the unused
+  `itanium_demangle::FunctionType::printRight` body (1,208 B, demangler-only
+  profile from `tools/dead_code_map.py`); registered in
+  `validate_cave_layout()`. 500 is 100x the stock cap and fits the 12-bit
+  `cmp` immediate.
+- Server side needs no change: `REQ_REMOVE_FRIEND` accepts every request and
+  the embedded state counter is advanced by the client's confirmed deletions.
+- Reference count: 2 (hook + cave); the patch is idempotent and listed in
+  `IDEMPOTENT_PATCHES`.

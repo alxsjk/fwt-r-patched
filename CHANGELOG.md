@@ -7,6 +7,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.70] - 2026-12-10
+
+### Added
+- **Endorsi Skill 2 Reflect Duration (`12.12`, `--endorsi-reflect-duration`, included in `--all`)**: `Compressed Shield` now casts its 37.5% Damage Reflection for **2 turns** instead of 1. `_turnEnd` 0 -> 1 on skills `1052739` / `3149891` across all 8 localized `skilldata*.unity3d` bundles; the tooltip's `@0-1` token renders `_turnEnd + 1` automatically, so no localized string edits are needed. The 80% Charming debuff on the same skill also lasts 2 turns (shared skill window, by design). Implemented in `core/endorsi_reflect_duration.py` with baseline checks, `packer="original"` re-encryption, round-trip verification, and an independent asset inspector check.
+
+### Fixed
+- **Recommended-hero screen crash (`08.08`, `DUNGEON_RECOM_INFO`)**: the always-on cave previously loaded a `StateSnapshot`, built `recom_list` with `friend_list_json`, and destroyed the snapshot with `StateSnapshot::~StateSnapshot` (`0x7E0A14`). That double-freed a state-owned buffer and crashed the client with `Scudo ERROR: invalid chunk state when deallocating` followed by `SIGABRT` (`pc 0xB3B918`, `lr 0x7E0B18`). Reproduced on 2.5.69, 2.5.70 `--all` and an always-on-only build, but not on a zero-patch control build; disabling `08.08` alone also removed the crash. The cave now answers `{"CMD":"DUNGEON_RECOM_INFO","packet_no":<echo>,"ERROR":0,"msg":"","recom_list":[]}` without loading any snapshot (`tools/gen_dungeon_recom_cave.py`, `core/dungeon_recom_info.py`, Unicorn tests in `tests/test_dungeon_recom_info.py`). Manual friend selection still works via `GET_FRIEND_LIST`; only the automatic pre-battle pick has no candidates, matching stock offline behavior.
+- **Event Shop always open (`08.13`, always-on)**: the embedded server's shop catalog carried a fixed period (`2026-06-01 .. 2026-12-31`), so the Event Shop disappeared once the device clock passed 2026-12-31. Replaced 4,409 `start_date` rows with `2000-01-01 00:00:00` and 4,356 `end_date` rows with `2099-12-31 23:59:59`, both byte-length preserving with no cave. Other event windows and all purchase limits are unchanged; `event_limits_daily` (`02.05`) still governs daily purchase quantities. Tracked as `08.13` in the feature catalog and as an always-on baseline bugfix in the inspector.
+- **Unlimited daily friend deletions (`08.14`, always-on)**: the client capped friend removal at 5/day through the inlined `GameDefs::MaxRemovalFriendCount = 5` (`FriendListItem::OnConfirmRemoveFriend` RVA `0x1C3F904` and `FriendMakeGUI::UpdateFriend` RVA `0x1C40938`). Because `libil2cpp.so` ships with Covault-encrypted method bodies, a 156-byte post-Covault installer in the unused `FunctionType::printRight` body (`0xB3D544`) chains into the second `patch_words` call (`0xAB0118`), replays the stock helper, and rewrites both comparisons to **500** through `PATCH_IL2CPP_HELPER` with per-site runtime validation. `LimitCountManager::ResetDaliyData` is untouched; the server `REQ_REMOVE_FRIEND` path needs no change.
+- **Test-suite parity for the new always-on fixes**: the reference `result.counts` expectations in `tests/test_core_patches.py` now include `event_shop_always_open` and `friend_delete_limit`, and `test_reference_all_patch_counts_and_egl_integrity` derives `event_gene_unlimited` from `EXPECTED_PATCH_COUNTS` instead of a stale hard-coded value.
+- **Donor clip validation (`tests/test_awake_animation_clips.py`)**: the `m_RotationCurves >= 30` sanity check now uses 20 for Kitty's `AndroidGirl_Skill2` donor (22 curves; the Alex/Sione Skill 3 donors keep 30), matching the Kitty animation layout added in 2.5.69.
+
 ## [2.5.69] - 2026-12-09
 
 ### Changed

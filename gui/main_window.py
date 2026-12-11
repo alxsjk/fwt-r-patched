@@ -649,6 +649,7 @@ class MainWindow(tk.Tk):
         self.var_kitty_awakening = tk.BooleanVar(value=True)
         self.var_kitty_rebalance = tk.BooleanVar(value=True)
         self.var_kitty_heros_mark = tk.BooleanVar(value=True)
+        self.var_endorsi_reflect_duration = tk.BooleanVar(value=True)
         self.var_mp_gem_bonus = tk.BooleanVar(value=False)
         self.var_awake_animation_clips = tk.BooleanVar(value=True)
         self.var_basic_skill_max = tk.BooleanVar(value=True)
@@ -758,6 +759,7 @@ class MainWindow(tk.Tk):
             (self.var_kitty_awakening, "Kitty Awakening: Overdrive Cannonball", "Awaken Kitty to 6★ (Red stones, 6★ stat growth) and unlock Overdrive Cannonball (MoMo Awake kit with Passive Reset)"),
             (self.var_kitty_rebalance, "Kitty Skills 1-3, Passive & Lava Terrain Rebalance", "Adds Lava terrain advantage; S1 135-200% (Sione range, 3x3 AoE); S2 160-200% + face-away then 5-tile push + Stun; S3 200-250% + 60-100% DoT + 20-40% Weaken; Passive +0.5-5% Atk/enemy, +1-10% Atk on Lava terrain, 2-20% MAX HP heal every turn"),
             (self.var_kitty_heros_mark, "Kitty's Hero's Mark — Molten Core", "Based on MoMo's mark: >=2 Lava heroes grant party +10% ATK & +10% Final Skill Power; at Lv10 all of Kitty's skills turn affected tiles into Lava"),
+            (self.var_endorsi_reflect_duration, "Endorsi Skill 2 Reflect Duration (2 turns)", "Compressed Shield's 37.5% Damage Reflection lasts 2 turns instead of 1 (the 80% Charming debuff on the same skill also lasts 2 turns)"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
@@ -1831,6 +1833,7 @@ class MainWindow(tk.Tk):
             sione_heros_mark=self.var_sione_heros_mark.get(),
             kitty_awakening=self.var_kitty_awakening.get(),
             kitty_rebalance=self.var_kitty_rebalance.get(),
+            endorsi_reflect_duration=self.var_endorsi_reflect_duration.get(),
             kitty_heros_mark=self.var_kitty_heros_mark.get(),
             mp_gem_bonus=self.var_mp_gem_bonus.get(),
             awake_animation_clips=self.var_awake_animation_clips.get(),

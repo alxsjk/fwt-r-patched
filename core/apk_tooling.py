@@ -2667,6 +2667,11 @@ def _patch_resources_zip_file(
                 "shopdata",
                 r"files/Resources/datatable/shopdata[a-z]*\.unity3d$",
             ),
+            (
+                options.endorsi_reflect_duration,
+                "skilldata (Endorsi reflect duration)",
+                r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
+            ),
         ]
         for enabled, label, pattern in expected_datatables:
             if enabled and not any(re.match(pattern, n) for n in archive_names):
@@ -2875,6 +2880,23 @@ def _patch_resources_zip_file(
                     log_fn("Skipped Energy Flask 5h windows: laboratorytimezone.unity3d already updated")
             except Exception as exc:
                 failures.append(f"Energy Flask 5h windows: {exc}")
+
+        if options.endorsi_reflect_duration:
+            from core.endorsi_reflect_duration import prepare_endorsi_reflect_assets
+
+            try:
+                endorsi_assets = prepare_endorsi_reflect_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(endorsi_assets)
+                if log_fn:
+                    log_fn(
+                        f"Prepared Endorsi Skill 2 two-turn reflect in "
+                        f"{len(endorsi_assets)} skilldata tables"
+                    )
+            except Exception as exc:
+                failures.append(f"Endorsi reflect duration resources: {exc}")
 
     if failures:
         raise RuntimeError(

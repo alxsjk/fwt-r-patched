@@ -1,20 +1,20 @@
 """Emulates the DUNGEON_RECOM_INFO handler cave.
 
 The stock server never answers the client's pre-battle
-`DUNGEON_RECOM_INFO` request with a `recom_list`, so the mercenary
-auto-select has no candidates. The cave wraps the only dispatch call in
-`fwt::EmbeddedStub::handle_json_request`: it scans the request payload for
-the CMD (both libc++ string layouts), forwards every other CMD untouched,
-echoes `packet_no` through the server's own `int_field`, and builds
-`recom_list` with `friend_list_json` after loading the state snapshot.
+`DUNGEON_RECOM_INFO` request with a `recom_list`. The cave wraps the only
+dispatch call in `fwt::EmbeddedStub::handle_json_request`: it scans the
+request payload for the CMD (both libc++ string layouts), forwards every
+other CMD untouched, echoes `packet_no` through the server's own
+`int_field`, and answers with an empty, shape-correct `recom_list`.
 
 Everything the cave calls is stubbed here with a self-consistent libc++
 layout (short: size<<1 in byte 0, characters inline; long: bit0 set, size at
 +8, pointer at +0x10). What is checked: the passthrough leaves `x8/x0/x1`
-and the response buffer for the dispatcher, the matched path serves the full
-`recom_list` response into the caller's sret, the fallback answers the plain
-ack, edge-length payloads cannot walk past the buffer, single-digit
-`packet_no` echoes survive the digit flip, and every temporary is released.
+and the response buffer for the dispatcher, the matched path never loads a
+StateSnapshot or calls `friend_list_json` (the old behavior double-freed a
+state-owned buffer and crashed the client), edge-length payloads cannot walk
+past the buffer, single-digit `packet_no` echoes survive the digit flip, and
+every temporary is released.
 """
 
 from __future__ import annotations
@@ -70,9 +70,9 @@ MARK_X29 = 0x1234_8000
 
 LIST_TEXT = b'[{"friend_idx":9900175,"lord_level":50}]'
 STATE_JSON = b'{"friends":[{"friend_idx":9900175}]}'
-RESPONSE_FULL = (
+RESPONSE_MATCHED = (
     b'{"CMD":"DUNGEON_RECOM_INFO","packet_no":69'
-    b',"ERROR":0,"msg":"","recom_list":' + LIST_TEXT + b"}"
+    b',"ERROR":0,"msg":"","recom_list":[]}'
 )
 RESPONSE_ACK = b'{"CMD":"DUNGEON_RECOM_INFO","packet_no":69,"ERROR":0,"msg":""}'
 
@@ -138,7 +138,9 @@ def test_rejects_corrupted_site_or_cave(reference_buffers: tuple[bytes, bytes]) 
 
 def test_generator_matches_module_and_cave_fits() -> None:
     assert gen.build_cave() == CAVE_BYTES
-    assert len(CAVE_BYTES) % 4 == 0
+    # Assembly is 4-byte aligned; the trailing literal pool is byte data.
+    literal_bytes = sum(len(data) for _, data in gen.LITERALS)
+    assert (len(CAVE_BYTES) - literal_bytes) % 4 == 0
     # parseEncoding spans 0xB301F8..0xB3101C (3620 B); the cave must stay inside
     assert len(CAVE_BYTES) <= 0xB3101C - CAVE_VADDR
     # the hook replaces the one dispatch call of handle_json_request
@@ -307,44 +309,43 @@ def test_short_layout_request_also_passes_through() -> None:
     assert result["counts"]["snapshot"] == 0
 
 
-def test_matched_request_serves_the_friend_array() -> None:
+def test_matched_request_serves_an_empty_list() -> None:
     request = (
         b'{"dg_code":"700100","access_code":"local-access-code",'
         b'"CMD":"DUNGEON_RECOM_INFO","packet_no":69}'
     )
     result = _run(request)
     assert result["counts"]["dispatch"] == 0
-    assert result["counts"]["snapshot"] == 1
-    assert result["counts"]["friend_list"] == 1
+    assert result["counts"]["snapshot"] == 0
+    assert result["counts"]["friend_list"] == 0
+    assert result["counts"]["snapshot_dtor"] == 0
     assert result["counts"]["int_field"] == 1
-    assert result["counts"]["ctor"] == 6
-    assert result["counts"]["concat"] == 4
-    assert result["counts"]["dtor"] == 10
-    assert result["counts"]["snapshot_dtor"] == 1
-    assert result["friend_state"] == [STATE_JSON]
-    assert result["friend_keys"] == [b"friends"]
+    assert result["counts"]["ctor"] == 5
+    assert result["counts"]["concat"] == 3
+    assert result["counts"]["dtor"] == 7
+    assert result["friend_state"] == []
+    assert result["friend_keys"] == []
     assert result["int_requests"] == [REQUEST]
     assert result["int_keys"] == [b"packet_no"]
     assert result["int_defaults"] == [900]
-    assert result["response"] == RESPONSE_FULL
+    assert result["response"] == RESPONSE_MATCHED
     assert result["x19"] == MARK_X19
     assert result["x20"] == MARK_X20
     assert result["x21"] == MARK_X21
     assert result["x29"] == MARK_X29
 
 
-def test_state_unavailable_answers_the_plain_ack() -> None:
+def test_state_validity_is_irrelevant_without_a_snapshot() -> None:
     request = (
         b'{"dg_code":"700100","access_code":"local-access-code",'
         b'"CMD":"DUNGEON_RECOM_INFO","packet_no":69}'
     )
     result = _run(request, state_valid=False)
     assert result["counts"]["dispatch"] == 0
-    assert result["counts"]["snapshot"] == 1
+    assert result["counts"]["snapshot"] == 0
     assert result["counts"]["friend_list"] == 0
-    assert result["counts"]["concat"] == 2
     assert result["counts"]["snapshot_dtor"] == 0
-    assert result["response"] == RESPONSE_ACK
+    assert result["response"] == RESPONSE_MATCHED
 
 
 def test_needle_at_the_end_of_the_payload_is_found() -> None:
@@ -353,7 +354,8 @@ def test_needle_at_the_end_of_the_payload_is_found() -> None:
     # the needle ends two bytes before the payload's last byte
     assert request[-len(NEEDLE) - 2 : -2] == NEEDLE
     result = _run(request)
-    assert result["counts"]["friend_list"] == 1
+    assert result["counts"]["snapshot"] == 0
+    assert result["counts"]["friend_list"] == 0
     assert result["response"].startswith(b'{"CMD":"DUNGEON_RECOM_INFO","packet_no":5,')
 
 
@@ -387,5 +389,9 @@ def test_exact_needle_length_without_match_passes_through() -> None:
 def test_exact_needle_length_with_match_is_served() -> None:
     # 19 bytes exactly: the only position must be scanned, then matched
     result = _run(NEEDLE, state_valid=False)
-    assert result["counts"]["snapshot"] == 1
-    assert result["response"] == b'{"CMD":"DUNGEON_RECOM_INFO","packet_no":900,"ERROR":0,"msg":""}'
+    assert result["counts"]["snapshot"] == 0
+    assert result["counts"]["friend_list"] == 0
+    assert result["response"] == (
+        b'{"CMD":"DUNGEON_RECOM_INFO","packet_no":900,'
+        b'"ERROR":0,"msg":"","recom_list":[]}'
+    )

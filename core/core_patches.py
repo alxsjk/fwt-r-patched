@@ -73,6 +73,13 @@ from core.english_localization import apply_english_server_catalog
 from core.equipment_tier_upgrades import CAVES as EQUIPMENT_TIER_CAVES
 from core.equipment_tier_upgrades import apply_equipment_tiers
 from core.expedition_resend_fix import apply_expedition_resend_fix
+from core.friend_delete_limit import (
+    CAVE_SIZE as FRIEND_DELETE_LIMIT_CAVE_SIZE,
+)
+from core.friend_delete_limit import (
+    CAVE_VADDR as FRIEND_DELETE_LIMIT_CAVE_VADDR,
+)
+from core.friend_delete_limit import apply_friend_delete_limit
 from core.gemstone_shop import GEMSTONE_EXPECTED_EDITS, apply_gemstone_shop
 from core.guild_raid_fire_support import (
     CAVE_SIZE as GUILD_RAID_FIRE_SUPPORT_CAVE_SIZE,
@@ -494,6 +501,21 @@ EVENT_LIMIT_COUNT_CAVE_ORIGINAL_SHA256 = (
     "1fc3cc2a221696c7a4ab83c8a454f56049264bcb1afe10be34218f3adcda49e4"
 )
 EXPECTED_EVENT_LIMIT_ROWS = 1224 + 199
+
+# Event Shop visibility window.  The embedded server's shop rows carry a
+# fixed period (2026-06-01 .. 2026-12-31); once the device clock passes the
+# end date the Event Shop disappears until the event cycle rotates.  Extending
+# both ends keeps every shop row visible permanently while ``limit_type``
+# (handled by ``event_limits_daily``) still governs the daily purchase limits.
+# Both replacements are byte-length preserving, so the embedded catalog
+# offsets stay valid.  2099-12-31 23:59:59 already exists in the binary as an
+# unrestricted-period sentinel.
+EVENT_SHOP_START_DATE_ORIGINAL = b'"start_date":"2026-06-01 00:00:00"'
+EVENT_SHOP_START_DATE_REPLACEMENT = b'"start_date":"2000-01-01 00:00:00"'
+EVENT_SHOP_END_DATE_ORIGINAL = b'"end_date":"2026-12-31 23:59:59"'
+EVENT_SHOP_END_DATE_REPLACEMENT = b'"end_date":"2099-12-31 23:59:59"'
+EXPECTED_EVENT_SHOP_START_DATE_ROWS = 4409
+EXPECTED_EVENT_SHOP_END_DATE_ROWS = 4356
 
 # ---------------------------------------------------------------------------
 # Campaign Event Coin 10x Trampoline Hook
@@ -2127,6 +2149,10 @@ EXPECTED_PATCH_COUNTS = {
         + 2
     ),
     "event_limits_daily": EXPECTED_EVENT_LIMIT_ROWS + 3,
+    "event_shop_always_open": (
+        EXPECTED_EVENT_SHOP_START_DATE_ROWS + EXPECTED_EVENT_SHOP_END_DATE_ROWS
+    ),
+    "friend_delete_limit": 2,
     "mythical_stone_shop": 4,
     "hero_shop_offers": 6,
     "event_perfect_gene_1000": 2,
@@ -2244,6 +2270,8 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "soulgear_enchant_always",
     "rune_upgrade_discount",
     "no_win_box",
+    "event_shop_always_open",
+    "friend_delete_limit",
     "hero_exp_cap",
     "convert_hex_guard",
     "dungeon_recom_info",
@@ -2500,6 +2528,7 @@ class PatchOptions:
     sione_rebalance: bool = False  # Sione Passive 30k Atk stack & Poison terrain (12.05)
     kitty_awakening: bool = False  # Original Kitty Awakening and "Overdrive Cannonball" (12.09)
     kitty_rebalance: bool = False  # Kitty Skills 1-3, Passive & Lava terrain rebalance (12.10)
+    endorsi_reflect_duration: bool = False  # Endorsi Skill 2 reflect lasts 2 turns (12.12)
     costume_packages_all: bool = False  # One copy of each eligible owned costume
     equipment_tier_upgrades: bool = False  # One hammer completes each tier
     recycle_six_star: bool = False        # Recycling grants a native 6★ equipment
@@ -4041,6 +4070,11 @@ def validate_cave_layout() -> None:
         STORY_SKIP_BUTTON_CAVE_VADDR,
         STORY_SKIP_BUTTON_CAVE_VADDR + STORY_SKIP_BUTTON_CAVE_SIZE,
     ))
+    common_ranges.append((
+        "friend_delete_limit",
+        FRIEND_DELETE_LIMIT_CAVE_VADDR,
+        FRIEND_DELETE_LIMIT_CAVE_VADDR + FRIEND_DELETE_LIMIT_CAVE_SIZE,
+    ))
 
     # The 0xB33634 client-patcher slot is shared between two mutually-exclusive
     # profiles; verify both against all permanent caves and against siblings.
@@ -5423,6 +5457,58 @@ def apply_event_limits_daily(buf: bytearray) -> int:
         label="event shop count cave",
     )
     return changed
+
+
+def apply_event_shop_always_open(buf: bytearray) -> int:
+    """Removes the Event Shop visibility window without resizing the catalog.
+
+    Every ``start_date``/``end_date`` pair belonging to the stock event period
+    is replaced with an effectively unbounded range.  Other shop windows (the
+    2017-04-05 .. 2050-05-11 achievement period and the 28 hourly event rows)
+    are deliberately left untouched.  Purchase limits are not changed here.
+    """
+    replacements = (
+        (
+            EVENT_SHOP_START_DATE_ORIGINAL,
+            EVENT_SHOP_START_DATE_REPLACEMENT,
+            "event shop period start",
+        ),
+        (
+            EVENT_SHOP_END_DATE_ORIGINAL,
+            EVENT_SHOP_END_DATE_REPLACEMENT,
+            "event shop period end",
+        ),
+    )
+    changed = 0
+    for original, replacement, label in replacements:
+        if len(original) != len(replacement):
+            raise ValueError(f"Event Shop {label} replacement would resize the embedded catalog")
+        start = 0
+        while (match := buf.find(original, start)) != -1:
+            _write_bytes(buf, match, replacement, label)
+            changed += 1
+            start = match + len(original)
+    return changed
+
+
+def inspect_event_shop_always_open(so_bytes: bytes | bytearray) -> tuple[bool, str]:
+    """Independently verify the Event Shop period rows in a patched .so."""
+    starts = so_bytes.count(EVENT_SHOP_START_DATE_REPLACEMENT)
+    ends = so_bytes.count(EVENT_SHOP_END_DATE_REPLACEMENT)
+    stale = so_bytes.count(EVENT_SHOP_START_DATE_ORIGINAL) + so_bytes.count(
+        EVENT_SHOP_END_DATE_ORIGINAL
+    )
+    active = (
+        starts == EXPECTED_EVENT_SHOP_START_DATE_ROWS
+        and ends == EXPECTED_EVENT_SHOP_END_DATE_ROWS
+        and stale == 0
+    )
+    detail = (
+        f"{starts}/{EXPECTED_EVENT_SHOP_START_DATE_ROWS} start dates, "
+        f"{ends}/{EXPECTED_EVENT_SHOP_END_DATE_ROWS} end dates, "
+        f"{stale} stale period rows"
+    )
+    return active, detail
 
 
 def apply_event_coin_x10(buf: bytearray) -> int:
@@ -8185,6 +8271,14 @@ def apply_all_patches(
     if options.rune_upgrade_discount:
         record("rune_upgrade_discount", apply_rune_upgrade_discount(so_buf))
 
+    # Bug fix, not an option: the stock Event Shop period expires on
+    # 2026-12-31, after which the shop disappears until the event cycle
+    # rotates.  Extend the window so the daily-limit rows stay available.
+    record("event_shop_always_open", apply_event_shop_always_open(so_buf))
+    # Bug fix, not an option: the client caps friend deletion at 5/day via an
+    # inlined constant in the Covault-encrypted IL2CPP code; install a
+    # post-Covault rewrite to 500 at boot.
+    record("friend_delete_limit", apply_friend_delete_limit(so_buf, seg_offset))
     # Bug fix, not an option: the embedded server never grants a cocoo box, so
     # the result payload must not advertise one.  Applied to every build.
     record("no_win_box", apply_no_win_box(so_buf))
@@ -8197,8 +8291,8 @@ def apply_all_patches(
     # OnGetMyItemInfo before later items (e.g. Mythical Stones) are loaded.
     record("convert_hex_guard", apply_convert_hex_guard(so_buf, seg_offset))
     # Bug fix, not an option: the embedded server never implements
-    # DUNGEON_RECOM_INFO, so the pre-battle mercenary auto-select has no
-    # candidate list; answer it with the friend array the manual list uses.
+    # DUNGEON_RECOM_INFO, so the recommended-hero screen has no list;
+    # answer it with an empty, shape-correct recom_list (no state snapshot).
     record("dungeon_recom_info", apply_dungeon_recom_info(so_buf, seg_offset))
     # Bug fix, not an option: allow re-entering VIP Mystery Dungeon mercenary
     # selection if the user pressed Cancel during a previous attempt.

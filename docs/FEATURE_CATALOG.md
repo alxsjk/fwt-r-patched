@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.69. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.70. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -136,11 +136,13 @@ selected guild mercenary. A hero without a costume remains valid. Enable 07.14
 | 08.05 | Allow non-reference APK | `--force` | `allow_unknown` | `var_force` | No |
 | 08.06 | Hero EXP cap and Limit Break floor | Always on | Built-in fix | None | Always |
 | 08.07 | Non-hex inventory sync guard (KB-001) | Always on | Built-in fix | None | Always |
-| 08.08 | Mercenary auto-select recommendations (`DUNGEON_RECOM_INFO`) | Always on | Built-in fix | None | Always |
+| 08.08 | Safe `DUNGEON_RECOM_INFO` response (empty `recom_list`, no state snapshot) | Always on | Built-in fix | None | Always |
 | 08.09 | VIP Mystery Dungeon mercenary cancel ticket fix | Always on | Built-in fix | None | Always |
 | 08.10 | Dungeon retreat/defeat result fix (no false -101) | Always on | Built-in fix | None | Always |
 | 08.11 | Expedition re-send mercenary-in-use fix (no false -133) | Always on | Built-in fix | None | Always |
 | 08.12 | Guild Raid / Unknown Paradise / Arena mid-battle daily/weekly reset fix (no false -101) | Always on | Built-in fix | None | Always |
+| 08.13 | Event Shop always open (unbounded period; daily purchase limits unchanged) | Always on | Built-in fix | None | Always |
+| 08.14 | Unlimited daily friend deletions (client cap raised from 5 to 500) | Always on | Built-in fix | None | Always |
 
 ## 12 — Original hero modifications
 
@@ -159,6 +161,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 12.09 | Kitty Awakening: Overdrive Cannonball (`0x110065 -> 0x110066`, Rock/Red stones, 6★ `_hpf=347`/`_apf=107.4`, MoMo Awake kit with Passive Reset) | `--kitty-awakening` | `kitty_awakening` | `var_kitty_awakening` | Yes |
 | 12.10 | Kitty Skills 1-3, Passive & Lava Terrain Rebalance (S1 135-200% Sione range / Amora 3×3 AoE; S2 160-200% resolved face-away → 5-tile push → Stun → damage; S3 200-250% + 60-100% DoT + 20-40% Weaken; Passive +0.5-5% Atk/enemy, +1-10% Atk on Lava terrain, 2-20% MAX HP every turn; Glacier + Lava) | `--kitty-rebalance` | `kitty_rebalance` | `var_kitty_rebalance` | Yes |
 | 12.11 | Kitty's Hero's Mark — Molten Core (`0x11006110`, MoMo donor, +5%-20% Awake damage, `>= 2` Lava heroes party +10% ATK & +10% Final Skill Power; Lv10 runtime hook turns all Kitty skills' tiles into Lava, and for Skills 2-3 also the tile she stands on) | `--kitty-heros-mark` | `kitty_heros_mark` | `var_kitty_heros_mark` | Yes |
+| 12.12 | Endorsi Skill 2 Reflect Duration (2 turns) (`_turnEnd = 1`, 37.5% Damage Reflection and 80% Charming last 2 turns; skills `1052739` / `3149891` in all 8 `skilldata` bundles) | `--endorsi-reflect-duration` | `endorsi_reflect_duration` | `var_endorsi_reflect_duration` | Yes |
 
 ## 13 — Heroes and traits
 
@@ -215,6 +218,6 @@ Groups 09–11 are for development builds and are not enabled by `--all`. The de
 - **08.03:** the Coocoo box correction is unconditional and has no selectable flag.
 - **08.04:** offline mode is the default; LAN requires an explicit IP and optional port.
 - **08.05:** the advanced non-reference input override is in the APK selection card and is off by default.
-- **08.08:** the pre-battle mercenary auto-select fix is unconditional and has no selectable flag; the client's "auto select" finally receives a `recom_list` (served from the friends data) instead of the stock empty ack.
+- **08.08:** unconditional, with no selectable flag; answers `DUNGEON_RECOM_INFO` with an empty, shape-correct `recom_list` and never loads a `StateSnapshot`. The earlier friend-roster response double-freed a state-owned buffer and crashed the recommended-hero screen (2.5.70 fix).
 - Development instrumentation is separate from release features; groups 09–11 and [DEV_BUILD.md](DEV_BUILD.md) distinguish implemented and pending options.
 - Removed gameplay features are historical only; they are not selectable and have no current IDs. Pending development controls remain labeled above.

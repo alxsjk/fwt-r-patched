@@ -78,7 +78,7 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB2B1B4..0xB2B530` | 892 B | same (`0xB2B098..0xB2B750`) | `merlin_auto_support` (14.01: post-Covault installer `0xAB3300` -> `IsUseSupportSkillState` `0x20EDBCC`/`0x20F1AF0` and `CompareFindTargetStep` `0x20EEF2C`/`0x20F3338`) |
 | `0xB2B530..0xB2B620` | 240 B | same (`0xB2B098..0xB2B750`) | `trait_multi_unique` (13.04: 10-roll batch bitmask wrapper & Pass 1/Pass 2 filter + unconstrained fallback for `REQ_CHANGE_CREATURE_POTENTIAL` / `choose_potential_code_json`) |
 | `0xB2B620..0xB2B650` | 48 B | same (`0xB2B098..0xB2B750`; `0xB2B650..0xB2B750` free tail) | `merlin_auto_support` (14.01: awake-cooldown trampoline — saves `x8`/`x9`/`x10`/`x30`, resolves `IL2CPP_BASE_CACHE`, calls client RVA `0x1606428` `IsAwakeningSkill ? GetCurrentCoolTime : -1`; entered by the 3-word `bl` swap at `0xB2B3CC`) |
-| `0xB301F8..0xB30538` | 832 B | `itanium_demangle::AbstractManglingParser::parseEncoding` (`0xB301F8..0xB3101C`) | `dungeon_recom_info` (08.08: wraps the `handle_json_request` dispatch call `0x7DAED0`, scans the request for `"DUNGEON_RECOM_INFO"`, serves `recom_list` from `friend_list_json`; first 179 instructions are code, the last 116 bytes are cave-embedded literals) |
+| `0xB301F8..0xB304D6` | 734 B | `itanium_demangle::AbstractManglingParser::parseEncoding` (`0xB301F8..0xB3101C`) | `dungeon_recom_info` (08.08: wraps the `handle_json_request` dispatch call `0x7DAED0`, scans the request for `"DUNGEON_RECOM_INFO"`, answers an empty `recom_list` without touching a `StateSnapshot`; the trailing bytes are cave-embedded literals) |
 | `0xB30538..0xB30990` | 1,112 B | same (`0xB301F8..0xB3101C`) | `merlin_auto_support` (14.02 bundled in 14.01: skills-before-cells — installer reached from the 14.01 installer tail (`ret` at `0xB2B244` -> `b 0xB30538`) installs a fifth 4-word absolute stub at client `0x1A35F68` (`CharactersAI::InitActing`, the `MoveEnableToTile` call site); the body promotes the Awakening rung (stock `IsEnableUsingSkill` + `EnableUseSkillToTarget`) and *Magic infusion* (support branch only) ahead of the cell move. 14.03 bundled in 14.01: `awaken_power` at `0xB3088C`, called from the 14.01 compare body, ranks allies by Awakening-skill damage through `SkillEffectTableManager::GetData` `0x202730C`) |
 | `0xB30990..0xB30B24` | 404 B | same (`0xB301F8..0xB3101C`) | `guild_raid_skill_turn_gate` (07.10: boot word `0xAB3374` -> per-turn gate at `Player$$ExecuteReservedLordSkill` `0x018E6FF0`; preserves `x0..x3`; state `{instance, turn, mask}` at `0xBE62C8..0xBE62D8`) |
 | `0xB30B24..0xB30BC4` | 160 B | same (`0xB301F8..0xB3101C`) | `sione_heros_mark` (12.06: five 32-byte `fwt_valid_soulgear_idx::kIds` stubs) |
@@ -390,6 +390,19 @@ buffer while the read-only installer (`0xB3BD7C..0xB3C16C`) stays `RX`:
   buffer at `0xBE6338..0xBE6B38` (cursor `0xBE6B38..0xBE6B40`); Hook B scans
   the live window newest-to-oldest when `x1 < 0` and replaces `x1` with the
   stored original index on hit before replaying the 4 displaced prologue words.
+
+### Unlimited Friend Deletions (08.14)
+
+`friend_delete_limit` reserves `0xB3D544..0xB3D5E0` (156 B) in the unused
+`itanium_demangle::FunctionType::printRight` body (1,208 B, demangler-only
+profile). The installer is entered from the second `patch_words` call of
+`patch_offline_convenience_flow` (`0xAB0118`, `bl 0xAB575C` -> `bl 0xB3D544`),
+replays the original helper call (preserving its `w0` for the caller), then
+rewrites client RVAs `0x1C3F904` (`cmp w0, #5` -> `#500`) and `0x1C40938`
+(`cmp w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER` (`0xAB575C`). No
+PC-relative addressing or literal loads in the body; the 2-entry
+`(rva, expected, replacement)` table follows the code at
+`0xB3D5C8..0xB3D5E0`.
 
 ### Hero EXP Cap & Limit Break Floor (08.06)
 

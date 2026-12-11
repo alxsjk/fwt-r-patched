@@ -1,12 +1,10 @@
-"""Builds the DUNGEON_RECOM_INFO handler cave, as AArch64 assembly.
+"""Builds the DUNGEON_RECOM_INFO safe-response cave, as AArch64 assembly.
 
 The stock embedded server never implements `DUNGEON_RECOM_INFO` (one of the
 protocol's empty stubs): the client asks for per-dungeon recommended friend
-mercenaries right before a battle (its `Result_DUNGEON_RECOM_INFO` parses
-`recom_list`), and the stub answers the generic
-`{"CMD":..,"packet_no":..,"ERROR":0,"msg":""}` ack with no list at all -- so
-the pre-battle auto-select never has a candidate and no mercenary is picked
-automatically, even though manual friend selection works.
+mercenaries on the recommended-hero screen (`Result_DUNGEON_RECOM_INFO`
+parses `recom_list`) and the stub answers the generic
+`{"CMD":..,"packet_no":..,"ERROR":0,"msg":""}` ack with no list at all.
 
 This cave wraps the dispatch call in `fwt::EmbeddedStub::handle_json_request`
 (`0x7DAED0`, the only `bl dispatch_json_impl` in the binary):
@@ -15,12 +13,15 @@ This cave wraps the dispatch call in `fwt::EmbeddedStub::handle_json_request`
     C++ call (`x8/x0/x1` and the link register stay intact), then returns to
     the stock dispatcher for every other CMD -- the overhead is one short scan;
   * on a match it answers
-    `{"CMD":"DUNGEON_RECOM_INFO","packet_no":<echo>,"ERROR":0,"msg":"","recom_list":[...]}`,
-    building `recom_list` with the server's own `friend_list_json` (the same
-    source `START_GAME` serves as `recommend_list`), after loading the state
-    through `load_state_snapshot`;
-  * if the state cannot be loaded it answers the plain ack (no `recom_list`),
-    which is exactly the stock behavior.
+    `{"CMD":"DUNGEON_RECOM_INFO","packet_no":<echo>,"ERROR":0,"msg":"","recom_list":[]}`,
+    echoing `packet_no` through the server's own `int_field`.
+
+The `recom_list` is deliberately empty. The previous version loaded the state
+with `load_state_snapshot` and built the list with `friend_list_json`, then
+destroyed the snapshot; that double-freed a state-owned buffer and crashed the
+client (`Scudo: invalid chunk state`, SIGABRT in
+`StateSnapshot::~StateSnapshot()+0x104`) on the recommended-hero screen. No
+snapshot is loaded now, so the state-owned buffer is never touched.
 
 Measured facts it relies on (reference build `03ec76a1`):
 
@@ -29,12 +30,6 @@ Measured facts it relies on (reference build `03ec76a1`):
     the state-path `std::string`, `x1` = the request `std::string`;
   * libc++ string layout: byte0 bit0 set -> long (size at +8, data at +0x10),
     else size = byte0>>1 with the characters inline at +1;
-  * `load_state_snapshot` (`0x7DDECC`) takes that config string and returns a
-    `StateSnapshot` through `x8`: `+0x00` valid byte, `+0x08` the state JSON
-    `std::string`;
-  * `friend_list_json` (`0x8D5674`) = `(x8=&out, x0=&state_json, x1=&"friends")`
-    and returns the friend array `[...]` (the same source `GET_FRIEND_LIST`
-    serves as `friend_lists` and `START_GAME` as `recommend_list`);
   * `int_field` (`0x7E08B8`) = `(x0=&json, x1=&key, w2=default) -> x0`.
 
 Usage:
@@ -110,7 +105,7 @@ LITERALS = (
     ("LIT_PNO", b"packet_no\x00"),
     ("LIT_FRIENDS", b"friends\x00"),
     ("LIT_A", b'{"CMD":"DUNGEON_RECOM_INFO","packet_no":\x00'),
-    ("LIT_B", b',"ERROR":0,"msg":"","recom_list":\x00'),
+    ("LIT_B", b',"ERROR":0,"msg":"","recom_list":[]\x00'),
     ("LIT_C", b"}\x00"),
     ("LIT_D", b',"ERROR":0,"msg":""}\x00'),
 )
@@ -262,37 +257,26 @@ def build_source(lit_addrs: dict[str, int]) -> str:
         "    mov  x21, x1",  # request
         # packet_no echo (shared by both response paths)
         *_packet_no_digits(lit_addrs),
-        # state snapshot
-        f"    add  x8, sp, #{SNAP:#x}",
-        "    mov  x0, x20",
-        "    bl   LOAD_SNAPSHOT",
-        f"    ldrb w9, [sp, #{SNAP:#x}]",
-        "    cbz  w9, ACK_ONLY",
-        # recom_list = friend_list_json(state, "friends")
-        *_ctor_from_lit(KEY_FRIENDS, "LIT_FRIENDS", lit_addrs),
-        f"    add  x8, sp, #{LIST_OUT:#x}",
-        f"    add  x0, sp, #{SNAP + 8:#x}",
-        f"    add  x1, sp, #{KEY_FRIENDS:#x}",
-        "    bl   FRIEND_LIST_JSON",
-        # response = A + digits + B + list + C; the final concat lands in x19
+        # Empty recom_list: no StateSnapshot is loaded and no friend_list_json
+        # call is made. The previous implementation destroyed a StateSnapshot
+        # after friend_list_json had handed its buffer to the response string,
+        # which produced a double free in StateSnapshot::~StateSnapshot()
+        # (Scudo "invalid chunk state", SIGABRT) on the recommended-hero screen.
+        # An empty, shape-correct list keeps Result_DUNGEON_RECOM_INFO happy
+        # without touching the state-owned buffer.
+        # response = A + digits + B + C; the final concat lands in x19
         *_ctor_from_lit(T_A, "LIT_A", lit_addrs),
         *_concat(f"    add  x8, sp, #{T1:#x}", T_A, T_DIGITS),
         *_ctor_from_lit(T_B, "LIT_B", lit_addrs),
         *_concat(f"    add  x8, sp, #{T2:#x}", T1, T_B),
-        *_concat(f"    add  x8, sp, #{T3:#x}", T2, LIST_OUT),
         *_ctor_from_lit(T_C, "LIT_C", lit_addrs),
-        *_concat("    mov  x8, x19", T3, T_C),
+        *_concat("    mov  x8, x19", T2, T_C),
         *_destroy(T_A),
         *_destroy(T_DIGITS),
         *_destroy(T_B),
         *_destroy(T_C),
         *_destroy(T1),
         *_destroy(T2),
-        *_destroy(T3),
-        *_destroy(LIST_OUT),
-        *_destroy(KEY_FRIENDS),
-        f"    add  x0, sp, #{SNAP:#x}",
-        "    bl   SNAPSHOT_DTOR",
         "    b    CAVE_DONE",
         # ---- fallback: state unavailable -> plain ack ----
         "ACK_ONLY:",
