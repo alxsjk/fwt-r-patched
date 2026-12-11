@@ -4587,16 +4587,16 @@ def apply_no_equip_drops(buf: bytearray) -> int:
             total = sum(weight for _, weight in eligible)
             allocation: list[list[int]] = []
             allocated = 0
-            for field, weight in eligible:
+            for field_idx, weight in eligible:
                 quotient, remainder = divmod(equip_weight * weight, total)
-                allocation.append([field, quotient, remainder])
+                allocation.append([field_idx, quotient, remainder])
                 allocated += quotient
             for entry in sorted(allocation, key=lambda item: (-item[2], item[0]))[
                 : equip_weight - allocated
             ]:
                 entry[1] += 1
-            for field, value, _remainder in allocation:
-                row[field] += value
+            for field_idx, value, _remainder in allocation:
+                row[field_idx] += value
 
         row[STAGE_EQUIP_WEIGHT] = 0
         struct.pack_into("<35i", buf, at, *row)
