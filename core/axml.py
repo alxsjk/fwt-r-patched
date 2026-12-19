@@ -1,14 +1,15 @@
 """Minimal Android binary XML (AXML) patcher used by the dev build.
 
-The dev build needs two manifest edits and neither of them justifies decoding the
-whole 900+ MiB APK with apktool:
+The current dev build only needs the ``android:versionName`` suffix, which does not
+justify decoding the whole 900+ MiB APK with apktool. The historical
+``android:debuggable`` edit (Feature 10.01, retired) remains as a tested helper:
 
-* ``android:debuggable`` — flip the boolean typed value in place (no size change);
 * ``android:versionName`` — append a suffix, which requires adding one string to
-  the manifest string pool.
+  the manifest string pool;
+* ``android:debuggable`` — flip the boolean typed value in place (no size change).
 
 Both helpers are strict: they raise instead of silently doing nothing, because a
-dev build that *looks* instrumented but is not would poison the whole workflow.
+manifest edit that *looks* applied but is not would poison the whole workflow.
 
 Layout references: AOSP ``frameworks/base/libs/androidfw/include/androidfw/
 ResourceTypes.h`` (``ResChunk_header``, ``ResStringPool_header``,

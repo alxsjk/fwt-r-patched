@@ -41,6 +41,7 @@ import secrets
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 STATE = "/data/data/com.nexon.fwar/files/fwt/fwt_server_state_v1.json"
 PORT = 8010
@@ -99,7 +100,7 @@ def _post(device: str, body: str, resp_remote: str) -> bytes:
     return raw
 
 
-def _parse_json_body(raw: bytes) -> dict:
+def _parse_json_body(raw: bytes) -> dict[str, Any]:
     text = raw.decode("utf-8", "replace")
     start = text.find("{")
     if start < 0:
@@ -110,10 +111,10 @@ def _parse_json_body(raw: bytes) -> dict:
         data = json.loads(body)
     except json.JSONDecodeError:
         data = json.loads(body[: body.rfind("}") + 1])
-    return data
+    return cast(dict[str, Any], data)
 
 
-def _summary(payload: dict) -> str:
+def _summary(payload: dict[str, Any]) -> str:
     info = payload.get("hired_info") or {}
     equips = payload.get("hired_equips") or []
     lines = [

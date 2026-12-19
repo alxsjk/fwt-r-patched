@@ -17,8 +17,8 @@ Uses disjoint sub-slices inside the audited ``demangler-only`` cave
     remain untouched).
   * ``04.06`` (``--rune-reveal``, server-only ``+12`` delivery profile):
     ``0xB36100..0xB362C8`` (456 B). Hooks ``0xA2E310`` (``bl roll_rune_options``
-    inside ``grant_rune_json``) so newly granted runes receive
-    ``"enchant_cnt":12``, are promoted to 5-star (``max_enchant_cnt = 15``) via
+    inside ``grant_rune_json``) so newly granted 4-star runes receive
+    ``"enchant_cnt":12`` (Pink), are normalized with ``max_enchant_cnt = 15`` via
     ``normalize_rune_row_json`` (``0x914828``), and then roll all 4 random
     sub-stats via ``0xA2E65C`` before ``grant_rune_json`` writes ``"options"``.
 """

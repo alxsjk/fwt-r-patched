@@ -284,6 +284,14 @@ def test_wrong_reference_is_rejected_before_writing():
         )
 
 
+def test_so_only_patch_rejects_non_reference_dex(reference_buffers):
+    so_bytes, dex_bytes = reference_buffers
+    bad_dex = bytearray(dex_bytes)
+    bad_dex[-1] ^= 1
+    with pytest.raises(ValueError, match="classes8.dex is not the supported reference"):
+        apply_all_patches(so_bytes, bytes(bad_dex), PatchOptions(campaign_xp=True))
+
+
 def test_reference_hashes_are_stable(reference_buffers):
     so_bytes, dex_bytes = reference_buffers
     import hashlib

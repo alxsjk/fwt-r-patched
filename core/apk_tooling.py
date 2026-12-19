@@ -2672,6 +2672,16 @@ def _patch_resources_zip_file(
                 "skilldata (Endorsi reflect duration)",
                 r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
             ),
+            (
+                options.guild_raid_set_buffs,
+                "skilleffecttable (Guild Raid set buffs)",
+                r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$",
+            ),
+            (
+                options.guild_raid_set_buffs,
+                "skilldata (Guild Raid set buffs)",
+                r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
+            ),
         ]
         for enabled, label, pattern in expected_datatables:
             if enabled and not any(re.match(pattern, n) for n in archive_names):
@@ -2898,6 +2908,28 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Endorsi reflect duration resources: {exc}")
 
+        if options.guild_raid_set_buffs:
+            from core.guild_raid_set_buffs import prepare_guild_raid_set_buff_assets
+
+            try:
+                set_buff_assets = prepare_guild_raid_set_buff_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if set_buff_assets:
+                    replacements.update(set_buff_assets)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared Guild Raid set buffs in "
+                            f"{len(set_buff_assets)} resource tables"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped Guild Raid set buffs: target tables already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"Guild Raid set buffs resources: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -2929,12 +2961,12 @@ def _patch_dev_manifest(
     options: PatchOptions,
     log: Callable[[str], None],
 ) -> bytes:
-    """Applies the dev-only manifest edits (``-dev`` versionName, debuggable).
+    """Applies the dev-only manifest edit (the ``-dev`` versionName suffix).
 
     A dev build always gets the ``-dev`` versionName suffix so it is identifiable
-    on the device (Settings > Apps) without inspecting the file name.  The
-    ``debuggable`` flag is only set when the caller asked for it: it is what makes
-    ``adb shell run-as`` and JDWP work without root.
+    on the device (Settings > Apps) without inspecting the file name. The
+    historical ``--dev-debuggable`` flag is retired (Feature 10.01); keeping
+    ``debuggable`` off avoids the AppSealing hang documented in DEV_BUILD.md.
     """
     if options.dev.keep_version:
         # Some builds must stay indistinguishable from the release to the game's own
@@ -2987,6 +3019,8 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.guild_raid_boss_no_immunities
         or options.guild_raid_boss_no_resist
         or options.energy_flask_5h
+        or options.endorsi_reflect_duration
+        or options.guild_raid_set_buffs
     )
 
 
@@ -2998,8 +3032,14 @@ def repack_and_sign_apk(
     keystore_path: Path,
     log_fn: Optional[Callable[[str], None]] = None,
     cancel_event: Optional[threading.Event] = None,
+    verification_fn: Optional[Callable[[Path], list[str]]] = None,
 ) -> PatchResult:
-    """Patches native SO, DEX, repacks, aligns (16 KB) and signs the output APK."""
+    """Patches native SO, DEX, repacks, aligns (16 KB) and signs the output APK.
+
+    When ``verification_fn`` is supplied, it is called with the signed staged APK
+    before the previous output is replaced. Any reported problem aborts the build
+    and leaves the output path untouched, so an unverified APK is never published.
+    """
     def log(msg: str) -> None:
         if log_fn:
             log_fn(msg)
@@ -3132,7 +3172,7 @@ def repack_and_sign_apk(
                     raise RuntimeError(
                         "Dev build requested but the base APK has no AndroidManifest.xml"
                     )
-                log("Patching dev manifest (versionName/debuggable)...")
+                log("Patching dev manifest (versionName)...")
                 manifest_bytes = _patch_dev_manifest(
                     src_zf.read("AndroidManifest.xml"), options, log
                 )
@@ -3229,9 +3269,17 @@ def repack_and_sign_apk(
             "apksigner verify",
             timeout=600,
         )
+        if verification_fn is not None:
+            check_cancel()
+            problems = verification_fn(signed_apk)
+            if problems:
+                raise RuntimeError(
+                    "Generated APK failed verification; the output path was left "
+                    "untouched:\n" + "\n".join(f"  - {problem}" for problem in problems)
+                )
+        check_cancel()
         # Atomic replace so a failure never leaves a truncated output APK.  Keep
-        # the previous good build as .prev so a failed verification downstream
-        # is recoverable.
+        # the previous good build as .prev so it remains recoverable.
         if output_apk.exists():
             output_apk.replace(output_apk.with_name(output_apk.name + ".prev"))
         signed_apk.replace(output_apk)

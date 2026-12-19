@@ -59,16 +59,17 @@ def main() -> int:
     offset = lambda va: translate_vaddr(segments, va)  # noqa: E731
 
     # 16 KB paging requirement, as the project enforces it: the ELF's PT_LOAD
-    # segments must declare p_align >= 16384 and the .so must be stored. The zip
-    # data offset is NOT 16 KB aligned in the shipped artifact either: apksigner
-    # re-packs the archive after `zipalign -f 16384`, leaving 4-byte alignment.
+    # segments must declare p_align >= 16384 and the .so must be stored. The
+    # final ZIP data offset is verified by check_apk_alignment() through
+    # verify_release_report() below; this print remains informational because
+    # apksigner can rewrite the archive while signing.
     with open(apk, "rb") as handle:
         handle.seek(info.header_offset + 26)
         name_len = int.from_bytes(handle.read(2), "little")
         extra_len = int.from_bytes(handle.read(2), "little")
     data_offset = info.header_offset + 30 + name_len + extra_len
     print(f"so data offset   0x{data_offset:X} (mod 16384 = {data_offset % 16384}; "
-          "informational — apksigner re-packs after zipalign)")
+          "informational — verified by verify_release_report)")
 
     import struct as _struct
 
@@ -120,6 +121,8 @@ def main() -> int:
     if not zipalign:
         problems.append("zipalign not found for the alignment check")
     else:
+        # This is the general 4-byte ZIP alignment check; the 16 KB .so page
+        # requirement is enforced by verify_release_report() below.
         result = subprocess.run(
             [zipalign, "-c", "-p", "4", str(apk)],
             capture_output=True,

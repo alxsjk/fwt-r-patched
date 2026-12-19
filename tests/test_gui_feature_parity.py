@@ -191,6 +191,8 @@ def test_gui_defaults_collect_valid_conflict_free_patch_options(
     assert options.guild_raid_protection_persist is True
     assert options.guild_raid_skills_max is True
     assert options.guild_raid_boss_no_counter is True
+    assert options.guild_raid_boss_no_debuff_resist is False
+    assert options.guild_raid_set_buffs is True
     assert options.align_16k is True
     assert options.alex_rebalance is True
     assert options.awake_animation_clips is True

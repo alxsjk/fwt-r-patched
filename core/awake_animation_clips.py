@@ -16,7 +16,7 @@ from __future__ import annotations
 import copy
 import zipfile
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 AWAKE_SKILL_SLOT_INDEX = 16
 CHARACTER_BUNDLE_PREFIX = "files/Resources/character/player/"
@@ -102,7 +102,7 @@ def _extract_clip(bundle_bytes: bytes, clip_name: str) -> dict[str, Any]:
         raise ValueError(f"Donor AnimationClip {clip_name!r} not found in bundle")
     if len(matches) != 1:
         raise ValueError(f"Expected 1 donor clip {clip_name!r}, found {len(matches)}")
-    return copy.deepcopy(matches[0])
+    return cast(dict[str, Any], copy.deepcopy(matches[0]))
 
 
 def _inspect_bundle_bytes(bundle_bytes: bytes, layout: AwakeClipLayout) -> tuple[bool, str]:

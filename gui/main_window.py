@@ -29,7 +29,7 @@ from core.core_patches import (
     is_dev_output_path,
     validate_patch_options,
 )
-from core.patch_inspector import inspect_apk, verify_report
+from core.patch_inspector import InspectionReport, inspect_apk, verify_report
 from core.version import (
     APP_BASE_GAME,
     APP_DESCRIPTION,
@@ -693,12 +693,13 @@ class MainWindow(tk.Tk):
         self.var_guild_raid_fire_support = tk.BooleanVar(value=True)
         self.var_guild_raid_skills_max = tk.BooleanVar(value=True)
         self.var_guild_raid_boss_no_counter = tk.BooleanVar(value=True)
-        self.var_guild_raid_boss_no_debuff_resist = tk.BooleanVar(value=True)
+        self.var_guild_raid_boss_no_debuff_resist = tk.BooleanVar(value=False)
         self.var_guild_raid_boss_no_immunities = tk.BooleanVar(value=True)
         self.var_guild_raid_boss_no_resist = tk.BooleanVar(value=True)
         self.var_guild_raid_protection_persist = tk.BooleanVar(value=True)
         self.var_guild_raid_skill_turn_gate = tk.BooleanVar(value=True)
         self.var_guild_raid_mercenary_gems = tk.BooleanVar(value=True)
+        self.var_guild_raid_set_buffs = tk.BooleanVar(value=True)
         self.var_single_black_hammer = tk.BooleanVar(value=True)
         self.var_equipment_tier_upgrades = tk.BooleanVar(value=True)
         self.var_single_gem_fang = tk.BooleanVar(value=True)
@@ -844,6 +845,11 @@ class MainWindow(tk.Tk):
                 self.var_guild_raid_mercenary_gems,
                 "Guild Raid Mercenary Gem Bridge",
                 "Captures cloned mercenary synthetic negative equip_idx values and remaps them in InventoryGemsManager.GetBonusAttributes so socketed gems apply",
+            ),
+            (
+                self.var_guild_raid_set_buffs,
+                "Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind)",
+                "Hail to the Lord!: 2pc grants 5% Final Skill Power; 3pc grants 8,000 Attack and 10% Guild Raid score. Peace of Mind: 2pc ignores 30,000 enemy Defense; 3pc keeps +2 turns and adds 40% reflection. Both remain Dark Fortress-only",
             ),
             (self.var_single_black_hammer, "Single Black Hammer (+16..+26)", "Uses one black hammer per transcendence attempt instead of scaling 1, 2, 3..."),
             (self.var_equipment_tier_upgrades, "One Hammer per Equipment Tier", "One hammer advances equipment to +15, +20 or +26, depending on its current tier"),
@@ -1892,6 +1898,7 @@ class MainWindow(tk.Tk):
             guild_raid_protection_persist=self.var_guild_raid_protection_persist.get(),
             guild_raid_skill_turn_gate=self.var_guild_raid_skill_turn_gate.get(),
             guild_raid_mercenary_gems=self.var_guild_raid_mercenary_gems.get(),
+            guild_raid_set_buffs=self.var_guild_raid_set_buffs.get(),
             single_black_hammer=self.var_single_black_hammer.get(),
             equipment_tier_upgrades=self.var_equipment_tier_upgrades.get(),
             single_gem_fang=self.var_single_gem_fang.get(),
@@ -2040,6 +2047,7 @@ class MainWindow(tk.Tk):
         self._set_busy(True)
 
         def _task():
+            staged_reports: list[InspectionReport] = []
             try:
                 # 1. Auto-backup save if requested. A failed backup aborts the
                 # install: overwriting the app with a new signature can wipe data.
@@ -2082,6 +2090,13 @@ class MainWindow(tk.Tk):
 
                 # 2. Repack, align and sign
                 self.log_viewer.log("Starting APK patch and repack process...", "bold")
+
+                def _verify_staged_apk(staged_apk: Path) -> list[str]:
+                    self.log_viewer.log("Verifying generated APK...")
+                    report = inspect_apk(staged_apk)
+                    staged_reports.append(report)
+                    return verify_report(report, opts)
+
                 result = repack_and_sign_apk(
                     input_apk=in_apk,
                     output_apk=out_apk,
@@ -2090,6 +2105,7 @@ class MainWindow(tk.Tk):
                     keystore_path=self.keystore_path,
                     log_fn=lambda msg: self.log_viewer.log(msg),
                     cancel_event=self._cancel_event,
+                    verification_fn=_verify_staged_apk,
                 )
                 self.log_viewer.log(
                     "Patch counts: "
@@ -2099,23 +2115,25 @@ class MainWindow(tk.Tk):
                 for warning in result.warnings:
                     self.log_viewer.log(f"WARNING: {warning}", "warn")
 
-                if self._cancel_event.is_set():
-                    raise RuntimeError("Build cancelled")
-
-                # 3. Verify output against the requested feature set.
-                self.log_viewer.log("Verifying generated APK...")
-                out_rep = inspect_apk(out_apk)
-                problems = verify_report(out_rep, opts)
-                if problems:
-                    for problem in problems:
-                        self.log_viewer.log(f"Verification error: {problem}", "error")
-                    self.post_ui(
-                        messagebox.showerror,
-                        "Verification Failed",
-                        "The generated APK did not pass verification:\n\n"
-                        + "\n".join(f"• {problem}" for problem in problems),
-                    )
-                    return
+                # 3. The real repack verifies before replacing the output; keep
+                # a fallback for replacement/test implementations that do not
+                # call verification_fn.
+                if staged_reports:
+                    out_rep = staged_reports[-1]
+                else:
+                    self.log_viewer.log("Verifying generated APK...")
+                    out_rep = inspect_apk(out_apk)
+                    problems = verify_report(out_rep, opts)
+                    if problems:
+                        for problem in problems:
+                            self.log_viewer.log(f"Verification error: {problem}", "error")
+                        self.post_ui(
+                            messagebox.showerror,
+                            "Verification Failed",
+                            "The generated APK did not pass verification:\n\n"
+                            + "\n".join(f"• {problem}" for problem in problems),
+                        )
+                        return
 
                 active_count = sum(1 for f in out_rep.features.values() if f.active)
                 self.log_viewer.log(
@@ -2124,9 +2142,6 @@ class MainWindow(tk.Tk):
                     f"DEX checksums={out_rep.dex_checksum_valid}",
                     "success",
                 )
-
-                if self._cancel_event.is_set():
-                    raise RuntimeError("Build cancelled")
 
                 # 4. Install via ADB if requested
                 if install_after and dev_id:

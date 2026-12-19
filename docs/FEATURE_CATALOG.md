@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.70. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.71. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -61,6 +61,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.14 | Soul Gear Upgrade one-click max (Lv 5, step-1 price) | `--soulgear-upgrade-max` | `soulgear_upgrade_max` | `var_soulgear_upgrade_max` | Yes |
 | 03.15 | Costume Enchant one-click max (+10, step-1 price) | `--costume-enchant-max` | `costume_enchant_max` | `var_costume_enchant_max` | Yes |
 | 03.16 | Costume Upgrade one-click max (Lv 5, step-1 price) | `--costume-upgrade-max` | `costume_upgrade_max` | `var_costume_upgrade_max` | Yes |
+| 03.17 | Guild Raid set buffs (Hail to the Lord! & Peace of Mind) | `--guild-raid-set-buffs` | `guild_raid_set_buffs` | `var_guild_raid_set_buffs` | Yes |
 
 ## 04 — Runes
 

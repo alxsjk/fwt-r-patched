@@ -305,6 +305,14 @@ def test_needs_resource_archive_patch_includes_limit_break_cost_tenth() -> None:
     )
 
 
+def test_endorsi_reflect_duration_requests_the_resource_archive() -> None:
+    assert needs_resource_archive_patch(PatchOptions(endorsi_reflect_duration=True)) is True
+
+
+def test_guild_raid_set_buffs_requests_the_resource_archive() -> None:
+    assert needs_resource_archive_patch(PatchOptions(guild_raid_set_buffs=True)) is True
+
+
 def test_shop_inspector_detects_changed_localized_price(monkeypatch):
     import hashlib
 
@@ -433,6 +441,76 @@ def test_repack_patches_resources_for_limit_break_cost_tenth_alone(
     assert seen_contracts == [expected_contract]
     with zipfile.ZipFile(out_apk, "r") as zf:
         assert zf.read("assets/fwt_resources_v1.zip") == patched_res_bytes
+
+
+def test_repack_verification_hook_blocks_output_replacement(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import shutil
+
+    import core.apk_tooling as apk_tooling
+
+    in_apk = tmp_path / "base.apk"
+    out_apk = tmp_path / "out.apk"
+    keystore = tmp_path / "test.jks"
+    with zipfile.ZipFile(in_apk, "w") as zf:
+        zf.writestr("lib/arm64-v8a/libfwt_local_server.so", b"so")
+        zf.writestr("classes8.dex", b"dex")
+    out_apk.write_bytes(b"previous-release")
+
+    tools = ToolPaths(
+        zipalign="/sdk/zipalign",
+        apksigner="/sdk/apksigner",
+        keytool="/jdk/keytool",
+    )
+
+    def _fake_apply(
+        _so_bytes: bytes,
+        _dex_bytes: bytes,
+        _options: PatchOptions,
+        **_kwargs: object,
+    ) -> PatchResult:
+        return PatchResult(
+            so_bytes=b"so_patched",
+            dex_bytes=b"dex_patched",
+            so_sha256="a" * 64,
+            dex_sha256="b" * 64,
+        )
+
+    def _fake_run_tool(args: list[str], label: str, timeout: int = 300) -> str:
+        del timeout
+        if label == "zipalign":
+            shutil.copyfile(args[-2], args[-1])
+        elif label == "apksigner":
+            out_idx = args.index("--out") + 1
+            shutil.copyfile(args[-1], args[out_idx])
+        return ""
+
+    seen_staged: list[Path] = []
+
+    def _verify(staged_apk: Path) -> list[str]:
+        seen_staged.append(staged_apk)
+        assert staged_apk.name == "signed.apk"
+        return ["staged verification failed"]
+
+    monkeypatch.setattr(apk_tooling, "ensure_local_keystore", lambda *_args: None)
+    monkeypatch.setattr(apk_tooling, "apply_all_patches", _fake_apply)
+    monkeypatch.setattr(apk_tooling, "_run_tool", _fake_run_tool)
+
+    with pytest.raises(RuntimeError, match="failed verification"):
+        repack_and_sign_apk(
+            in_apk,
+            out_apk,
+            PatchOptions(),
+            tools,
+            keystore,
+            verification_fn=_verify,
+        )
+
+    assert len(seen_staged) == 1
+    assert seen_staged[0].name == "signed.apk"
+    assert out_apk.read_bytes() == b"previous-release"
+    assert not out_apk.with_name(out_apk.name + ".prev").exists()
 
 
 def test_inspect_limit_break_cost_assets_profiles(tmp_path: Path, reference_apk: Path) -> None:

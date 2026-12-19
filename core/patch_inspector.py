@@ -3874,6 +3874,7 @@ def _inspect_apk_resources(
         missing_status=missing_status,
     )
     from core.endorsi_reflect_duration import inspect_endorsi_reflect_assets
+    from core.guild_raid_set_buffs import inspect_guild_raid_set_buff_assets
     from core.kitty_awakening_assets import inspect_kitty_awakening_assets
     from core.kitty_heros_mark import inspect_kitty_heros_mark_assets
     from core.kitty_rebalance import inspect_kitty_rebalance_assets
@@ -4183,7 +4184,7 @@ def _inspect_apk_resources(
         (
             "guild_raid_boss_no_debuff_resist",
             "Guild Raid Boss 0% DR (Defence), not debuff resist",
-            "Active (all 70 Guild Raid bosses at 0% debuff resist across all spawns)",
+            "Active (all 70 Guild Raid bosses at 0% DR across all spawns)",
             inspect_guild_raid_boss_no_debuff_resist_assets,
         ),
         (
@@ -4230,6 +4231,12 @@ def _inspect_apk_resources(
                 (ok := inspect_endorsi_reflect_assets(z)),
                 "8 skilldata tables verified" if ok else "Endorsi reflect duration tables incomplete",
             ),
+        ),
+        (
+            "guild_raid_set_buffs",
+            "Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind)",
+            "Active (Hail 5%/8,000/10%; Peace 30,000 Defense ignore + 40% reflect)",
+            inspect_guild_raid_set_buff_assets,
         ),
     )
     if inner_zip is not None:
@@ -4496,6 +4503,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["kitty_rebalance"] = "Kitty Skills 1-3, Passive & Lava Terrain Rebalance"
     if options.endorsi_reflect_duration:
         expected["endorsi_reflect_duration"] = "Endorsi Skill 2 Reflect Duration (2 turns)"
+    if options.guild_raid_set_buffs:
+        expected["guild_raid_set_buffs"] = (
+            "Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind)"
+        )
     if options.kitty_heros_mark:
         expected["kitty_heros_mark"] = "Kitty's Hero's Mark — Molten Core"
     if options.mp_gem_bonus:
@@ -4629,6 +4640,7 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["guild_raid_boss_no_debuff_resist"] = "Guild Raid Boss 0% DR (Defence), not debuff resist"
     if options.guild_raid_boss_no_immunities:
         expected["guild_raid_boss_no_immunities"] = "Guild Raid Boss Remove DD/HP%/Weakening Immunities"
+    if options.guild_raid_boss_no_resist:
         expected["guild_raid_boss_no_resist"] = "Guild Raid Boss 0% Debuff Resistance"
     if options.single_black_hammer:
         expected["single_black_hammer"] = "Single Black Hammer (+16..+26)"

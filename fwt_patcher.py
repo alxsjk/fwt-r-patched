@@ -52,6 +52,7 @@ from core.core_patches import (
     validate_patch_options,
 )
 from core.patch_inspector import (
+    InspectionReport,
     detect_cave_overlap,
     inspect_apk,
     inspect_native_so,
@@ -390,6 +391,7 @@ def run_cli(args: argparse.Namespace) -> int:
         guild_raid_protection_persist=(args.all or args.guild_raid_protection_persist),
         guild_raid_skill_turn_gate=(args.all or args.guild_raid_skill_turn_gate),
         guild_raid_mercenary_gems=(args.all or args.guild_raid_mercenary_gems),
+        guild_raid_set_buffs=(args.all or args.guild_raid_set_buffs),
         alex_heros_mark=(args.all or args.alex_heros_mark),
         sione_heros_mark=(args.all or args.sione_heros_mark),
         kitty_heros_mark=(args.all or args.kitty_heros_mark),
@@ -516,6 +518,14 @@ def run_cli(args: argparse.Namespace) -> int:
         else:
             print("Package is not installed yet; skipping pre-install save backup.")
 
+    staged_reports: list[InspectionReport] = []
+
+    def _verify_staged_apk(staged_apk: Path) -> list[str]:
+        print("Verifying generated APK...")
+        report = inspect_apk(staged_apk)
+        staged_reports.append(report)
+        return verify_report(report, opts)
+
     try:
         patch_result = repack_and_sign_apk(
             input_apk=input_apk,
@@ -524,6 +534,7 @@ def run_cli(args: argparse.Namespace) -> int:
             tools=tools,
             keystore_path=keystore_path,
             log_fn=print,
+            verification_fn=_verify_staged_apk,
         )
     except Exception as exc:
         print(f"Error: patching failed: {exc}", file=sys.stderr)
@@ -535,9 +546,11 @@ def run_cli(args: argparse.Namespace) -> int:
     for warning in patch_result.warnings:
         print(f"WARNING: {warning}", file=sys.stderr)
 
-    if os.environ.get("FWT_SKIP_VERIFY") == "1":
-        print("Verification skipped (FWT_SKIP_VERIFY=1; debug build)")
+    if staged_reports:
+        report = staged_reports[-1]
     else:
+        # Replacement/test implementations may not call verification_fn; keep
+        # the post-build gate for those callers as well.
         print("Verifying generated APK...")
         report = inspect_apk(output_apk)
         problems = verify_report(report, opts)
@@ -546,11 +559,11 @@ def run_cli(args: argparse.Namespace) -> int:
             for problem in problems:
                 print(f"  - {problem}", file=sys.stderr)
             return 1
-        print(
-            f"Verification passed: {sum(1 for f in report.features.values() if f.active)} "
-            f"active feature report(s), 16KB={report.alignment_16k}, "
-            f"signed={report.is_signed}, DEX checksums={report.dex_checksum_valid}"
-        )
+    print(
+        f"Verification passed: {sum(1 for f in report.features.values() if f.active)} "
+        f"active feature report(s), 16KB={report.alignment_16k}, "
+        f"signed={report.is_signed}, DEX checksums={report.dex_checksum_valid}"
+    )
 
     # Only remove the installed package after a verified build exists.
     if args.uninstall and dev_id:
@@ -631,7 +644,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default="",
         metavar="CSV",
-        help="Only log the bodies of these commands (empty logs every command)",
+        help=(
+            "Reserved offline command filter (not implemented in-cave yet; the build "
+            "logs all commands and warns)"
+        ),
     )
     parser.add_argument(
         "--dev-counters",
@@ -688,9 +704,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--kitty-rebalance", action="store_true", help="Rebalance Kitty Skills 1-3, Passive (+0.5%%-5%% Atk/enemy, +1%%-10%% on Lava terrain, 2%%-20%% MAX HP heal every turn) and add Lava terrain advantage")
     parser.add_argument("--kitty-heros-mark", action="store_true", help="Give Kitty a Hero's Mark (Molten Core): >=2 Lava party +10%% ATK & +10%% Final Skill Power; Lv10 turns all Kitty skills' tiles into Lava")
     parser.add_argument("--mp-gem-bonus", action="store_true", help="Enable Max MP bonus from MP gems via StatContainer.GetMaxMPBonusConstant client hook (opt-in; not included in --all)")
-    parser.add_argument("--awake-animation-clips", action="store_true", help="Inject donor simplified Awake animations (Paladin_Skill3 / Scione_Skill3) for Alex and Sione")
+    parser.add_argument("--awake-animation-clips", action="store_true", help="Inject donor simplified Awake animations (Paladin_Skill3 / Scione_Skill3 / AndroidGirl_Skill3) for Alex, Sione and Kitty")
     parser.add_argument("--basic-skill-max", action="store_true", help="Basic skills 1-4 advance toward Lv. 10 in one click using one gene type per request")
-    parser.add_argument("--rune-reveal", action="store_true", help="Newly granted runes arrive at 5★ +12 with all 4 random attributes immediately revealed")
+    parser.add_argument("--rune-reveal", action="store_true", help="Newly granted 4★ runes arrive at Pink +12 with all 4 random attributes immediately revealed (1★–3★ stay stock)")
     parser.add_argument("--rune-max-upgrade", action="store_true", help="Normal gold rune upgrade jumps straight to 5★ +15 with forced success (guaranteed upgrade stays +12)")
     parser.add_argument("--rune-guaranteed-15", action="store_true", help="Guaranteed rune upgrade (+12 button) jumps straight to 5★ +15 instead of +12 (opt-in; not included in --all)")
     parser.add_argument("--equipment-guaranteed-10", action="store_true", help="Equipment Guaranteed Enhancement reaches +10 in one click instead of stopping at +9")
@@ -739,7 +755,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--guild-raid-fire-support",
         action="store_true",
-        help="Make Fire Support deal 100%% maxHp to minions and auto-fire only at the start of odd turns when reserved",
+        help="Make Fire Support deal 100%% maxHp to minions and auto-cast only once at least one minion is present on the map when reserved",
     )
     parser.add_argument(
         "--guild-raid-skills-max",
@@ -780,6 +796,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--guild-raid-mercenary-gems",
         action="store_true",
         help="Bridge synthetic negative equip_idx values on Guild Raid mercenaries back to original positive IDs so socketed gems apply",
+    )
+    parser.add_argument(
+        "--guild-raid-set-buffs",
+        action="store_true",
+        help=(
+            "Buff Hail to the Lord! (2pc 5%% Final Skill Power; 3pc 8,000 Attack "
+            "and 10%% Guild Raid score) and Peace of Mind (2pc ignores 30,000 "
+            "enemy Defense; 3pc keeps +2 turns and adds 40%% reflection), both "
+            "Dark Fortress-only"
+        ),
     )
     parser.add_argument("--single-black-hammer", action="store_true", help="Use 1 black hammer per +16..+26 transcendence attempt")
     parser.add_argument("--equipment-tier-upgrades", action="store_true", help="Use one hammer to complete an equipment transcendence tier")

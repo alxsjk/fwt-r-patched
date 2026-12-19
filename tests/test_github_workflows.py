@@ -216,6 +216,17 @@ def test_pr_policy_comment_sync_creates_updates_and_acknowledges_resolution() ->
     assert not any(m in {"POST", "PATCH"} for m, _, _ in calls)
 
 
+def test_ci_audits_dependencies_and_runs_gui_tests_under_xvfb() -> None:
+    text = (WORKFLOWS_DIR / "ci.yml").read_text(encoding="utf-8")
+    audit_step = text.split("- name: Dependency audit (pip-audit)", 1)[1].split(
+        "- name:", 1
+    )[0]
+    assert "continue-on-error" not in audit_step
+    assert "xvfb-run" in text
+    assert "python3-tk" in text
+    assert "xvfb-run -a python -m pytest" in text
+
+
 def test_issue_triage_adds_needs_triage_label_and_single_comment() -> None:
     ns = _load_workflow_namespace("issue-triage.yml")
     triage = ns["triage_issue"]

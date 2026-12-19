@@ -1,6 +1,6 @@
 # FWT Reborn - Offline Client Patcher & Modding Suite
 
-**Version 2.5.70** · [Changelog](CHANGELOG.md) · [Technical documentation](docs/SERVER_ARCHITECTURE_AND_REVERSE_ENGINEERING.md) · [Contributing](CONTRIBUTING.md)
+**Version 2.5.71** · [Changelog](CHANGELOG.md) · [Technical documentation](docs/SERVER_ARCHITECTURE_AND_REVERSE_ENGINEERING.md) · [Contributing](CONTRIBUTING.md)
 
 Cross-platform desktop application (**Windows & Linux**) in Python for applying deterministic patches directly to the offline Korean APK of Fantasy War Tactics (**0.682 v1574**), eliminating the need to compile a separate server when playing 100% offline on a phone or emulator with all quality-of-life enhancements enabled.
 
@@ -44,7 +44,7 @@ The interface and the [complete feature catalog](docs/FEATURE_CATALOG.md) share 
 
 01. **Campaign, expeditions and modes** — 01.01–01.11
 02. **Summons and shops** — 02.01–02.14
-03. **Equipment, soulgear and costumes** — 03.01–03.16
+03. **Equipment, soulgear and costumes** — 03.01–03.17
 04. **Runes** — 04.01–04.08
 05. **Gems** — 05.01–05.05
 06. **Resources and upgrade costs** — 06.01–06.12
@@ -57,7 +57,7 @@ The interface and the [complete feature catalog](docs/FEATURE_CATALOG.md) share 
 13. **Heroes and traits** — 13.01–13.06
 14. **Auto-battle AI** — 14.01
 
-The catalog lists each CLI flag, GUI variable and `PatchOptions` or `DevOptions` field, including summon alternatives, LAN mode, alignment, the always-on Coocoo fix and separate development controls. Feature 02.08 makes costume packages 3 and 4 award one copy of each eligible owned costume, collectable from shop mail, up to 10 purchases per package per day. Feature 03.11 makes one appropriate hammer finish the current equipment tier (+10 → +15, +15 → +20, +20 → +26), with the confirmation and stat preview showing the target. Descriptions, addresses and historical evidence remain in [PATCH_SPEC.md](docs/PATCH_SPEC.md), and custom Auto Mode AI targeting rules follow [AUTO_MODE_AI_GUIDE.md](docs/AUTO_MODE_AI_GUIDE.md).
+The catalog lists each CLI flag, GUI variable and `PatchOptions` or `DevOptions` field, including summon alternatives, LAN mode, alignment, the always-on Coocoo fix and separate development controls. Feature 02.08 makes costume packages 3 and 4 award one copy of each eligible owned costume, collectable from shop mail, up to 10 purchases per package per day. Feature 03.11 makes one appropriate hammer finish the current equipment tier (+10 → +15, +15 → +20, +20 → +26), with the confirmation and stat preview showing the target. Feature 03.17 buffs the Dark Fortress-only Hail to the Lord! and Peace of Mind sets (`--guild-raid-set-buffs`, included in `--all`). Descriptions, addresses and historical evidence remain in [PATCH_SPEC.md](docs/PATCH_SPEC.md), and custom Auto Mode AI targeting rules follow [AUTO_MODE_AI_GUIDE.md](docs/AUTO_MODE_AI_GUIDE.md).
 
 ### Original hero modifications (12.01–12.12)
 
@@ -188,7 +188,7 @@ In the window:
 4. Connect your ADB device (Wi-Fi or USB):
    - For a Wi-Fi emulator (e.g., MEmu/MuMu at `192.0.2.10:5555`), click **Connect IP** and enter `IP:Port`.
 5. Click:
-   - **Generate Patched APK Only**: Builds `output/FWT-Reborn-Patched-<version>-release.apk` (for example `FWT-Reborn-Patched-2.5.70-release.apk`) for manual sideloading. No ZIP wrapper is generated.
+   - **Generate Patched APK Only**: Builds `output/FWT-Reborn-Patched-<version>-release.apk` (for example `FWT-Reborn-Patched-2.5.71-release.apk`) for manual sideloading. No ZIP wrapper is generated.
    - **Generate & Install via ADB**: Backs up the save, builds the 16 KB-aligned signed APK, verifies the output, and installs it onto the device.
    - **Restore Save JSON...**: Restores a save backup (requires root).
    - **Uninstall App (wipes data)**: Removes the installed package to resolve signature conflicts; back up your save first.
@@ -235,7 +235,7 @@ the result is unknown: check the device before retrying.
 #### 1. Inspect an APK:
 ```bash
 python fwt_patcher.py --inspect source/fwt_0.682_offline_v1574.apk
-python fwt_patcher.py --inspect output/FWT-Reborn-Patched-2.5.70-release.apk
+python fwt_patcher.py --inspect output/FWT-Reborn-Patched-2.5.71-release.apk
 ```
 
 #### 2. Inspect a standalone `.so`:
@@ -281,18 +281,20 @@ python fwt_patcher.py --all --lan 192.0.2.20:8010 --output output/FWT_LAN.apk
 python tools/create_distribution_zip.py
 ```
 The archive is written as `output/FWT-Reborn-Patcher-Suite-<version>.zip`
-(for example `FWT-Reborn-Patcher-Suite-2.5.70.zip`). Custom `--output` names
+(for example `FWT-Reborn-Patcher-Suite-2.5.71.zip`). Custom `--output` names
 without the current version receive it automatically. No APK-only ZIP is
 generated; use `--apk-only` to stage/copy the versioned APK instead.
 
 #### 9. Force patching a non-reference build (advanced):
 ```bash
-python fwt_patcher.py --all --force --input other.apk --output output/Experimental.apk
+python fwt_patcher.py --campaign-gold --campaign-xp --force --input other.apk --output output/Experimental.apk
 ```
 
 > `--force` does not make an incompatible binary safe: it only downgrades the
 > initial SHA-256 mismatch to a warning. Every patch site still validates its
-> expected original bytes and counts; use only for development.
+> expected original bytes and counts; use only for development. `--force` cannot
+> be combined with `--all` because the awakening features require the exact
+> reference build; pass only the explicit non-awakening flags you need.
 
 ---
 
@@ -386,10 +388,10 @@ both: uncompressed `.so` entries + 16 KB ZIP data offsets + `PT_LOAD p_align >= 
 Loading libraries directly from the APK without extraction would require
 changing `extractNativeLibs=false` in `AndroidManifest.xml`, which the patcher
 intentionally leaves untouched. Release builds only append `-{version}` to
-`android:versionName` (e.g., `0.682-2.5.70`) so the installed patch version is
+`android:versionName` (e.g., `0.682-2.5.71`) so the installed patch version is
 visible in Android App Info; `--dev` builds append `-{version}-dev` unless
-`--dev-keep-version` is set, and optionally set `android:debuggable=true` with
-`--dev-debuggable`.
+`--dev-keep-version` is set. The historical `--dev-debuggable` flag
+(Feature `10.01`) is retired and no longer accepted.
 
 ---
 
@@ -514,7 +516,7 @@ selection, and reached the lobby with the embedded local server responding on
 | Backup fails on physical phone | App is not debuggable and device is not rooted | Use the `Download/fwt` fallback copy or a rooted device/emulator |
 | `Restore requires root` | Writing to `/data/data` requires root | Use an emulator with root `adbd` or restore manually |
 | Garbled characters in `--help`/`--inspect` | Legacy `cp1252` console | The CLI replaces unencodable characters automatically; use Windows Terminal / UTF-8 for best output |
-| `Input ... is not the supported reference build` | Different APK or version | Supply the 0.682 v1574 reference APK or pass `--force` deliberately |
+| `Input ... is not the supported reference build` | Different APK or version | Supply the 0.682 v1574 reference APK, or pass `--force` deliberately with explicit non-awakening feature flags (not `--all`) |
 | `Code cave overlap` | Invalid internal cave layout | Do not edit cave constants without running the layout tests |
 | Build fails due to disk space | Temporary files require ~4× the APK size | Free disk space on the volume hosting `output/` |
 | `Could not download apktool` | First build has no network and no local jar | Install apktool 3.0.3 and set `FWT_APKTOOL_JAR`, or allow access to the pinned GitHub release |

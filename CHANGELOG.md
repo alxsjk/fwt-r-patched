@@ -7,6 +7,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.71] - 2026-12-18
+
+### Added
+- **Guild Raid set buffs (`03.17`, `--guild-raid-set-buffs`, included in `--all`)**: accepted scope from issue #15 for the two Dark Fortress-only sets. **Hail to the Lord!** now grants 5% Final Skill Power at 2 pieces and 8,000 Attack plus 10% Guild Raid Clearance Score at 3 pieces. **Peace of Mind** replaces its 2-piece team Defense buff with ignoring 30,000 enemy Defense and keeps the 3-piece +2 maximum Guild Raid turns while adding 40% damage reflection. Implemented in `core/guild_raid_set_buffs.py` as a datatable-only patch across all eight localized `skilleffecttable*.unity3d` and `skilldata*.unity3d` bundles, with a new Dark Fortress-gated reflection row `155193482`, localized Peace tooltips, baseline checks, original-key re-encryption, round-trip verification, GUI/CLI parity and an independent inspector check. No native code or server change; issue #15 remains open and in review pending device validation.
+
+### Fixed
+- **Endorsi reflect duration asset gating (`12.12`)**: `needs_resource_archive_patch()` now includes `endorsi_reflect_duration`, so selecting `--endorsi-reflect-duration` alone patches the eight localized `skilldata*.unity3d` bundles and passes the post-build feature check.
+- **Guild Raid DR opt-in default (`07.11`)**: the GUI now leaves `guild_raid_boss_no_debuff_resist` off by default, matching `--all` and the feature catalog instead of silently zeroing boss DR on every GUI build.
+- **Guild Raid debuff-resistance verification (`07.13`)**: `expected_feature_keys()` now checks `guild_raid_boss_no_resist` independently from `guild_raid_boss_no_immunities`, and the DR feature status text no longer describes itself as debuff resistance.
+- **Reference DEX validation**: `apply_all_patches()` now validates `classes8.dex` against the reference SHA-256 for SO-only builds too, so a non-reference client cannot pass through without `--force`.
+- **Staged pre-publication verification**: `repack_and_sign_apk()` accepts a verifier and checks the signed staged APK before replacing the output; the CLI and GUI pass `inspect_apk`/`verify_report`, so a failed verification leaves the previous build untouched. The undocumented `FWT_SKIP_VERIFY=1` bypass was removed.
+- **Documentation and CLI help**: fixed the `--all --force` README example (incompatible with the awakenings), corrected stale help for Fire Support, Rune Reveal, Awake Animations and dev log commands, removed retired `--dev-debuggable`/`--dev-snapshots`/`--lab-traps` flag references from DEV_BUILD and the dev manifest docstrings, and corrected the release verifier's alignment wording.
+- **CI and dependencies**: `pip-audit` is now blocking on the Ubuntu audit job and `filelock` is pinned to a patched release; Linux unit tests run under Xvfb with `python3-tk` so the GUI rendering parity test executes.
+- **CI mypy compatibility**: `core/awake_animation_clips.py` and `tools/probe_guild_hire.py` now use explicit return casts/annotations so the GitHub CI resolver (`mypy 2.5.0`) passes as well as the local pinned toolchain.
+
+### Changed
+- **Development dependency cleanup (`#16`)**: absorbed the Dependabot `hypothesis` bump from `6.170.34` to `6.173.3` in `requirements-dev.txt`; the superseded PR was closed. Runtime dependencies are unchanged.
+
 ## [2.5.70] - 2026-12-10
 
 ### Added

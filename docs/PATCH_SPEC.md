@@ -1,6 +1,6 @@
 # FWT Reborn Patch — Technical Specification of Patches & Tooling
 
-> Living document. Last updated: 2026-12-09.
+> Living document. Last updated: 2026-12-18.
 >
 > Scope: Korean offline APK of Fantasy War Tactics **0.682 v1574**, embedded local
 > server (`libfwt_local_server.so`), IL2CPP client (`libil2cpp.so`), and DEX
@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.70`, the authoritative `--all` set is the **93** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`74` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.71`, the authoritative `--all` set is the **96** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`75` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -136,10 +136,10 @@ to modify an arbitrary raw ELF; use `read_load_segments()` and
 |---|---:|---|---|
 | Python | >= 3.12 (venv 3.13/3.14) | Patcher and script runtime | Active |
 | pytest | 9.2.0 | Unit and integration test suite | Active |
-| ruff | 0.17.4 | Linting and import sorting | Active |
+| ruff | 0.17.7 | Linting and import sorting | Active |
 | mypy | 2.4.1 | Static type checking | Active |
 | pytest-cov | 7.1.0 | Test coverage | Available |
-| hypothesis | 6.170.15 | Property-based testing (idempotency, offsets) | Available |
+| hypothesis | 6.173.3 | Property-based testing (idempotency, offsets) | Available |
 | pre-commit | 4.7.0 | Pre-commit hooks | Available |
 | pip-audit | 2.10.1 | Dependency vulnerability scanning | Active |
 | python-dotenv | 1.2.4 | `.env` loading in CLI/GUI/tools | Active |
@@ -323,6 +323,7 @@ Status legend:
 | 72 | `event_shop_always_open` | Event Shop Always Open | SO (`.rodata` JSON) | 4,409 `"start_date":"2026-06-01 00:00:00"` -> `2000-01-01` and 4,356 `"end_date":"2026-12-31 23:59:59"` -> `2099-12-31` (byte-length preserving, no cave) | Always-on bug fix (`08.13`) |
 | 73 | `endorsi_reflect_duration` | Endorsi Skill 2 Reflect Duration (2 turns) | assets (8 `skilldata*.unity3d`) | `_turnEnd` 0 -> 1 on skills `1052739` / `3149891`; stock `_effect01` `19206208` / `19206210` verified; tooltip `@0-1` renders `_turnEnd + 1` | Active (`12.12`, included in `--all`) |
 | 74 | `friend_delete_limit` | Unlimited Daily Friend Deletions | SO (post-Covault client installer) | `0xAB0118` (`bl 0xAB575C`) -> cave `0xB3D544` (156 B, `FunctionType::printRight`): replays the stock helper and rewrites client RVAs `0x1C3F904` / `0x1C40938` (`cmp w0/w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER` | Always-on bug fix (`08.14`) |
+| 75 | `guild_raid_set_buffs` | Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Hail 2pc `154145081` 3% -> 5%; 3pc `154145088` 800 -> 8,000 Attack and `154145089` 8% -> 10%; Peace 2pc `155193478` type 56 -> 36 (30,000 Defense ignore, value type 4); 3pc keeps `155193479` (+2 turns) and binds new reflection effect `155193482` (type 24, 0.4, precondition 74/7.0); Peace tooltips updated in the six localized text bundles, German/Spanish `-1` placeholders kept | Runtime pending (`03.17`, included in `--all`; no client-code changes) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2184,3 +2185,47 @@ handling.
   the embedded state counter is advanced by the client's confirmed deletions.
 - Reference count: 2 (hook + cave); the patch is idempotent and listed in
   `IDEMPOTENT_PATCHES`.
+
+#### 75. `guild_raid_set_buffs` — Guild Raid Set Buffs (`03.17`)
+
+- Implementation: [`core/guild_raid_set_buffs.py`](../core/guild_raid_set_buffs.py);
+  `prepare_guild_raid_set_buff_assets()` is dispatched from
+  `core/apk_tooling.py` and verified by `inspect_guild_raid_set_buff_assets()`
+  through the asset-only inspector specs.
+- Datatable-only feature for the two Dark Fortress sets accepted in issue #15.
+  `setitemtable*.unity3d` rows are unchanged; the existing set rows already
+  point at the affected skill rows and carry the Dark Fortress precondition
+  text. No native code, server table, DEX byte or code cave is involved.
+- Hail to the Lord! (`3107`): `154145081` (type 68, 2-piece) changes from
+  `0.03` to `0.05` Final Skill Power. `154145088` (type 17, 3-piece Attack)
+  changes from `800.0` to `8000.0`, and `154145089` (type 135, 3-piece Guild
+  Raid score) changes from `0.08` to `0.10`. All three keep target `0`, value
+  type and the `_precondition = 74` / `_preconValue = 7.0` Dark Fortress gate.
+  The stock Hail tooltips use placeholders, so no localized string changes are
+  needed.
+- Peace of Mind (`4113`): `155193478` (2-piece) is rewritten from stock type
+  `56` (team Defense, `_parameterKind = 3`, `_effectOverlap = 5`,
+  `_effectValue = 0.10`) to type `36` (`IgnoreDefenceRateBuff`),
+  `_effectValueType = 4`, `_effectValue = 3.0` (30,000 Defense),
+  `_parameterKind = 255`, `_effectOverlap = 1`, preserving the Dark Fortress
+  precondition. `155193479` (3-piece, type 189, `_effectValue = 2.0`) is kept
+  and validated. The Go Fishing reflection donor (`153101433`, type 24,
+  `_effectValue = 0.4`) is absent from four sparse localized tables and has no
+  Dark Fortress precondition, so a new row `155193482` is added to every
+  localized effect table with the donor metadata (`B_SkillIcon_24`,
+  `ETC_Buff_01`, `Reflect Damage`) and precondition `74` / `7.0`.
+- Skill bindings: Peace 3-piece `12599409` keeps `_effect01 = 155193479` and
+  gets `_effect02 = 155193482`; Hail `12595289` / `12595296` and Peace
+  `12599408` keep their stock effect IDs. Peace tooltips are rewritten in the
+  base (Korean), Chinese, English, Japanese, Thai and Vietnamese bundles; the
+  German and Spanish bundles keep their stock `-1` placeholder token.
+- All eight localized `skilleffecttable*.unity3d` and eight
+  `skilldata*.unity3d` bundles are re-encrypted with the original key/IV using
+  `packer="original"` and round-trip checked. Localized bundle detection,
+  exact stock/target baselines, free-ID audit (`155193482`) and idempotence are
+  covered by `tests/test_guild_raid_set_buffs.py` and its reference-APK
+  integration test.
+- Status: **Runtime pending** — build/inspector checks pass; device validation
+  is still required before release (Hail 5%/8,000/10%, Peace 30,000 Defense
+  ignore + 40% reflection + 2 turns, Dark Fortress-only gating and tooltips in
+  the active locale).

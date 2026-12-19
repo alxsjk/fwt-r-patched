@@ -73,6 +73,7 @@ FEATURE_GROUPS = (
         Feature("03.14", "soulgear_upgrade_max", "var_soulgear_upgrade_max", "--soulgear-upgrade-max", "Soul Gear Upgrade one-click max (Lv 5, step-1 price)"),
         Feature("03.15", "costume_enchant_max", "var_costume_enchant_max", "--costume-enchant-max", "Costume Enchant one-click max (+10, step-1 price)"),
         Feature("03.16", "costume_upgrade_max", "var_costume_upgrade_max", "--costume-upgrade-max", "Costume Upgrade one-click max (Lv 5, step-1 price)"),
+        Feature("03.17", "guild_raid_set_buffs", "var_guild_raid_set_buffs", "--guild-raid-set-buffs", "Guild Raid set buffs (Hail to the Lord! & Peace of Mind)"),
     )),
     FeatureGroup("04", "Runes", (
         Feature("04.01", "rune_box_random_type", "var_rune_box_random_type", "--rune-box-random-type", "Rune box random type"),

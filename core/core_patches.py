@@ -2460,7 +2460,7 @@ class DevOptions:
     keep_version: bool = False       # leave android:versionName untouched on a dev build
     log_dispatch: bool = False       # log request/response of the JSON dispatcher
     log_body_limit: int = 1024       # bytes logged per message (0 = whole body)
-    log_commands: str = ""           # CSV whitelist of commands; empty = every command
+    log_commands: str = ""           # CSV whitelist (reserved; in-cave filtering not implemented)
     hit_counters: bool = False       # per-cave execution counters
     build_marker: bool = False       # "FWTR-DEV <version> <sha8>" logged at boot
     log_responses: bool = False      # log the response body at the dispatcher exit
@@ -2559,6 +2559,7 @@ class PatchOptions:
     upgrade_no_fail_above_20: bool = False  # 100% success for +21..+26
     battle_arena_save_fix: bool = False  # Fix the Battle Arena team Save button
     sacred_lands_restore: bool = False   # Restore Sacred Lands set grade and ticket lists
+    guild_raid_set_buffs: bool = False  # Hail to the Lord! & Peace of Mind set buffs (03.17)
     coocoo_exp_x2: bool = False         # Always apply the x2 EXP bonus with coocoos
     coocoo_level_x2: bool = False       # Double the coocoo levels dropped by Coocoo Gardens
     ship_parts_90_off: bool = False     # 90% off Unknown Paradise battleship part upgrades
@@ -4391,7 +4392,6 @@ def _validate_reference_hashes(
     dex_bytes: bytes,
     *,
     allow_unknown: bool,
-    needs_dex: bool,
 ) -> tuple[str, str, list[str]]:
     """Validates the input against the supported 0.682 v1574 reference."""
     so_sha = hashlib.sha256(so_bytes).hexdigest()
@@ -4407,7 +4407,7 @@ def _validate_reference_hashes(
             raise ValueError(message + " Refusing to patch; use --force only for development.")
         warnings.append(message + " Continuing because allow_unknown/--force is enabled.")
 
-    if needs_dex and dex_sha != REFERENCE_DEX_SHA256:
+    if dex_sha != REFERENCE_DEX_SHA256:
         message = (
             "Input classes8.dex is not the supported reference build "
             f"(expected SHA-256 {REFERENCE_DEX_SHA256}, got {dex_sha})."
@@ -8049,16 +8049,10 @@ def apply_all_patches(
     validate_cave_layout()
     validate_patch_options(options)
 
-    needs_dex = (
-        options.english_localization
-        or options.lan_redirect
-        or resource_contract is not None
-    )
     so_sha, dex_sha, warnings = _validate_reference_hashes(
         so_bytes,
         dex_bytes,
         allow_unknown=options.allow_unknown,
-        needs_dex=needs_dex,
     )
 
     if options.dev.instrumentation():

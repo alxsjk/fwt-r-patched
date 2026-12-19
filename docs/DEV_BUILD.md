@@ -1,16 +1,18 @@
 # Dev build (development instrumentation)
 
-The GUI's stable IDs for these options are listed in groups 09–11 of the
-[Grouped Feature Catalog](FEATURE_CATALOG.md). Pending controls remain marked
-as pending and are not enabled by `--all`.
+The GUI's stable IDs for these options are listed in groups 09–10 of the
+[Grouped Feature Catalog](FEATURE_CATALOG.md). Historical IDs 10.01, 11.01
+and 11.02 are retired and are not selectable or enabled by `--all`.
 
 > **Status · Phases 0–8 implemented (Phases 1–6 & 8 device-validated)** · the dev
 > *scaffolding* exists (options, CLI, GUI card, naming guard, distribution guard) and
-> the binary carries real instrumentation: manifest (`0.682-dev`, `debuggable`),
+> the binary carries real instrumentation: manifest (`0.682-dev` versionName),
 > dead-code trap map, dispatch log cave, per-patch hit counter, build marker, handler
 > timing, log parser / response capture, and the `DEV_DUMP` endpoint — validated with
 > unicorn emulation, capstone decoding, and real-device runs (Phase 7 `state_snapshots`
-> and Phase 9 `lab_traps` / AppSealing experiments remain pending/experimental). With
+> and Phase 9 `lab_traps` / AppSealing experiments remain pending/experimental; the
+> historical `--dev-debuggable`, `--dev-snapshots`, and `--lab-traps` flags are
+> retired and no longer accepted). With
 > `--dev` alone (no instrumentation flag) `.so` and `.dex` remain byte-identical to a
 > release build — asserted by tests, not assumed.
 
@@ -45,7 +47,7 @@ python fwt_patcher.py --all -o output/FWT-Reborn-Patched.apk
 
 # dev build: master switch + chosen instrumentation
 # (writes output/FWT-Reborn-Patched-<version>-dev.apk)
-python fwt_patcher.py --all --dev --dev-debuggable --dev-log \
+python fwt_patcher.py --all --dev --dev-log \
     -o output/FWT-Reborn-Patched.apk
 ```
 
@@ -53,7 +55,6 @@ python fwt_patcher.py --all --dev --dev-debuggable --dev-log \
 | --- | --- |
 | `--dev` | master switch; forces a `*-dev.apk` output |
 | `--dev-keep-version` | leave `android:versionName` untouched (do not append `-dev`) |
-| `--dev-debuggable` | `android:debuggable=true` → `run-as`, JDWP, `log.redirect-stdio` without root |
 | `--dev-log` | log embedded-server request JSON to logcat (tag `FWTR-DEV-v<ver>`) |
 | `--dev-log-limit BYTES` | max bytes per logged message (`0` = whole body, default 1024) |
 | `--dev-log-commands CSV` | command whitelist option (not yet filtered in-cave; logs all commands and warns at build time — filter captures offline with `tools/dev_log_parse.py`) |
@@ -61,9 +62,12 @@ python fwt_patcher.py --all --dev --dev-debuggable --dev-log \
 | `--dev-marker` | `FWTR-DEV v<ver> ...` logged once at first dispatch (`FWTR-DEV-BUILD`) |
 | `--dev-log-response` | log the response body at dispatcher exit (`FWTR-DEV-R-v<ver>`) |
 | `--dev-timing` | `cntvct_el0` timing around the JSON dispatcher (`FWTR-DEV-T-v<ver>`) |
-| `--dev-snapshots` | numbered state snapshots for diffing *(pending — emits build warning)* |
 | `--dev-endpoint` | `DEV_DUMP` command served by the embedded server |
-| `--lab-traps` | laboratory: `brk #0` dead-code traps *(pending in main patcher — emits build warning; use `tools/lab_trap_apk.py`)* |
+
+The historical `--dev-debuggable` (`10.01`), `--dev-snapshots` (`11.01`) and
+`--lab-traps` (`11.02`) flags are retired and are no longer accepted by the CLI;
+the IDs remain reserved for historical reference (see FEATURE_CATALOG.md).
+`tools/lab_trap_apk.py` remains the supported laboratory trap builder.
 
 A dev flag whose feature is not implemented yet is reported as a **warning** in
 the build log (`apply_all_patches` → `PatchResult.warnings`) and leaves the binary
@@ -119,16 +123,22 @@ Measured on `source/fwt_0.682_offline_v1574.apk`:
 
 ## Phase 1 — the manifest patch (`core/axml.py`)
 
+> **Retired:** The `--dev-debuggable` CLI flag (Feature `10.01`) was removed from
+> `fwt_patcher.py` and `DevOptions` after device testing showed that
+> `debuggable=true` hangs patched builds. `patch_debuggable()` and the notes
+> below remain as historical reference and internal test coverage.
+
 `core/axml.py` reads and rewrites the binary `AndroidManifest.xml` directly, so a
-dev build does not need apktool to decode ~900 MiB of APK. Two edits:
+dev build does not need apktool to decode ~900 MiB of APK. The historical phase
+explored two manifest edits:
 
 - **`android:versionName`** gets the `-dev` suffix on a dev build (`0.682` →
   `0.682-dev`), unless `--dev-keep-version` asks for it to stay identical. The value is a literal string, so a new entry is
   appended to the manifest string pool: every following chunk shifts by four
   bytes, the pool/Xml chunk sizes are rewritten and the appended string is padded
   so the file stays 4-byte aligned (aapt rejects misaligned XML).
-- **`android:debuggable`** (`--dev-debuggable`) flips the boolean typed value in
-  place — no size change at all.
+- **`android:debuggable`** (historical `--dev-debuggable`, retired) flips the
+  boolean typed value in place — no size change at all.
 
 Both are strict: a non-boolean `debuggable`, or a `versionName` that is not a
 literal string, raises instead of guessing. `tests/test_axml.py` verifies the
@@ -152,17 +162,18 @@ Measured on the real phone with the 2.5.26 build:
 |---|---|---|---|---|
 | release | yes | no | no | **works**, save loads |
 | lab (phase 2) | no | yes | yes | **works** (Korean, no localization patch) |
-| `--dev` + `--dev-debuggable` | yes | yes | yes | **hangs at the sponsor screen** (valofe/vfun) |
+| historical `--dev` + `--dev-debuggable` | yes | yes | yes | **hangs at the sponsor screen** (valofe/vfun) |
 | `--dev` (no debuggable) | yes | yes | no | **works**, save loads |
 
 So the `-dev` version string is harmless and `debuggable=true` is the trigger — but
 only *together with* the gameplay patches: the lab build has debuggable and runs,
 because it never reaches the patched server flow where the check bites.
 
-Consequences: **never ship a device build with `--dev-debuggable`**. The patcher now
-prints a loud warning when it is enabled. Without it, `run-as` (and therefore the
-`--backup` fallback) is unavailable — use `adb backup`/root (`adb root` or `su -c`) or the save
-fixture instead. (`--restore` always requires root via `adb root` or `su -c`.)
+Consequences: the historical `--dev-debuggable` flag was retired as Feature
+`10.01` and is no longer accepted by the CLI. Without a debuggable manifest,
+`run-as` (and therefore the `--backup` fallback) is unavailable — use
+`adb backup`/root (`adb root` or `su -c`) or the save fixture instead.
+(`--restore` always requires root via `adb root` or `su -c`.)
 
 
 ## Phase 3 — the dispatch log (`--dev-log`)

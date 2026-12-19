@@ -164,6 +164,23 @@ def test_expected_feature_keys_mapping():
     assert CAMPAIGN_CAVE_BASE == 0xB33314
 
 
+def test_expected_feature_keys_handle_guild_raid_boss_options_independently() -> None:
+    immunities = expected_feature_keys(PatchOptions(guild_raid_boss_no_immunities=True))
+    assert "guild_raid_boss_no_immunities" in immunities
+    assert "guild_raid_boss_no_resist" not in immunities
+
+    resist = expected_feature_keys(PatchOptions(guild_raid_boss_no_resist=True))
+    assert "guild_raid_boss_no_resist" in resist
+    assert "guild_raid_boss_no_immunities" not in resist
+
+
+def test_expected_feature_keys_include_guild_raid_set_buffs() -> None:
+    keys = expected_feature_keys(PatchOptions(guild_raid_set_buffs=True))
+    assert keys["guild_raid_set_buffs"] == (
+        "Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind)"
+    )
+
+
 def test_upgrade_report_requires_client_resource_table():
     from core.patch_inspector import FeatureReport, _inspect_apk_resources
 

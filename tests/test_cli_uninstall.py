@@ -53,8 +53,9 @@ def _setup_cli_env(
         tools: Any,
         keystore_path: Path,
         log_fn: Any = None,
+        verification_fn: Any = None,
     ) -> PatchResult:
-        del input_apk, options, tools, keystore_path, log_fn
+        del input_apk, options, tools, keystore_path, log_fn, verification_fn
         events.append("repack")
         output_apk.write_bytes(b"patched")
         return PatchResult(
