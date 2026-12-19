@@ -3875,6 +3875,7 @@ def _inspect_apk_resources(
     )
     from core.endorsi_reflect_duration import inspect_endorsi_reflect_assets
     from core.guild_raid_set_buffs import inspect_guild_raid_set_buff_assets
+    from core.hp_percent_caps import inspect_hp_percent_cap_assets
     from core.kitty_awakening_assets import inspect_kitty_awakening_assets
     from core.kitty_heros_mark import inspect_kitty_heros_mark_assets
     from core.kitty_rebalance import inspect_kitty_rebalance_assets
@@ -4238,6 +4239,12 @@ def _inspect_apk_resources(
             "Active (Hail 5%/8,000/10%; Peace 30,000 Defense ignore + 40% reflect)",
             inspect_guild_raid_set_buff_assets,
         ),
+        (
+            "hp_percent_buff_caps",
+            "HP-Percent Buff Caps (Attack ×25, Defense ×2)",
+            "Active (caps 375,000 / 250,000 / 10,000 / 12,000)",
+            inspect_hp_percent_cap_assets,
+        ),
     )
     if inner_zip is not None:
         for asset_key, asset_name, active_label, inspector_fn in asset_only_specs:
@@ -4506,6 +4513,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.guild_raid_set_buffs:
         expected["guild_raid_set_buffs"] = (
             "Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind)"
+        )
+    if options.hp_percent_buff_caps:
+        expected["hp_percent_buff_caps"] = (
+            "HP-Percent Buff Caps (Attack ×25, Defense ×2)"
         )
     if options.kitty_heros_mark:
         expected["kitty_heros_mark"] = "Kitty's Hero's Mark — Molten Core"

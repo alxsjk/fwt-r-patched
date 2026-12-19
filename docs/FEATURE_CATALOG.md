@@ -174,6 +174,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 13.04 | Traits: Multi-roll batch never repeats attributes in one rolled list | `--trait-multi-unique` | `trait_multi_unique` | `var_trait_multi_unique` | Yes |
 | 13.05 | Traits: Double immunity weights (Slots 3-5) (20,000 vs 10,000 normal) | `--trait-immunity-weight-x2` | `trait_immunity_weight_x2` | `var_trait_immunity_weight_x2` | Yes |
 | 13.06 | Basic skills 1-4 one-click max upgrade toward Lv. 10 (one gene type per request; Awake stays +1) | `--basic-skill-max` | `basic_skill_max` | `var_basic_skill_max` | Yes |
+| 13.07 | HP-percent buff cap multipliers: Attack ×25, Defense ×2 (375,000 / 250,000 / 10,000 / 12,000; boss variants keep the stock caps) | `--hp-percent-buff-caps` | `hp_percent_buff_caps` | `var_hp_percent_buff_caps` | Yes |
 
 ## 14 — Auto-battle AI
 

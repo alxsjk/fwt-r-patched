@@ -324,6 +324,7 @@ Status legend:
 | 73 | `endorsi_reflect_duration` | Endorsi Skill 2 Reflect Duration (2 turns) | assets (8 `skilldata*.unity3d`) | `_turnEnd` 0 -> 1 on skills `1052739` / `3149891`; stock `_effect01` `19206208` / `19206210` verified; tooltip `@0-1` renders `_turnEnd + 1` | Active (`12.12`, included in `--all`) |
 | 74 | `friend_delete_limit` | Unlimited Daily Friend Deletions | SO (post-Covault client installer) | `0xAB0118` (`bl 0xAB575C`) -> cave `0xB3D544` (156 B, `FunctionType::printRight`): replays the stock helper and rewrites client RVAs `0x1C3F904` / `0x1C40938` (`cmp w0/w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER` | Always-on bug fix (`08.14`) |
 | 75 | `guild_raid_set_buffs` | Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Hail 2pc `154145081` 3% -> 5%; 3pc `154145088` 800 -> 8,000 Attack and `154145089` 8% -> 10%; Peace 2pc `155193478` type 56 -> 36 (30,000 Defense ignore, value type 4); 3pc keeps `155193479` (+2 turns) and binds new reflection effect `155193482` (type 24, 0.4, precondition 74/7.0); Peace tooltips updated in the six localized text bundles, German/Spanish `-1` placeholders kept | Runtime pending (`03.17`, included in `--all`; no client-code changes) |
+| 76 | `hp_percent_buff_caps` | HP-Percent Buff Caps (Attack ×25, Defense ×2) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Caps `37163009` / `37031937` 15,000 -> 375,000; `37163010` / `37163012` / `156242021` 10,000 -> 250,000; `37097473` 5,000 -> 10,000; `156242020` 6,000 -> 12,000; clones `37163013` / `37031938` / `37097474` for playable-only (`1083155` / `2299025` keep the stock rows); cap literals rewritten in the ten affected tooltips per locale (German/Spanish placeholders kept) | Active (`13.07`, included in `--all`; no client-code changes) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2229,3 +2230,34 @@ handling.
   is still required before release (Hail 5%/8,000/10%, Peace 30,000 Defense
   ignore + 40% reflection + 2 turns, Dark Fortress-only gating and tooltips in
   the active locale).
+
+#### 76. `hp_percent_buff_caps` — HP-Percent Buff Cap Multipliers (`13.07`)
+
+- Implementation: [`core/hp_percent_caps.py`](../core/hp_percent_caps.py);
+  `prepare_hp_percent_cap_assets()` is dispatched from `core/apk_tooling.py` and verified by
+  `inspect_hp_percent_cap_assets()` through the asset-only inspector specs.
+- Datatable-only feature for issue #14, using the flat-attribute rule agreed for issue #21
+  (Attack ×25, Defense ×2) instead of the 500,000 / 15,000 / 12,000 numbers first proposed on the
+  issue. No native code, server table, DEX byte or code cave is involved.
+- Cap rows (`_maxParameterValue`) in all eight localized `skilleffecttable*.unity3d`:
+  `37163009` (Lucas Skill 2, type 138) and `37031937` (Valkyrie Attack, type 136)
+  15,000 -> 375,000; `37163010` (Pink Bean, 138), `37163012` (Dojin, 138) and `156242021`
+  (set Attack, 138) 10,000 -> 250,000; `37097473` (Valkyrie Defense, 137) 5,000 -> 10,000;
+  `156242020` (set Defense, 139) 6,000 -> 12,000. `37163011` (Lucas boss-only, 30,000) and
+  `37228545` (unused -1) are asserted untouched.
+- Playable-only: three clone rows keep the boss and Revenant Mace variants on the stock caps —
+  `37163013` clones `37163009`, `37031938` clones `37031937`, `37097474` clones `37097473`.
+  Skills `1050387` (`_effect02`) and `1050113` (`_effect01`, `_effect02`) are repointed, while
+  `1083155` and `2299025` keep their stock bindings (asserted).
+- Tooltips: the cap is literal text, so the affected descriptions are rewritten by value with each
+  locale's own separator style — `1050387`, `1051025`, `1052785`, `1050113` plus the six set
+  skills `12603459`, `12603460`, `12603671`, `12603672`, `12603689`, `12603696` (English and Thai
+  `375,000` / `250,000` / `10,000` / `12,000`, the other authored locales plain digits). German
+  and Spanish keep their `-1` placeholders, Thai ships `-1` for the two `Strange Vagabond` skills,
+  and the Vietnamese table has no rows for the `Strange Vagabond` / `Summer Swimsuit` set skills.
+- All eight localized `skilleffecttable*.unity3d` and eight `skilldata*.unity3d` bundles are
+  re-encrypted with the original key/IV using `packer="original"` and round-trip checked.
+  Free-ID audit (`37163013`, `37031938`, `37097474`) and idempotence are covered by
+  `tests/test_hp_percent_caps.py` and its reference-APK integration test.
+- Status: **Runtime pending** — build/inspector checks pass; device validation still required
+  (3 / 7 / 11 HP Lv9 gems, plus the Summer Swimsuit Defense saturation).

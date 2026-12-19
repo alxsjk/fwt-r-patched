@@ -2682,6 +2682,16 @@ def _patch_resources_zip_file(
                 "skilldata (Guild Raid set buffs)",
                 r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
             ),
+            (
+                options.hp_percent_buff_caps,
+                "skilleffecttable (HP-percent buff caps)",
+                r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$",
+            ),
+            (
+                options.hp_percent_buff_caps,
+                "skilldata (HP-percent buff caps)",
+                r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
+            ),
         ]
         for enabled, label, pattern in expected_datatables:
             if enabled and not any(re.match(pattern, n) for n in archive_names):
@@ -2930,6 +2940,28 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Guild Raid set buffs resources: {exc}")
 
+        if options.hp_percent_buff_caps:
+            from core.hp_percent_caps import prepare_hp_percent_cap_assets
+
+            try:
+                cap_assets = prepare_hp_percent_cap_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if cap_assets:
+                    replacements.update(cap_assets)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared HP-percent buff caps in "
+                            f"{len(cap_assets)} resource tables"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped HP-percent buff caps: target tables already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"HP-percent buff caps resources: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -3021,6 +3053,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.energy_flask_5h
         or options.endorsi_reflect_duration
         or options.guild_raid_set_buffs
+        or options.hp_percent_buff_caps
     )
 
 

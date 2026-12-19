@@ -213,6 +213,7 @@ FEATURE_GROUPS = (
         Feature("13.04", "trait_multi_unique", "var_trait_multi_unique", "--trait-multi-unique", "Traits: Multi-roll batch never repeats attributes"),
         Feature("13.05", "trait_immunity_weight_x2", "var_trait_immunity_weight_x2", "--trait-immunity-weight-x2", "Traits: Double immunity weights (Slots 3-5)"),
         Feature("13.06", "basic_skill_max", "var_basic_skill_max", "--basic-skill-max", "Basic skills 1-4 one-click max upgrade toward Lv. 10"),
+        Feature("13.07", "hp_percent_buff_caps", "var_hp_percent_buff_caps", "--hp-percent-buff-caps", "HP-percent buff cap multipliers: Attack ×25, Defense ×2 (375,000 / 250,000 / 10,000 / 12,000; boss variants keep the stock caps)"),
     )),
     FeatureGroup("14", "Auto-battle AI", (
         Feature("14.01", "merlin_auto_support", "var_merlin_auto_support", "--merlin-auto-support", "Merlin Slot-1 Auto Mode: Awake, then Magic infusion (strongest Awakening first), before bonus or item cells"),
