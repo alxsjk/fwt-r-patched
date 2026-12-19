@@ -2692,6 +2692,16 @@ def _patch_resources_zip_file(
                 "skilldata (HP-percent buff caps)",
                 r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
             ),
+            (
+                options.equipment_flat_rebalance,
+                "skilleffecttable (equipment flat rebalance)",
+                r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$",
+            ),
+            (
+                options.equipment_flat_rebalance,
+                "skilldata (equipment flat rebalance)",
+                r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
+            ),
         ]
         for enabled, label, pattern in expected_datatables:
             if enabled and not any(re.match(pattern, n) for n in archive_names):
@@ -2962,6 +2972,31 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"HP-percent buff caps resources: {exc}")
 
+        if options.equipment_flat_rebalance:
+            from core.equipment_flat_rebalance import (
+                prepare_equipment_flat_rebalance_assets,
+            )
+
+            try:
+                flat_assets = prepare_equipment_flat_rebalance_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if flat_assets:
+                    replacements.update(flat_assets)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared equipment flat-attribute rebalance in "
+                            f"{len(flat_assets)} resource tables"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped equipment flat-attribute rebalance: "
+                        "target tables already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"Equipment flat-attribute rebalance resources: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -3053,6 +3088,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.energy_flask_5h
         or options.endorsi_reflect_duration
         or options.guild_raid_set_buffs
+        or options.equipment_flat_rebalance
         or options.hp_percent_buff_caps
     )
 

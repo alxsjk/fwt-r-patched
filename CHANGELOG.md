@@ -7,7 +7,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.72] - 2026-12-19
+
 ### Added
+- **Equipment set flat-attribute rebalance (`03.18`, `--equipment-flat-rebalance`, included in `--all`)**: every equipment set flat bonus is rescaled with the issue #21 rule — Attack ×25, HP ×28, Defense/Crit rate/Dodge ×2, Hit rate ×1.5, MP and MP regen ×3, Final Skill Power ×50, times the star factor of issue #15 (3★/4★ 0.60, 5★ 0.75, 6★ 1.00, Platinum and Soul Gear 1.00). 380 set effect rows in 267 sets plus the 32 `_maxParameterValue` stacking caps across the eight `skilleffecttable*` bundles; five rows shared by sets of different tiers are cloned (`161026100`-`161026104`) and repointed in the eight `skilldata*` bundles so each tier keeps its own factor, and the two descriptions that hardcode the cap (Primitive Vital Force "up to 1,000/2500", Irresistible Power "up to 3,200") follow the patched caps. Echo Assassin 2pc (`156274756`) stays stock: its localized copies disagree. Datatable-only, no native code.
 - **HP-percent buff caps (`13.07`, `--hp-percent-buff-caps`, included in `--all`)**: the caps of the HP-percent Attack/Defense effects follow the flat-attribute rule of issue #21 (Attack ×25, Defense ×2) instead of the numbers first proposed on #14. Lucas Skill 2 and Valkyrie Attack 15,000 -> 375,000; Pink Bean, Dojin and set Attack 10,000 -> 250,000; Valkyrie Defense 5,000 -> 10,000; set Defense 6,000 -> 12,000. Datatable-only in `core/hp_percent_caps.py` across the eight localized `skilleffecttable*.unity3d` and `skilldata*.unity3d` bundles: three cloned rows (`37163013`, `37031938`, `37097474`) keep the boss and Revenant Mace variants (`1083155`, `2299025`) on the stock caps and bindings, and the cap literals follow in the ten affected tooltips per locale (German/Spanish placeholders kept, Vietnamese set rows absent). No native code or server change; issue #14 stays open pending device validation.
 
 ## [2.5.71] - 2026-12-18
