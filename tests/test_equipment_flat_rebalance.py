@@ -107,6 +107,8 @@ def test_flat_rows_are_scaled_with_their_caps_and_clones_created() -> None:
     rows = _stock_effect_rows()
     changed = _mutate_effect_rows(rows, _effect_path("english"))
     by_id = {row["_skillEffectId"]: row for row in rows}
+    for effect_id in (154145088, 155193478):
+        assert effect_id not in FLAT_TARGETS  # 03.17 owns these two rows
     for effect_id, (_stock, target, _stock_cap, target_cap) in FLAT_TARGETS.items():
         assert by_id[effect_id]["_effectValue"] == pytest.approx(target, rel=1e-6)
         assert by_id[effect_id]["_maxParameterValue"] == pytest.approx(target_cap, rel=1e-6)
@@ -118,7 +120,7 @@ def test_flat_rows_are_scaled_with_their_caps_and_clones_created() -> None:
     assert changed == len(FLAT_TARGETS) + capped + len(FLAT_CLONES)
     assert by_id[152047703]["_effectValue"] == pytest.approx(4687.5)
     assert by_id[152047703]["_maxParameterValue"] == pytest.approx(46875.0)
-    assert by_id[154145088]["_effectValue"] == pytest.approx(15000.0)
+    assert by_id[154144818]["_effectValue"] == pytest.approx(58668.75)
     assert by_id[158928897]["_effectValue"] == pytest.approx(126560.0)
 
 

@@ -2281,7 +2281,7 @@ handling.
   (`FinalDamageUpBuff` 69, the flat family only).
 - Star factor from the piece `_secretegrade` (issue #15 rule): 3★ and 4★ 0.60, 5★ 0.75, 6★ 1.00;
   Platinum and Soul Gear carry no tier and stay at 1.00.
-- Scope: **380 rows in 267 sets** of all eight localized `skilleffecttable*.unity3d`, plus the **32**
+- Scope: **378 rows in 266 sets** of all eight localized `skilleffecttable*.unity3d`, plus the **32**
   stacking caps (`_maxParameterValue`, the "(up to …)" text) which scale with their row.
 - Shared rows: five effects are used by sets of different star tiers, so the stock row keeps the 6★
   value and the lower-tier set gets a clone (`161026100`-`161026104`): `156241968` and `156241969`
@@ -2293,7 +2293,9 @@ handling.
 - Text: every other set tooltip reads the number through the `{0}` placeholder and needs no edit. Two
   descriptions hardcode the cap and are rewritten: `12587074` (Primitive Vital Force, "up to
   1,000/2500" -> 46,875) and `12597286` (Irresistible Power, stale "3,200" -> 2,000).
-- Left untouched: `156274756` (Echo Assassin 2pc — the localized copies disagree, 0.1515 in
+- Left untouched by this rule: `154145088` (Hail to the Lord! 3pc Attack) and `155193478` (Peace of
+  Mind 2pc Defense), which feature `03.17` owns with its own hand-tuned targets (8,000 Attack and
+  the ignore-defense row), and `156274756` (Echo Assassin 2pc — the localized copies disagree, 0.1515 in
   base/chinese/english/japanese/vietnamese vs 1500 in german/spanish/thai, and the tooltip hardcodes
   1500), equipment base stats (`equiptable*`), random options (`randoptiontable*`) and percentage rows.
 - German, Spanish and Thai ship without three of the rows and Vietnamese without eight; those

@@ -4249,7 +4249,7 @@ def _inspect_apk_resources(
         (
             "equipment_flat_rebalance",
             "Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50)",
-            "Active (380 flat set rows + 32 caps rescaled, 5 clones)",
+            "Active (378 flat set rows + 32 caps rescaled, 5 clones)",
             inspect_equipment_flat_rebalance_assets,
         ),
     )

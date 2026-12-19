@@ -9,7 +9,7 @@ rescaled with the rule agreed for the flat-attribute rebalance:
   Platinum and Soul Gear 1.00 (they carry no star tier);
 * percentage rows are out of scope, including ``FinalDamageUpByRateBuff`` (68).
 
-Scope: 380 effect rows in 267 sets across the eight localized ``skilleffecttable*``
+Scope: 378 effect rows in 266 sets across the eight localized ``skilleffecttable*``
 bundles, plus the 32 stacking caps (``_maxParameterValue``, the "(up to ...)" text) which
 scale with the row.  Five rows are shared by sets of different star tiers: the stock row
 keeps the 6-star value and the lower-tier set is repointed to a clone
@@ -46,6 +46,11 @@ EXPECTED_BUNDLES = 8
 SUPPORTED_LOCALES: frozenset[str] = frozenset(
     {"", "chinese", "english", "german", "japanese", "spanish", "thai", "vietnamese"}
 )
+
+#: Rows of the Hail to the Lord! / Peace of Mind sets: feature 03.17 owns them with its own
+#: hand-tuned targets (Hail 3pc Attack 800 -> 8,000; Peace 2pc becomes an ignore-defense
+#: row), so the flat-attribute rule does not touch them.
+EXCLUDED_ROWS: frozenset[int] = frozenset({154145088, 155193478})
 
 #: effect_id -> (stock value, patched value, stock cap, patched cap).  Cap -1.0 = none.
 FLAT_TARGETS: dict[int, tuple[float, float, float, float]] = {
@@ -91,7 +96,6 @@ FLAT_TARGETS: dict[int, tuple[float, float, float, float]] = {
     154144905: (1126.0, 21112.5, -1.0, -1.0),  # Diligent Secretary 3pc 5* Atk
     154145026: (1344.0, 33600.0, -1.0, -1.0),  # Hero's Armament: Elf Queen 2pc 6* Atk
     154145032: (400.0, 7500.0, 2400.0, 45000.0),  # Hero's Armament: Conqueror of Battlefield 3pc 5* Atk
-    154145088: (800.0, 15000.0, -1.0, -1.0),  # Hail to the Lord! 3pc 5* Atk
     154145296: (1600.0, 40000.0, -1.0, -1.0),  # Split Personality Crybaby Maid 2pc 6* Atk
     154177541: (312.0, 4680.0, -1.0, -1.0),  # Tenacious Cadet Combat Equipment 2pc 3* Atk
     154177542: (470.0, 7050.0, -1.0, -1.0),  # Tenacious Cadet Combat Equipment 3pc 3* Atk
@@ -236,7 +240,6 @@ FLAT_TARGETS: dict[int, tuple[float, float, float, float]] = {
     155193417: (0.10999999940395355, 0.16499999910593033, -1.0, -1.0),  # Dragon's Collection 2pc 5* Def
     155193448: (0.03500000014901161, 0.04200000017881393, -1.0, -1.0),  # Black Dragon's Armament III 2pc 3* Def
     155193449: (0.04500000178813934, 0.05400000214576721, -1.0, -1.0),  # Black Dragon's Armament III 3pc 3* Def
-    155193478: (0.10000000149011612, 0.20000000298023224, -1.0, -1.0),  # Peace of Mind 2pc 6* Def
     155193481: (0.14350000023841858, 0.28700000047683716, -1.0, -1.0),  # Pioneer of Power 2pc 6* Def
     155226119: (0.035999998450279236, 0.04319999814033508, -1.0, -1.0),  # Solid Sergeant Combat Equipment 2pc 3* Def
     155226120: (0.05400000140070915, 0.06480000168085098, -1.0, -1.0),  # Solid Sergeant Combat Equipment 3pc 3* Def
@@ -687,7 +690,6 @@ EXPECTED_ROW_SPEC: dict[int, tuple[int, int, int]] = {
     154145048: (56, 3, 4),
     154145049: (26, 7, 1),
     154145077: (56, 3, 4),
-    154145088: (17, 0, 1),
     154145112: (15, 4, 4),
     154145113: (56, 3, 4),
     154145141: (56, 3, 4),
@@ -751,7 +753,6 @@ EXPECTED_ROW_SPEC: dict[int, tuple[int, int, int]] = {
     155193448: (56, 3, 4),
     155193449: (56, 3, 4),
     155193459: (17, 0, 1),
-    155193478: (56, 3, 4),
     155193480: (17, 0, 1),
     155193481: (56, 3, 4),
     155193600: (29, 5, 4),
@@ -1240,7 +1241,7 @@ def inspect_equipment_flat_rebalance_assets(
                         )
 
         return True, (
-            "16 bundles verified: 380 flat set rows + 32 caps rescaled, 5 clones, literals"
+            "16 bundles verified: 378 flat set rows + 32 caps rescaled, 5 clones, literals"
         )
     except Exception as exc:  # noqa: BLE001
         return False, f"Equipment flat-attribute rebalance check failed: {exc}"
