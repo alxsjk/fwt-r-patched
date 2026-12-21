@@ -2712,6 +2712,11 @@ def _patch_resources_zip_file(
                 "equipselectlist (set ticket completion)",
                 r"files/Resources/datatable/equipselectlist\.unity3d$",
             ),
+            (
+                options.equipment_book_all_sets,
+                "equiphidetable (Equipment Book hidden sets)",
+                r"files/Resources/datatable/equiphidetable\.unity3d$",
+            ),
         ]
         for enabled, label, pattern in expected_datatables:
             if enabled and not any(re.match(pattern, n) for n in archive_names):
@@ -3057,6 +3062,31 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Set selection ticket completion resources: {exc}")
 
+        if options.equipment_book_all_sets:
+            from core.equipment_book_visibility import (
+                prepare_equipment_book_visibility_assets,
+            )
+
+            try:
+                book_assets = prepare_equipment_book_visibility_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if book_assets:
+                    replacements.update(book_assets)
+                    if log_fn:
+                        log_fn(
+                            "Prepared Equipment Book hidden-set visibility in "
+                            "equiphidetable.unity3d"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped Equipment Book hidden-set visibility: "
+                        "target table already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"Equipment Book visibility resources: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -3151,6 +3181,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.equipment_flat_rebalance
         or options.equipment_mastery_counter_rebalance
         or options.set_ticket_completion
+        or options.equipment_book_all_sets
         or options.hp_percent_buff_caps
     )
 

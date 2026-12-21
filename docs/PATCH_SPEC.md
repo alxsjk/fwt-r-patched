@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.73`, the authoritative `--all` set is the **98** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`79` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.73`, the authoritative `--all` set is the **99** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`80` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -328,6 +328,7 @@ Status legend:
 | 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 378 flat set effect rows in 266 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up in display units to the next multiple of 50 (Flat MP and MP regen: next multiple of 10), plus the 32 `_maxParameterValue` stacking caps (rounded with their row); five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18; rounding added for 2.5.73) |
 | 78 | `equipment_mastery_counter_rebalance` | Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding) | assets (8 `skilleffecttable*.unity3d`) | 27 flat set effect rows in 19 sets: Mastery (90), Counter-attack rate (83) and Counter-attack damage (85), each ×2 × star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) rounded up to the next multiple of 50, plus the `152047652` Mastery cap 1,000 -> 1,500; `152047700` shared by three 6★ sets | Full `--all` (03.19) |
 | 79 | `set_ticket_completion` | Set Selection Ticket Completion (issue #19 missing sets) | assets (`equipselectlist.unity3d`) | Adds the 105 orphan set groups (12 ★4, 24 ★5, 69 ★6) to both event and regular set-selection ticket lists `10001`/`10004`, `10002`/`10005` and `10003`/`10006` using BCD-hex group codes: 210 new rows, 105 unique groups, existing rows preserved; the DEX critical-hash contract follows the patched file | Full `--all` (03.20) |
+| 80 | `equipment_book_all_sets` | Equipment Book Hidden-Set Visibility (issue #19) | assets (`equiphidetable.unity3d`) | Clears `_collection` 1 -> 0 on the 10 sets hidden from the Equipment Book (Peace of Mind 4113, Raboff's Great Strategy 5010, Survival of the Fittest 1106, Archangel's Light 2107, Soul of the Wasteland 3119, Black Snake's Hunting 3148, Warrior's Mindset 3801, Undaunted Fighter 4009, Essentials of Rest 4108, 4801); `_type`, `_loading`, row order and all other rows preserved | Full `--all` (03.21) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2374,3 +2375,24 @@ handling.
 - Tests: `tests/test_set_ticket_completion.py` (unit tests + reference-APK round-trip). Status:
   **Runtime pending** — build/inspector checks pass; device validation still required (one ★4,
   one ★5 and one ★6 set selected from each ticket tier, full set grant, and Equipment Book entry).
+
+#### 80. `equipment_book_all_sets` — Equipment Book Hidden-Set Visibility (`03.21`)
+
+- Implementation: [`core/equipment_book_visibility.py`](../core/equipment_book_visibility.py);
+  `prepare_equipment_book_visibility_assets()` is dispatched from `core/apk_tooling.py` and verified
+  by `inspect_equipment_book_visibility_assets()` through the asset-only inspector specs.
+- The Equipment Book UI is populated from client tables and hides a set when its row in
+  `equiphidetable.unity3d` has `_collection = 1` (`GameRule.isHideEquipmentSet`). The reference
+  table has 74 set rows (BCD set codes in `_equipId`, `_type = 1`, `_loading = 1`) and 10 rows with
+  `_collection = 1`: `4358` (1106 Survival of the Fittest), `8455` (2107 Archangel's Light),
+  `12569` (3119 Soul of the Wasteland), `12616` (3148 Black Snake's Hunting), `14337` (3801
+  Warrior's Mindset), `16393` (4009 Undaunted Fighter), `16648` (4108 Essentials of Rest), `16659`
+  (4113 Peace of Mind), `18433` (4801 unnamed) and `20496` (5010 Raboff's Great Strategy).
+- Fix: clear `_collection` to 0 on every row, preserving `_type`, `_loading`, row order and all
+  other rows. No server change is needed; the server `equip_books` list is the per-player ownership
+  history, not the master catalogue. The full inventory is
+  [EQUIPMENT_BOOK_HIDDEN_SETS.md](EQUIPMENT_BOOK_HIDDEN_SETS.md).
+- `equiphidetable.unity3d` is not one of the three DEX critical-hash files; the normal resource
+  contract still records the rewritten archive. Tests: `tests/test_equipment_book_visibility.py`
+  (unit + reference-APK round-trip). Status: **Runtime pending** — build/inspector checks pass;
+  device validation still required to confirm the ten sets appear in the in-game book.

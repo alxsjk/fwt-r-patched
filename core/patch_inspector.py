@@ -3874,6 +3874,7 @@ def _inspect_apk_resources(
         missing_status=missing_status,
     )
     from core.endorsi_reflect_duration import inspect_endorsi_reflect_assets
+    from core.equipment_book_visibility import inspect_equipment_book_visibility_assets
     from core.equipment_flat_rebalance import inspect_equipment_flat_rebalance_assets
     from core.equipment_mastery_counter_rebalance import (
         inspect_equipment_mastery_counter_rebalance_assets,
@@ -4268,6 +4269,12 @@ def _inspect_apk_resources(
             "Active (105 missing set groups added to 6 ticket lists, 210 rows)",
             inspect_set_ticket_completion_assets,
         ),
+        (
+            "equipment_book_all_sets",
+            "Equipment Book Hidden-Set Visibility (issue #19)",
+            "Active (10 hidden set rows cleared from the collection flag)",
+            inspect_equipment_book_visibility_assets,
+        ),
     )
     if inner_zip is not None:
         for asset_key, asset_name, active_label, inspector_fn in asset_only_specs:
@@ -4548,6 +4555,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.set_ticket_completion:
         expected["set_ticket_completion"] = (
             "Set Selection Ticket Completion (issue #19 missing sets)"
+        )
+    if options.equipment_book_all_sets:
+        expected["equipment_book_all_sets"] = (
+            "Equipment Book Hidden-Set Visibility (issue #19)"
         )
     if options.hp_percent_buff_caps:
         expected["hp_percent_buff_caps"] = (
