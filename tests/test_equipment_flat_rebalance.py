@@ -133,30 +133,47 @@ def test_flat_rows_are_scaled_with_their_caps_and_clones_created() -> None:
     assert by_id[158928897]["_effectValue"] == pytest.approx(126600.0)
 
 
-def test_every_target_and_cap_is_rounded_up_to_base_50() -> None:
+def test_every_target_and_cap_is_rounded_up_to_its_base() -> None:
     def display(value: float, value_type: int) -> float:
         return value * 10000.0 if value_type == 4 else value
 
-    def assert_base_50(value: float, value_type: int) -> None:
+    def uses_base_10(effect_id: int) -> bool:
+        effect_type, kind, _value_type = EXPECTED_ROW_SPEC[effect_id]
+        return effect_type in (47, 88) or (effect_type == 56 and kind == 1)
+
+    def assert_base(value: float, value_type: int, step: float) -> None:
         shown = display(value, value_type)
-        assert abs(shown / 50.0 - round(shown / 50.0)) < 1e-4, (value, value_type)
+        assert abs(shown / step - round(shown / step)) < 1e-4, (value, value_type, step)
 
     for effect_id, (_stock, target, stock_cap, target_cap) in FLAT_TARGETS.items():
         value_type = EXPECTED_ROW_SPEC[effect_id][2]
-        assert_base_50(target, value_type)
+        step = 10.0 if uses_base_10(effect_id) else 50.0
+        assert_base(target, value_type, step)
         if stock_cap >= 0:
-            assert_base_50(target_cap, value_type)
+            assert_base(target_cap, value_type, step)
     for _clone_id, (source_id, target, target_cap) in FLAT_CLONES.items():
         value_type = EXPECTED_ROW_SPEC[source_id][2]
-        assert_base_50(target, value_type)
+        step = 10.0 if uses_base_10(source_id) else 50.0
+        assert_base(target, value_type, step)
         if target_cap >= 0:
-            assert_base_50(target_cap, value_type)
+            assert_base(target_cap, value_type, step)
 
     # Requested examples from issue #21.
     assert FLAT_TARGETS[151130113][1] == pytest.approx(11900.0)  # 11,887.50 -> 11,900
     assert FLAT_TARGETS[152047703][1] == pytest.approx(4700.0)  # 4,687.50 -> 4,700
     assert FLAT_TARGETS[152047703][3] == pytest.approx(46900.0)  # cap 46,875 -> 46,900
     assert FLAT_TARGETS[152080416][1] == pytest.approx(5950.0)  # 5,943.75 -> 5,950
+
+    # Flat MP and MP regen use base 10, not base 50.
+    assert FLAT_TARGETS[152047718][1] == pytest.approx(60.0)  # 56.25 -> 60 (not 100)
+    assert FLAT_TARGETS[152080387][1] == pytest.approx(20.0)  # 10.80 -> 20
+    assert FLAT_TARGETS[134221849][1] == pytest.approx(20.0)  # 18 -> 20
+    assert FLAT_TARGETS[25759748][1] == pytest.approx(80.0)  # 75 -> 80
+    assert FLAT_TARGETS[154145152][1] == pytest.approx(30.0)  # MP regen 20.25 -> 30
+    assert FLAT_TARGETS[160703575][1] == pytest.approx(210.0)  # MP regen 210 stays
+    assert FLAT_TARGETS[156241959][1] == pytest.approx(10.0)  # Mantra 9 -> 10
+    assert FLAT_TARGETS[156241959][3] == pytest.approx(90.0)  # cap 90 stays
+    assert FLAT_CLONES[161026103][1] == pytest.approx(30.0)  # shared MP clone 25.2 -> 30
 
 
 def test_effect_mutation_is_idempotent() -> None:

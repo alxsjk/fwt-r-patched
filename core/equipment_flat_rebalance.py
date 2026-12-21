@@ -8,7 +8,8 @@ rescaled with the rule agreed for the flat-attribute rebalance:
 * the star factor measured for issue #15: 3-star and 4-star 0.60, 5-star 0.75, 6-star 1.00,
   Platinum and Soul Gear 1.00 (they carry no star tier);
 * every patched value and stacking cap is rounded up to the next multiple of 50 in display
-  units (value type 4 is raw x10,000), so no fractional bonuses remain;
+  units (value type 4 is raw x10,000), except Flat MP and MP regen, which are rounded up to
+  the next multiple of 10 so small MP bonuses do not jump 5x;
 * percentage rows are out of scope, including ``FinalDamageUpByRateBuff`` (68).
 
 Scope: 378 effect rows in 266 sets across the eight localized ``skilleffecttable*``
@@ -55,8 +56,9 @@ SUPPORTED_LOCALES: frozenset[str] = frozenset(
 EXCLUDED_ROWS: frozenset[int] = frozenset({154145088, 155193478})
 
 #: effect_id -> (stock value, patched value, stock cap, patched cap).  Cap -1.0 = none.
-#: Patched values and caps are rounded up to the next multiple of 50 in display units
-#: (value type 4 is raw x10,000) after the multiplier x star factor.
+#: Patched values and caps are rounded up in display units (value type 4 is raw x10,000)
+#: after the multiplier x star factor: to the next multiple of 50, except Flat MP and MP
+#: regen, which use the next multiple of 10.
 FLAT_TARGETS: dict[int, tuple[float, float, float, float]] = {
     # Flat Attack (x25) -- 85 rows
     18354280: (2400.0, 60000.0, -1.0, -1.0),  # Diva on Stage 1pc no tier Atk
@@ -384,48 +386,48 @@ FLAT_TARGETS: dict[int, tuple[float, float, float, float]] = {
     157749249: (0.07999999821186066, 0.075, -1.0, -1.0),  # New Elian Kingdom Cavalry 3pc 4* Hit
     160436225: (0.09000000357627869, 0.085, -1.0, -1.0),  # Sione's Ominous Prophecy 2pc 4* Hit
     # Flat MP (x3) -- 26 rows
-    25759748: (25.0, 100.0, -1.0, -1.0),  # Wisdom 2pc no tier MP
-    134221849: (6.0, 50.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
-    134221865: (8.0, 50.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
-    134221881: (10.0, 50.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
-    134221897: (12.0, 50.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
+    25759748: (25.0, 80.0, -1.0, -1.0),  # Wisdom 2pc no tier MP
+    134221849: (6.0, 20.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
+    134221865: (8.0, 30.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
+    134221881: (10.0, 30.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
+    134221897: (12.0, 40.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
     134221913: (14.0, 50.0, -1.0, -1.0),  # Platinum Effect 1pc no tier MP
     152047617: (24.0, 50.0, -1.0, -1.0),  # Ketarh Apprentice 2pc 4* MP
-    152047718: (25.0, 100.0, -1.0, -1.0),  # Battle Priest 3pc 5* MP
-    152080387: (6.0, 50.0, -1.0, -1.0),  # Lucid Recruit's Combat Equipment 2pc 3* MP
-    152080388: (9.0, 50.0, -1.0, -1.0),  # Lucid Recruit's Combat Equipment 3pc 3* MP
+    152047718: (25.0, 60.0, -1.0, -1.0),  # Battle Priest 3pc 5* MP
+    152080387: (6.0, 20.0, -1.0, -1.0),  # Lucid Recruit's Combat Equipment 2pc 3* MP
+    152080388: (9.0, 20.0, -1.0, -1.0),  # Lucid Recruit's Combat Equipment 3pc 3* MP
     153096243: (23.0, 50.0, -1.0, -1.0),  # Shadow Death Band 2pc 4* MP
-    153096297: (35.0, 100.0, -1.0, -1.0),  # Dreamy as Dreams 2pc 5* MP
-    153128963: (8.0, 50.0, -1.0, -1.0),  # Lucid Soldier Combat Equipment 2pc 3* MP
-    153128964: (12.0, 50.0, -1.0, -1.0),  # Lucid Soldier Combat Equipment 3pc 3* MP
+    153096297: (35.0, 80.0, -1.0, -1.0),  # Dreamy as Dreams 2pc 5* MP
+    153128963: (8.0, 20.0, -1.0, -1.0),  # Lucid Soldier Combat Equipment 2pc 3* MP
+    153128964: (12.0, 30.0, -1.0, -1.0),  # Lucid Soldier Combat Equipment 3pc 3* MP
     153620481: (23.0, 50.0, -1.0, -1.0),  # Ancient Witch's Curse 2pc 4* MP
     154145346: (15.0, 50.0, -1.0, -1.0),  # Mysterious Guide 2pc 6* MP
-    154177539: (10.0, 50.0, -1.0, -1.0),  # Lucid Cadet Combat Equipment 2pc 3* MP
-    154177540: (15.0, 50.0, -1.0, -1.0),  # Lucid Cadet Combat Equipment 3pc 3* MP
+    154177539: (10.0, 20.0, -1.0, -1.0),  # Lucid Cadet Combat Equipment 2pc 3* MP
+    154177540: (15.0, 30.0, -1.0, -1.0),  # Lucid Cadet Combat Equipment 3pc 3* MP
     154275841: (32.0, 100.0, -1.0, -1.0),  # Lumen Hymn 2pc 6* MP
-    154406913: (32.0, 100.0, -1.0, -1.0),  # Pacifist 2pc 4* MP
-    155226115: (12.0, 50.0, -1.0, -1.0),  # Lucid Sergeant Combat Equipment 2pc 3* MP
-    155226116: (18.0, 50.0, -1.0, -1.0),  # Lucid Sergeant Combat Equipment 3pc 3* MP
-    156241921: (28.0, 100.0, -1.0, -1.0),  # Vulcan Essence 2pc 4* MP
-    156241959: (5.0, 50.0, 50.0, 100.0),  # Mantra of Awakening 2pc 4* MP
+    154406913: (32.0, 60.0, -1.0, -1.0),  # Pacifist 2pc 4* MP
+    155226115: (12.0, 30.0, -1.0, -1.0),  # Lucid Sergeant Combat Equipment 2pc 3* MP
+    155226116: (18.0, 40.0, -1.0, -1.0),  # Lucid Sergeant Combat Equipment 3pc 3* MP
+    156241921: (28.0, 60.0, -1.0, -1.0),  # Vulcan Essence 2pc 4* MP
+    156241959: (5.0, 10.0, 50.0, 90.0),  # Mantra of Awakening 2pc 4* MP
     156274691: (14.0, 50.0, -1.0, -1.0),  # Christmas Wonder 3pc 6* MP
-    156274692: (21.0, 50.0, -1.0, -1.0),  # Lucid Officer Combat Equipment 3pc 3* MP
+    156274692: (21.0, 40.0, -1.0, -1.0),  # Lucid Officer Combat Equipment 3pc 3* MP
     # MP regen (x3) -- 15 rows
     21499912: (15.0, 50.0, -1.0, -1.0),  # Yeka Here, Yeka There 1pc no tier MPRegen
     21499913: (15.0, 50.0, -1.0, -1.0),  # Yeka Here, Yeka There 1pc no tier MPRegen
-    151523329: (8.0, 50.0, -1.0, -1.0),  # Witch's Tool 2pc 4* MPRegen
-    152113153: (8.0, 50.0, -1.0, -1.0),  # Ketarh Apprentice 3pc 4* MPRegen
-    154144914: (10.0, 50.0, -1.0, -1.0),  # Wanted Reaper 2pc 6* MPRegen
-    154145152: (9.0, 50.0, -1.0, -1.0),  # Take Care of Summer 3pc 5* MPRegen
+    151523329: (8.0, 20.0, -1.0, -1.0),  # Witch's Tool 2pc 4* MPRegen
+    152113153: (8.0, 20.0, -1.0, -1.0),  # Ketarh Apprentice 3pc 4* MPRegen
+    154144914: (10.0, 30.0, -1.0, -1.0),  # Wanted Reaper 2pc 6* MPRegen
+    154145152: (9.0, 30.0, -1.0, -1.0),  # Take Care of Summer 3pc 5* MPRegen
     154145159: (15.0, 50.0, -1.0, -1.0),  # Mana Storage 2pc 6* MPRegen
-    154145347: (10.0, 50.0, -1.0, -1.0),  # Mysterious Guide 2pc 6* MPRegen
-    155193393: (9.0, 50.0, -1.0, -1.0),  # Star Song 2pc 4* MPRegen
-    155193427: (6.0, 50.0, -1.0, -1.0),  # Separation Anxiety 2pc 5* MPRegen
-    156242065: (10.0, 50.0, -1.0, -1.0),  # Secret Experiment 2pc 5* MPRegen
-    157814785: (8.0, 50.0, -1.0, -1.0),  # Ketarh's Secret 2pc 4* MPRegen
-    160567297: (12.0, 50.0, -1.0, -1.0),  # Hellish Flame's Guide 2pc 4* MPRegen
-    160698369: (7.0, 50.0, -1.0, -1.0),  # Revelation of the Great Universe 2pc 4* MPRegen
-    160703575: (70.0, 250.0, -1.0, -1.0),  # Break The Rules 2pc 6* MPRegen
+    154145347: (10.0, 30.0, -1.0, -1.0),  # Mysterious Guide 2pc 6* MPRegen
+    155193393: (9.0, 20.0, -1.0, -1.0),  # Star Song 2pc 4* MPRegen
+    155193427: (6.0, 20.0, -1.0, -1.0),  # Separation Anxiety 2pc 5* MPRegen
+    156242065: (10.0, 30.0, -1.0, -1.0),  # Secret Experiment 2pc 5* MPRegen
+    157814785: (8.0, 20.0, -1.0, -1.0),  # Ketarh's Secret 2pc 4* MPRegen
+    160567297: (12.0, 30.0, -1.0, -1.0),  # Hellish Flame's Guide 2pc 4* MPRegen
+    160698369: (7.0, 20.0, -1.0, -1.0),  # Revelation of the Great Universe 2pc 4* MPRegen
+    160703575: (70.0, 210.0, -1.0, -1.0),  # Break The Rules 2pc 6* MPRegen
     # Flat Final Power (x50) -- 18 rows
     134221843: (45.0, 2250.0, -1.0, -1.0),  # Platinum Effect 1pc no tier FinalPowerFlat
     134221859: (90.0, 4500.0, -1.0, -1.0),  # Platinum Effect 1pc no tier FinalPowerFlat
@@ -447,12 +449,13 @@ FLAT_TARGETS: dict[int, tuple[float, float, float, float]] = {
     160632833: (5823.0, 174700.0, -1.0, -1.0),  # Hellish Flame's Guide 3pc 4* FinalPowerFlat
 }
 
-#: clone effect_id -> (source effect_id, patched value, patched cap), rounded like FLAT_TARGETS.
+#: clone effect_id -> (source effect_id, patched value, patched cap), rounded like FLAT_TARGETS
+#: (the one MP clone uses base 10).
 FLAT_CLONES: dict[int, tuple[int, float, float]] = {
     161026100: (156241968, 0.3, -1.0),  # group 5015, skill 12603440
     161026101: (156241969, 53850.0, -1.0),  # group 5015, skill 12603441
     161026102: (156274690, 71000.0, -1.0),  # group 5901, skill 12605698
-    161026103: (156274691, 50.0, -1.0),  # group 5902, skill 12605699
+    161026103: (156274691, 30.0, -1.0),  # group 5902, skill 12605699
     161026104: (158928897, 75950.0, -1.0),  # group 4010, skill 12583040
 }
 

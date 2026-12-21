@@ -325,7 +325,7 @@ Status legend:
 | 74 | `friend_delete_limit` | Unlimited Daily Friend Deletions | SO (post-Covault client installer) | `0xAB0118` (`bl 0xAB575C`) -> cave `0xB3D544` (156 B, `FunctionType::printRight`): replays the stock helper and rewrites client RVAs `0x1C3F904` / `0x1C40938` (`cmp w0/w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER` | Always-on bug fix (`08.14`) |
 | 75 | `guild_raid_set_buffs` | Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Hail 2pc `154145081` 3% -> 5%; 3pc `154145088` 800 -> 8,000 Attack and `154145089` 8% -> 10%; Peace 2pc `155193478` type 56 -> 36 (30,000 Defense ignore, value type 4); 3pc keeps `155193479` (+2 turns) and binds new reflection effect `155193482` (type 24, 0.4, precondition 74/7.0); Peace tooltips updated in the six localized text bundles, German/Spanish `-1` placeholders kept | Runtime pending (`03.17`, included in `--all`; no client-code changes) |
 | 76 | `hp_percent_buff_caps` | HP-Percent Buff Caps (Attack ×25, Defense ×2) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Caps `37163009` / `37031937` 15,000 -> 375,000; `37163010` / `37163012` / `156242021` 10,000 -> 250,000; `37097473` 5,000 -> 10,000; `156242020` 6,000 -> 12,000; clones `37163013` / `37031938` / `37097474` for playable-only (`1083155` / `2299025` keep the stock rows); cap literals rewritten in the ten affected tooltips per locale (German/Spanish placeholders kept) | Active (`13.07`, included in `--all`; no client-code changes) |
-| 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 378 flat set effect rows in 266 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up to the next multiple of 50 in display units, plus the 32 `_maxParameterValue` stacking caps (also rounded up); five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18; base-50 rounding added for 2.5.73) |
+| 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 378 flat set effect rows in 266 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up in display units to the next multiple of 50 (Flat MP and MP regen: next multiple of 10), plus the 32 `_maxParameterValue` stacking caps (rounded with their row); five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18; rounding added for 2.5.73) |
 | 78 | `equipment_mastery_counter_rebalance` | Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding) | assets (8 `skilleffecttable*.unity3d`) | 27 flat set effect rows in 19 sets: Mastery (90), Counter-attack rate (83) and Counter-attack damage (85), each ×2 × star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) rounded up to the next multiple of 50, plus the `152047652` Mastery cap 1,000 -> 1,500; `152047700` shared by three 6★ sets | Full `--all` (03.19) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
@@ -2272,7 +2272,7 @@ handling.
 - Datatable-only feature for issue #21 (the inventory published on the issue is
   [FLAT_REBALANCE_EQUIPMENT_SETS.md](FLAT_REBALANCE_EQUIPMENT_SETS.md)). No native code, server table,
   DEX byte or code cave is involved.
-- Rule: `new = ceil(current × multiplier × star factor / 50) × 50` in display units, with flat rows only (`_effectValueType` 1 raw and 4
+- Rule: `new = ceil(current × multiplier × star factor / step) × step` in display units, with flat rows only (`_effectValueType` 1 raw and 4
   = ×10,000 points; percentage rows such as `APUpRate` 58 and `FinalDamageUpByRateBuff` 68 stay out).
   Multipliers: Attack ×25 (`APUpConst` 17, `APUpWithMovingConstBuff` 43, `APUpWithMovingConstUtility` 74,
   `StatUp` attack), HP ×28 (`HPUpConst` 26, `StatUp` HP), Defense ×2 (`DRUpConst` 23, `StatUp` defense),
@@ -2280,11 +2280,14 @@ handling.
   Dodge ×2 (`DGRUpConst` 29, `StatUp` dodge), Hit rate ×1.5 (`HRUpConst` 80, `HRUpConstUtility` 81),
   MP ×3 (`MPUpConst` 88), MP regen ×3 (`MotRecover` 47, `StatUp` MP recovery), Final Skill Power ×50
   (`FinalDamageUpBuff` 69, the flat family only).
-- Rounding: every patched value and stacking cap is rounded up to the next multiple of 50 in display
-  units after the multiplier × star factor (for example Born Assassin 2pc 11,887.50 -> 11,900;
-  Primitive Vital Force 2pc 4,687.50 -> 4,700 and cap 46,875 -> 46,900; Blue Moonlight Season 3pc
-  5,943.75 -> 5,950). Small values therefore also step up to 50/100 (MP, MP regen, Hit rate 3★ rows);
-  two 3★ Hit rows (200 and 300 stock) round back to their stock value.
+- Rounding: every patched value and stacking cap is rounded up after the multiplier × star factor in
+  display units to the next multiple of 50, except Flat MP (`MPUpConst` 88) and MP regen (`MotRecover`
+  47 and `StatUp` MP recovery, `_parameterKind` 1), which round up to the next multiple of 10
+  (for example Born Assassin 2pc 11,887.50 -> 11,900; Primitive Vital Force 2pc 4,687.50 -> 4,700
+  and cap 46,875 -> 46,900; Blue Moonlight Season 3pc 5,943.75 -> 5,950; Battle Priest 3pc MP
+  56.25 -> 60; Witch's Tool 2pc MP regen 14.40 -> 20; Mantra of Awakening 2pc MP 9 -> 10 and cap 90).
+  Standard attributes below 50 therefore step up to 50/100 (for example Hit rate 3★ rows); two 3★ Hit
+  rows (200 and 300 stock) round back to their stock value.
 - Star factor from the piece `_secretegrade` (issue #15 rule): 3★ and 4★ 0.60, 5★ 0.75, 6★ 1.00;
   Platinum and Soul Gear carry no tier and stay at 1.00.
 - Scope: **378 rows in 266 sets** of all eight localized `skilleffecttable*.unity3d`, plus the **32**
@@ -2309,8 +2312,9 @@ handling.
   key/IV using `packer="original"` and round-trip checked; free-ID audit and idempotence are covered by
   `tests/test_equipment_flat_rebalance.py` and its reference-APK integration test.
 - Status: **Runtime pending** — build/inspector checks pass; device validation still required (set
-  3pc values, the 2-set stacking caps and one shared-row set per tier). The base-50 rounding was added
-  for the 2.5.73 release after the 2.5.72 device validation run.
+  3pc values, the 2-set stacking caps and one shared-row set per tier). The rounding
+  (base 50; base 10 for Flat MP and MP regen) was added for the 2.5.73 release after the 2.5.72
+  device validation run.
 
 #### 78. `equipment_mastery_counter_rebalance` — Equipment Mastery & Counter-Attack Flat Rebalance (`03.19`)
 

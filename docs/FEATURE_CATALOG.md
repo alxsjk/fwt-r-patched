@@ -62,7 +62,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.15 | Costume Enchant one-click max (+10, step-1 price) | `--costume-enchant-max` | `costume_enchant_max` | `var_costume_enchant_max` | Yes |
 | 03.16 | Costume Upgrade one-click max (Lv 5, step-1 price) | `--costume-upgrade-max` | `costume_upgrade_max` | `var_costume_upgrade_max` | Yes |
 | 03.17 | Guild Raid set buffs (Hail to the Lord! & Peace of Mind) | `--guild-raid-set-buffs` | `guild_raid_set_buffs` | `var_guild_raid_set_buffs` | Yes |
-| 03.18 | Equipment set flat-attribute rebalance (issue #21 multipliers × star factor, rounded up to base 50) | `--equipment-flat-rebalance` | `equipment_flat_rebalance` | `var_equipment_flat_rebalance` | Yes |
+| 03.18 | Equipment set flat-attribute rebalance (issue #21 multipliers × star factor, rounded up to base 50; MP and MP regen: base 10) | `--equipment-flat-rebalance` | `equipment_flat_rebalance` | `var_equipment_flat_rebalance` | Yes |
 | 03.19 | Equipment set Mastery and Counter-attack flat rebalance (issue #23 multiplier ×2, rounded up to base 50) | `--equipment-mastery-counter-rebalance` | `equipment_mastery_counter_rebalance` | `var_equipment_mastery_counter_rebalance` | Yes |
 
 ## 04 — Runes
