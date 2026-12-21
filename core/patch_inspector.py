@@ -3883,6 +3883,7 @@ def _inspect_apk_resources(
     from core.kitty_awakening_assets import inspect_kitty_awakening_assets
     from core.kitty_heros_mark import inspect_kitty_heros_mark_assets
     from core.kitty_rebalance import inspect_kitty_rebalance_assets
+    from core.set_ticket_completion import inspect_set_ticket_completion_assets
     from core.sione_awakening_assets import inspect_sione_awakening_assets
     from core.sione_heros_mark import inspect_sione_heros_mark_assets
     from core.sione_rebalance import inspect_sione_rebalance_assets
@@ -4261,6 +4262,12 @@ def _inspect_apk_resources(
             "Active (27 flat set rows + 1 cap rescaled, rounded up to 50)",
             inspect_equipment_mastery_counter_rebalance_assets,
         ),
+        (
+            "set_ticket_completion",
+            "Set Selection Ticket Completion (issue #19 missing sets)",
+            "Active (105 missing set groups added to 6 ticket lists, 210 rows)",
+            inspect_set_ticket_completion_assets,
+        ),
     )
     if inner_zip is not None:
         for asset_key, asset_name, active_label, inspector_fn in asset_only_specs:
@@ -4537,6 +4544,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.equipment_mastery_counter_rebalance:
         expected["equipment_mastery_counter_rebalance"] = (
             "Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding)"
+        )
+    if options.set_ticket_completion:
+        expected["set_ticket_completion"] = (
+            "Set Selection Ticket Completion (issue #19 missing sets)"
         )
     if options.hp_percent_buff_caps:
         expected["hp_percent_buff_caps"] = (

@@ -2707,6 +2707,11 @@ def _patch_resources_zip_file(
                 "skilleffecttable (Mastery and Counter-attack rebalance)",
                 r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$",
             ),
+            (
+                options.set_ticket_completion,
+                "equipselectlist (set ticket completion)",
+                r"files/Resources/datatable/equipselectlist\.unity3d$",
+            ),
         ]
         for enabled, label, pattern in expected_datatables:
             if enabled and not any(re.match(pattern, n) for n in archive_names):
@@ -3029,6 +3034,29 @@ def _patch_resources_zip_file(
                     f"Mastery and Counter-attack set rebalance resources: {exc}"
                 )
 
+        if options.set_ticket_completion:
+            from core.set_ticket_completion import prepare_set_ticket_completion_assets
+
+            try:
+                ticket_assets = prepare_set_ticket_completion_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if ticket_assets:
+                    replacements.update(ticket_assets)
+                    if log_fn:
+                        log_fn(
+                            "Prepared set selection ticket completion in "
+                            "equipselectlist.unity3d"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped set selection ticket completion: "
+                        "target table already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"Set selection ticket completion resources: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -3122,6 +3150,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.guild_raid_set_buffs
         or options.equipment_flat_rebalance
         or options.equipment_mastery_counter_rebalance
+        or options.set_ticket_completion
         or options.hp_percent_buff_caps
     )
 

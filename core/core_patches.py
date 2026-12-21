@@ -2562,6 +2562,7 @@ class PatchOptions:
     guild_raid_set_buffs: bool = False  # Hail to the Lord! & Peace of Mind set buffs (03.17)
     equipment_flat_rebalance: bool = False  # Equipment set flat-attribute rebalance (03.18)
     equipment_mastery_counter_rebalance: bool = False  # Mastery + Counter-attack set rebalance (03.19)
+    set_ticket_completion: bool = False  # Missing sets added to selection tickets (03.20)
     hp_percent_buff_caps: bool = False  # HP-percent buff caps: Attack x25, Defense x2 (13.07)
     coocoo_exp_x2: bool = False         # Always apply the x2 EXP bonus with coocoos
     coocoo_level_x2: bool = False       # Double the coocoo levels dropped by Coocoo Gardens
