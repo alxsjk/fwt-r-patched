@@ -2702,6 +2702,11 @@ def _patch_resources_zip_file(
                 "skilldata (equipment flat rebalance)",
                 r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
             ),
+            (
+                options.equipment_mastery_counter_rebalance,
+                "skilleffecttable (Mastery and Counter-attack rebalance)",
+                r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$",
+            ),
         ]
         for enabled, label, pattern in expected_datatables:
             if enabled and not any(re.match(pattern, n) for n in archive_names):
@@ -2997,6 +3002,33 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Equipment flat-attribute rebalance resources: {exc}")
 
+        if options.equipment_mastery_counter_rebalance:
+            from core.equipment_mastery_counter_rebalance import (
+                prepare_equipment_mastery_counter_rebalance_assets,
+            )
+
+            try:
+                mastery_counter_assets = prepare_equipment_mastery_counter_rebalance_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if mastery_counter_assets:
+                    replacements.update(mastery_counter_assets)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared Mastery and Counter-attack set rebalance in "
+                            f"{len(mastery_counter_assets)} resource tables"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped Mastery and Counter-attack set rebalance: "
+                        "target tables already updated"
+                    )
+            except Exception as exc:
+                failures.append(
+                    f"Mastery and Counter-attack set rebalance resources: {exc}"
+                )
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -3089,6 +3121,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.endorsi_reflect_duration
         or options.guild_raid_set_buffs
         or options.equipment_flat_rebalance
+        or options.equipment_mastery_counter_rebalance
         or options.hp_percent_buff_caps
     )
 

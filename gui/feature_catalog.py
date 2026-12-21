@@ -74,7 +74,8 @@ FEATURE_GROUPS = (
         Feature("03.15", "costume_enchant_max", "var_costume_enchant_max", "--costume-enchant-max", "Costume Enchant one-click max (+10, step-1 price)"),
         Feature("03.16", "costume_upgrade_max", "var_costume_upgrade_max", "--costume-upgrade-max", "Costume Upgrade one-click max (Lv 5, step-1 price)"),
         Feature("03.17", "guild_raid_set_buffs", "var_guild_raid_set_buffs", "--guild-raid-set-buffs", "Guild Raid set buffs (Hail to the Lord! & Peace of Mind)"),
-        Feature("03.18", "equipment_flat_rebalance", "var_equipment_flat_rebalance", "--equipment-flat-rebalance", "Equipment set flat-attribute rebalance (issue #21 multipliers × star factor)"),
+        Feature("03.18", "equipment_flat_rebalance", "var_equipment_flat_rebalance", "--equipment-flat-rebalance", "Equipment set flat-attribute rebalance (issue #21 multipliers × star factor, rounded up to base 50)"),
+        Feature("03.19", "equipment_mastery_counter_rebalance", "var_equipment_mastery_counter_rebalance", "--equipment-mastery-counter-rebalance", "Equipment set Mastery and Counter-attack flat rebalance (issue #23 multiplier ×2, rounded up to base 50)"),
     )),
     FeatureGroup("04", "Runes", (
         Feature("04.01", "rune_box_random_type", "var_rune_box_random_type", "--rune-box-random-type", "Rune box random type"),

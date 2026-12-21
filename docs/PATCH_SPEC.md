@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.72`, the authoritative `--all` set is the **96** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`77` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.73`, the authoritative `--all` set is the **97** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`78` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -325,7 +325,8 @@ Status legend:
 | 74 | `friend_delete_limit` | Unlimited Daily Friend Deletions | SO (post-Covault client installer) | `0xAB0118` (`bl 0xAB575C`) -> cave `0xB3D544` (156 B, `FunctionType::printRight`): replays the stock helper and rewrites client RVAs `0x1C3F904` / `0x1C40938` (`cmp w0/w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER` | Always-on bug fix (`08.14`) |
 | 75 | `guild_raid_set_buffs` | Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Hail 2pc `154145081` 3% -> 5%; 3pc `154145088` 800 -> 8,000 Attack and `154145089` 8% -> 10%; Peace 2pc `155193478` type 56 -> 36 (30,000 Defense ignore, value type 4); 3pc keeps `155193479` (+2 turns) and binds new reflection effect `155193482` (type 24, 0.4, precondition 74/7.0); Peace tooltips updated in the six localized text bundles, German/Spanish `-1` placeholders kept | Runtime pending (`03.17`, included in `--all`; no client-code changes) |
 | 76 | `hp_percent_buff_caps` | HP-Percent Buff Caps (Attack ×25, Defense ×2) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Caps `37163009` / `37031937` 15,000 -> 375,000; `37163010` / `37163012` / `156242021` 10,000 -> 250,000; `37097473` 5,000 -> 10,000; `156242020` 6,000 -> 12,000; clones `37163013` / `37031938` / `37097474` for playable-only (`1083155` / `2299025` keep the stock rows); cap literals rewritten in the ten affected tooltips per locale (German/Spanish placeholders kept) | Active (`13.07`, included in `--all`; no client-code changes) |
-| 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 380 flat set effect rows in 267 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), plus the 32 `_maxParameterValue` stacking caps; five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18) |
+| 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 378 flat set effect rows in 266 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up to the next multiple of 50 in display units, plus the 32 `_maxParameterValue` stacking caps (also rounded up); five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18; base-50 rounding added for 2.5.73) |
+| 78 | `equipment_mastery_counter_rebalance` | Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding) | assets (8 `skilleffecttable*.unity3d`) | 27 flat set effect rows in 19 sets: Mastery (90), Counter-attack rate (83) and Counter-attack damage (85), each ×2 × star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) rounded up to the next multiple of 50, plus the `152047652` Mastery cap 1,000 -> 1,500; `152047700` shared by three 6★ sets | Full `--all` (03.19) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2271,7 +2272,7 @@ handling.
 - Datatable-only feature for issue #21 (the inventory published on the issue is
   [FLAT_REBALANCE_EQUIPMENT_SETS.md](FLAT_REBALANCE_EQUIPMENT_SETS.md)). No native code, server table,
   DEX byte or code cave is involved.
-- Rule: `new = current × multiplier × star factor`, with flat rows only (`_effectValueType` 1 raw and 4
+- Rule: `new = ceil(current × multiplier × star factor / 50) × 50` in display units, with flat rows only (`_effectValueType` 1 raw and 4
   = ×10,000 points; percentage rows such as `APUpRate` 58 and `FinalDamageUpByRateBuff` 68 stay out).
   Multipliers: Attack ×25 (`APUpConst` 17, `APUpWithMovingConstBuff` 43, `APUpWithMovingConstUtility` 74,
   `StatUp` attack), HP ×28 (`HPUpConst` 26, `StatUp` HP), Defense ×2 (`DRUpConst` 23, `StatUp` defense),
@@ -2279,6 +2280,11 @@ handling.
   Dodge ×2 (`DGRUpConst` 29, `StatUp` dodge), Hit rate ×1.5 (`HRUpConst` 80, `HRUpConstUtility` 81),
   MP ×3 (`MPUpConst` 88), MP regen ×3 (`MotRecover` 47, `StatUp` MP recovery), Final Skill Power ×50
   (`FinalDamageUpBuff` 69, the flat family only).
+- Rounding: every patched value and stacking cap is rounded up to the next multiple of 50 in display
+  units after the multiplier × star factor (for example Born Assassin 2pc 11,887.50 -> 11,900;
+  Primitive Vital Force 2pc 4,687.50 -> 4,700 and cap 46,875 -> 46,900; Blue Moonlight Season 3pc
+  5,943.75 -> 5,950). Small values therefore also step up to 50/100 (MP, MP regen, Hit rate 3★ rows);
+  two 3★ Hit rows (200 and 300 stock) round back to their stock value.
 - Star factor from the piece `_secretegrade` (issue #15 rule): 3★ and 4★ 0.60, 5★ 0.75, 6★ 1.00;
   Platinum and Soul Gear carry no tier and stay at 1.00.
 - Scope: **378 rows in 266 sets** of all eight localized `skilleffecttable*.unity3d`, plus the **32**
@@ -2292,7 +2298,7 @@ handling.
   `12603543`, `12603666`, `12603525`, `12603526`, `12603657`) are asserted untouched.
 - Text: every other set tooltip reads the number through the `{0}` placeholder and needs no edit. Two
   descriptions hardcode the cap and are rewritten: `12587074` (Primitive Vital Force, "up to
-  1,000/2500" -> 46,875) and `12597286` (Irresistible Power, stale "3,200" -> 2,000).
+  1,000/2500" -> 46,900) and `12597286` (Irresistible Power, stale "3,200" -> 2,000).
 - Left untouched by this rule: `154145088` (Hail to the Lord! 3pc Attack) and `155193478` (Peace of
   Mind 2pc Defense), which feature `03.17` owns with its own hand-tuned targets (8,000 Attack and
   the ignore-defense row), and `156274756` (Echo Assassin 2pc — the localized copies disagree, 0.1515 in
@@ -2303,4 +2309,34 @@ handling.
   key/IV using `packer="original"` and round-trip checked; free-ID audit and idempotence are covered by
   `tests/test_equipment_flat_rebalance.py` and its reference-APK integration test.
 - Status: **Runtime pending** — build/inspector checks pass; device validation still required (set
-  3pc values, the 2-set stacking caps and one shared-row set per tier).
+  3pc values, the 2-set stacking caps and one shared-row set per tier). The base-50 rounding was added
+  for the 2.5.73 release after the 2.5.72 device validation run.
+
+#### 78. `equipment_mastery_counter_rebalance` — Equipment Mastery & Counter-Attack Flat Rebalance (`03.19`)
+
+- Implementation: [`core/equipment_mastery_counter_rebalance.py`](../core/equipment_mastery_counter_rebalance.py);
+  `prepare_equipment_mastery_counter_rebalance_assets()` is dispatched from `core/apk_tooling.py` and
+  verified by `inspect_equipment_mastery_counter_rebalance_assets()` through the asset-only inspector
+  specs.
+- Datatable-only feature for issue #23 (the inventory published on the issue is
+  [FLAT_REBALANCE_MASTERY_COUNTER.md](FLAT_REBALANCE_MASTERY_COUNTER.md)). No native code, server table,
+  DEX byte or code cave is involved.
+- Rule: `new = ceil(current × 2 × star factor / 50) × 50` in display units. Families: Mastery
+  (`_skillEffectType` 90), Counter-attack rate (83) and Counter-attack damage (85); all 27 rows are
+  `_effectValueType` 4 (×10,000 points) and `_parameterKind` 255. Star factor from issue #15: 3★/4★ 0.60,
+  5★ 0.75, 6★ 1.00; Platinum and Soul Gear (no tier) 1.00. The ×2 multiplier matches the Defense / Crit
+  rate / Dodge tier of issue #21. The two percentage Counter-attack damage rows (Iron Fist from the East
+  3pc 40%, Outer Space! 2pc 50%, `_effectValueType` 2) stay stock.
+- Scope: **27 rows in 19 sets** across all eight localized `skilleffecttable*.unity3d` bundles, plus one
+  stacking cap (`152047652` Super Ranger: Yellow 3pc Mastery, `_maxParameterValue` 1,000 -> 1,500).
+  Row `152047700` is shared by three 6★ sets (Iron Fist from the East 2pc, Lady's Luck 3pc, Alluring
+  Sorceress 3pc); because they share the same tier, one value serves all three and no clones or skill
+  repoints are needed. Every locale ships all 27 rows with identical values, and no row is referenced by
+  a non-set (monster/boss) skill.
+- Tooltips read the values through `{0}`; no localized text needs editing (the Oblivious Past 3pc
+  Counter-rate penalty is not shown in its tooltip).
+- All eight bundles are re-encrypted with the original key/IV using `packer="original"` and round-trip
+  checked; idempotence and the reference-APK round trip are covered by
+  `tests/test_equipment_mastery_counter_rebalance.py` and its reference-APK integration test.
+- Status: **Runtime pending** — build/inspector checks pass; device validation still required (one row
+  per affected tier, the shared 6★ row and the Mastery cap).

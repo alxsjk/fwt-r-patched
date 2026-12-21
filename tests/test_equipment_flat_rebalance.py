@@ -116,12 +116,47 @@ def test_flat_rows_are_scaled_with_their_caps_and_clones_created() -> None:
         assert by_id[clone_id]["_effectValue"] == pytest.approx(target, rel=1e-6)
         assert by_id[clone_id]["_maxParameterValue"] == pytest.approx(target_cap, rel=1e-6)
         assert by_id[clone_id]["_skillEffectType"] == by_id[source_id]["_skillEffectType"]
-    capped = sum(1 for value in FLAT_TARGETS.values() if value[2] >= 0)
-    assert changed == len(FLAT_TARGETS) + capped + len(FLAT_CLONES)
-    assert by_id[152047703]["_effectValue"] == pytest.approx(4687.5)
-    assert by_id[152047703]["_maxParameterValue"] == pytest.approx(46875.0)
-    assert by_id[154144818]["_effectValue"] == pytest.approx(58668.75)
-    assert by_id[158928897]["_effectValue"] == pytest.approx(126560.0)
+    noop = sum(
+        1
+        for stock, target, _stock_cap, _target_cap in FLAT_TARGETS.values()
+        if abs(stock - target) < 1e-6
+    )
+    capped_changed = sum(
+        1
+        for _stock, _target, stock_cap, target_cap in FLAT_TARGETS.values()
+        if stock_cap >= 0 and abs(stock_cap - target_cap) >= 1e-6
+    )
+    assert changed == len(FLAT_TARGETS) - noop + capped_changed + len(FLAT_CLONES)
+    assert by_id[152047703]["_effectValue"] == pytest.approx(4700.0)
+    assert by_id[152047703]["_maxParameterValue"] == pytest.approx(46900.0)
+    assert by_id[154144818]["_effectValue"] == pytest.approx(58700.0)
+    assert by_id[158928897]["_effectValue"] == pytest.approx(126600.0)
+
+
+def test_every_target_and_cap_is_rounded_up_to_base_50() -> None:
+    def display(value: float, value_type: int) -> float:
+        return value * 10000.0 if value_type == 4 else value
+
+    def assert_base_50(value: float, value_type: int) -> None:
+        shown = display(value, value_type)
+        assert abs(shown / 50.0 - round(shown / 50.0)) < 1e-4, (value, value_type)
+
+    for effect_id, (_stock, target, stock_cap, target_cap) in FLAT_TARGETS.items():
+        value_type = EXPECTED_ROW_SPEC[effect_id][2]
+        assert_base_50(target, value_type)
+        if stock_cap >= 0:
+            assert_base_50(target_cap, value_type)
+    for _clone_id, (source_id, target, target_cap) in FLAT_CLONES.items():
+        value_type = EXPECTED_ROW_SPEC[source_id][2]
+        assert_base_50(target, value_type)
+        if target_cap >= 0:
+            assert_base_50(target_cap, value_type)
+
+    # Requested examples from issue #21.
+    assert FLAT_TARGETS[151130113][1] == pytest.approx(11900.0)  # 11,887.50 -> 11,900
+    assert FLAT_TARGETS[152047703][1] == pytest.approx(4700.0)  # 4,687.50 -> 4,700
+    assert FLAT_TARGETS[152047703][3] == pytest.approx(46900.0)  # cap 46,875 -> 46,900
+    assert FLAT_TARGETS[152080416][1] == pytest.approx(5950.0)  # 5,943.75 -> 5,950
 
 
 def test_effect_mutation_is_idempotent() -> None:
@@ -174,7 +209,7 @@ def test_skill_rows_repoint_and_rewrite_the_hardcoded_caps() -> None:
     for skill_id, fields in STOCK_BOUND_SKILLS.items():
         for field, expected in fields.items():
             assert by_id[skill_id][field] == expected
-    assert "up to 46,875" in by_id[12587074]["_tooltip"]
+    assert "up to 46,900" in by_id[12587074]["_tooltip"]
     assert "2,000" in by_id[12597286]["_tooltip"]
     assert "3,200" not in by_id[12597286]["_tooltip"]
     assert changed == sum(len(v) for v in SKILL_REPOINTS.values()) + len(TOOLTIP_LITERALS)
@@ -198,8 +233,8 @@ def test_placeholder_locales_only_repoint() -> None:
 
 def test_literal_rewrite_keeps_the_locale_digit_style() -> None:
     pairs = TOOLTIP_LITERALS[12587074]
-    assert _rewrite_tooltip("(최대 2500)", pairs) == "(최대 46875)"
-    assert _rewrite_tooltip("(สูงสุด 1,000)", pairs) == "(สูงสุด 46,875)"
+    assert _rewrite_tooltip("(최대 2500)", pairs) == "(최대 46900)"
+    assert _rewrite_tooltip("(สูงสุด 1,000)", pairs) == "(สูงสุด 46,900)"
     assert _literal_pattern(2500).search("(최대 2500)")
     assert not _literal_pattern(2500).search("(최대 125000)")
     assert _rewrite_tooltip("(최대 125000)", pairs) == "(최대 125000)"

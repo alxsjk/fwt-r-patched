@@ -7,6 +7,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Equipment set Mastery and Counter-attack flat-attribute rebalance (`03.19`, `--equipment-mastery-counter-rebalance`, included in `--all`)**: the three flat set families left out of `03.18` — Mastery (`_skillEffectType` 90), Counter-attack rate (83) and Counter-attack damage (85) — are rescaled with ×2 × the issue #15 star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00, no tier 1.00) and rounded up to the next multiple of 50 in display units. Datatable-only in `core/equipment_mastery_counter_rebalance.py` across the eight localized `skilleffecttable*.unity3d` bundles: 27 flat rows in 19 sets plus the `152047652` Mastery stacking cap (1,000 -> 1,500). Row `152047700` is shared by three 6★ sets at the same tier; the two percentage Counter-attack damage rows (Iron Fist from the East 3pc 40%, Outer Space! 2pc 50%) stay stock, and no clones, skill repoints or tooltip edits are needed. The full inventory is in `docs/FLAT_REBALANCE_MASTERY_COUNTER.md` (issue #23). No native code, server table or DEX change.
+
+### Changed
+- **Equipment set flat-attribute rebalance base-50 rounding (`03.18`, issue #21)**: every patched value and stacking cap is now rounded up to the next multiple of 50 in display units after the multiplier × star factor (for example Born Assassin 2pc 11,887.50 -> 11,900; Primitive Vital Force 2pc 4,687.50 -> 4,700 and cap 46,875 -> 46,900; Blue Moonlight Season 3pc 5,943.75 -> 5,950). The 378 rows and 32 caps keep their existing multipliers, star factors, five clones and tooltip literals; the Primitive Vital Force tooltip now reads 46,900, and two 3★ Hit rows (200 / 300 stock) round back to their stock value. Still datatable-only and runtime pending.
+
 ## [2.5.72] - 2026-12-19
 
 ### Added

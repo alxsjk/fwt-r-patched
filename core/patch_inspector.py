@@ -3875,6 +3875,9 @@ def _inspect_apk_resources(
     )
     from core.endorsi_reflect_duration import inspect_endorsi_reflect_assets
     from core.equipment_flat_rebalance import inspect_equipment_flat_rebalance_assets
+    from core.equipment_mastery_counter_rebalance import (
+        inspect_equipment_mastery_counter_rebalance_assets,
+    )
     from core.guild_raid_set_buffs import inspect_guild_raid_set_buff_assets
     from core.hp_percent_caps import inspect_hp_percent_cap_assets
     from core.kitty_awakening_assets import inspect_kitty_awakening_assets
@@ -4249,8 +4252,14 @@ def _inspect_apk_resources(
         (
             "equipment_flat_rebalance",
             "Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50)",
-            "Active (378 flat set rows + 32 caps rescaled, 5 clones)",
+            "Active (378 flat set rows + 32 caps rescaled, rounded up to 50, 5 clones)",
             inspect_equipment_flat_rebalance_assets,
+        ),
+        (
+            "equipment_mastery_counter_rebalance",
+            "Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding)",
+            "Active (27 flat set rows + 1 cap rescaled, rounded up to 50)",
+            inspect_equipment_mastery_counter_rebalance_assets,
         ),
     )
     if inner_zip is not None:
@@ -4524,6 +4533,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.equipment_flat_rebalance:
         expected["equipment_flat_rebalance"] = (
             "Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50)"
+        )
+    if options.equipment_mastery_counter_rebalance:
+        expected["equipment_mastery_counter_rebalance"] = (
+            "Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding)"
         )
     if options.hp_percent_buff_caps:
         expected["hp_percent_buff_caps"] = (

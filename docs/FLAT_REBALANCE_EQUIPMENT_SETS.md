@@ -5,6 +5,7 @@ Measured on the reference build (`0.682` offline v1574): `setitemtableenglish.un
 - **Scope**: every set in `setitemtable` whose set effect rows carry a flat bonus (Set, Platinum and Soul Gear groups).
 - **Result: 268 sets, 404 rows.** ★ = star tier from the piece `_secretegrade` (1=★4, 2=★5, 3=★6, 0=★3); `Platinum` and `Soul Gear` sets have no `equiptable` star tier.
 - **Rule**: new value = current × multiplier × star factor, with the star factor taken from the transcend rule measured in #15: ★3/★4 **0.60**, ★5 **0.75**, ★6 **1.00**; Platinum and Soul Gear 1.00 (no tier).
+- **Rounding (2.5.73)**: every patched value and stacking cap is rounded up to the next multiple of 50 in display units after the multiplier × star factor. The New column below lists the pre-rounding multiplier result; the final rounded values and the `03.17` / Echo Assassin exceptions are recorded in [PATCH_SPEC.md](PATCH_SPEC.md).
 - **Values**: `_effectValueType` 1 raw, 4 = ×10,000 points (Defense / Crit rate / Dodge / Hit rate). Percentage rows (`_effectValueType` 2) are excluded — including `FinalDamageUpByRateBuff` (68).
 
 | Family | Effect types | Multiplier | Rows | Sets |
