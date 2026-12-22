@@ -64,8 +64,9 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.17 | Guild Raid set buffs (Hail to the Lord! & Peace of Mind) | `--guild-raid-set-buffs` | `guild_raid_set_buffs` | `var_guild_raid_set_buffs` | Yes |
 | 03.18 | Equipment set flat-attribute rebalance (issue #21 multipliers × star factor, rounded up to base 50; MP and MP regen: base 10) | `--equipment-flat-rebalance` | `equipment_flat_rebalance` | `var_equipment_flat_rebalance` | Yes |
 | 03.19 | Equipment set Mastery and Counter-attack flat rebalance (issue #23 multiplier ×2, rounded up to base 50) | `--equipment-mastery-counter-rebalance` | `equipment_mastery_counter_rebalance` | `var_equipment_mastery_counter_rebalance` | Yes |
-| 03.20 | Set selection ticket completion (issue #19 missing sets) | `--set-ticket-completion` | `set_ticket_completion` | `var_set_ticket_completion` | Yes |
+| 03.20 | Set selection ticket completion (issue #19 standard missing sets) | `--set-ticket-completion` | `set_ticket_completion` | `var_set_ticket_completion` | Yes |
 | 03.21 | Equipment Book: show hidden sets (issue #19) | `--equipment-book-all-sets` | `equipment_book_all_sets` | `var_equipment_book_all_sets` | Yes |
+| 03.22 | Hero-exclusive set ticket completion (issue #19, opt-in) | `--hero-exclusive-set-tickets` | `hero_exclusive_set_tickets` | `var_hero_exclusive_set_tickets` | No (opt-in; not in `--all`) |
 
 ## 04 — Runes
 

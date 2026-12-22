@@ -1,4 +1,4 @@
-"""Unit and reference-archive checks for Feature 03.20: set selection ticket completion."""
+"""Unit and reference-archive checks for Feature 03.20: standard set ticket completion."""
 from __future__ import annotations
 
 import copy
@@ -11,7 +11,9 @@ import pytest
 
 from core.core_patches import PatchOptions
 from core.set_ticket_completion import (
+    AUDITED_MISSING_SETS_BY_STAR,
     EQUIP_SELECT_PATH,
+    HERO_EXCLUSIVE_SETS_BY_STAR,
     MISSING_SETS_BY_STAR,
     TICKET_LISTS_BY_STAR,
     _mutate_select_rows,
@@ -29,24 +31,41 @@ def _sample_rows() -> list[dict[str, Any]]:
     ]
 
 
-def test_missing_set_groups_and_target_lists_match_the_issue_19_audit() -> None:
+def test_standard_scope_excludes_the_81_hero_exclusive_sets() -> None:
     assert {star: len(groups) for star, groups in MISSING_SETS_BY_STAR.items()} == {
+        4: 11,
+        5: 13,
+        6: 0,
+    }
+    assert sum(len(groups) for groups in MISSING_SETS_BY_STAR.values()) == 24
+    assert {star: len(groups) for star, groups in HERO_EXCLUSIVE_SETS_BY_STAR.items()} == {
+        4: 1,
+        5: 11,
+        6: 69,
+    }
+    assert sum(len(groups) for groups in HERO_EXCLUSIVE_SETS_BY_STAR.values()) == 81
+    assert {star: len(groups) for star, groups in AUDITED_MISSING_SETS_BY_STAR.items()} == {
         4: 12,
         5: 24,
         6: 69,
     }
-    assert sum(len(groups) for groups in MISSING_SETS_BY_STAR.values()) == 105
+    assert sum(len(groups) for groups in AUDITED_MISSING_SETS_BY_STAR.values()) == 105
+    standard = {g for groups in MISSING_SETS_BY_STAR.values() for g in groups}
+    hero = {g for groups in HERO_EXCLUSIVE_SETS_BY_STAR.values() for g in groups}
+    audited = {g for groups in AUDITED_MISSING_SETS_BY_STAR.values() for g in groups}
+    assert standard.isdisjoint(hero)
+    assert standard | hero == audited
+    # Hero-exclusive examples must not be part of the default 03.20 scope.
+    for group_id in (2105, 3101, 3521, 5557):
+        assert group_id in hero
+        assert group_id not in standard
     assert TICKET_LISTS_BY_STAR == {
         4: (10001, 10004),
         5: (10002, 10005),
         6: (10003, 10006),
     }
-    # Every missing group is unique and every group maps to two list rows.
-    all_groups = [g for groups in MISSING_SETS_BY_STAR.values() for g in groups]
-    assert len(all_groups) == len(set(all_groups))
-    assert len(required_ticket_rows()) == 210
-    # No Sacred Lands (4028) duplicate: it is covered by 03.10 and the rotation.
-    assert 4028 not in all_groups
+    assert len(required_ticket_rows()) == 48
+    assert 4028 not in audited
 
 
 def test_select_codes_use_bcd_hex_group_ids() -> None:
@@ -57,22 +76,30 @@ def test_select_codes_use_bcd_hex_group_ids() -> None:
         encode_select_code(-1)
 
 
-def test_mutation_adds_every_missing_row_and_keeps_existing_rows() -> None:
+def test_mutation_adds_only_the_standard_rows_and_keeps_existing_rows() -> None:
     rows = _sample_rows()
     changed = _mutate_select_rows(rows)
-    assert changed == 210
-    assert len(rows) == 212
+    assert changed == 48
+    assert len(rows) == 50
     existing = {(row["_equipListId"], row["_equipCode"]) for row in rows}
     assert (10001, 20485) in existing
     assert (10004, 4028) in existing
     assert (10001, encode_select_code(1106)) in existing
-    assert (10006, encode_select_code(5557)) in existing
+    assert (10005, encode_select_code(5107)) in existing
     # Existing rows stay at the front; added rows are appended in group-id order.
     assert rows[:2] == _sample_rows()
     assert rows[2:4] == [
         {"_equipListId": 10001, "_equipCode": encode_select_code(1106)},
         {"_equipListId": 10001, "_equipCode": encode_select_code(1504)},
     ]
+    for hero_group in (2105, 3101, 3521, 5557):
+        code = encode_select_code(hero_group)
+        assert (10001, code) not in existing
+        assert (10002, code) not in existing
+        assert (10003, code) not in existing
+        assert (10004, code) not in existing
+        assert (10005, code) not in existing
+        assert (10006, code) not in existing
 
 
 def test_mutation_is_idempotent() -> None:
@@ -96,8 +123,9 @@ def test_wiring_requests_the_resource_archive_and_the_inspector_key() -> None:
     assert needs_resource_archive_patch(options) is True
     keys = expected_feature_keys(options)
     assert keys["set_ticket_completion"] == (
-        "Set Selection Ticket Completion (issue #19 missing sets)"
+        "Set Selection Ticket Completion (issue #19 standard missing sets)"
     )
+    assert "hero_exclusive_set_tickets" not in keys
     assert needs_resource_archive_patch(PatchOptions()) is False
 
 

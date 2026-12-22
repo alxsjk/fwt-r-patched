@@ -358,6 +358,7 @@ def run_cli(args: argparse.Namespace) -> int:
             args.all or args.equipment_mastery_counter_rebalance
         ),
         set_ticket_completion=(args.all or args.set_ticket_completion),
+        hero_exclusive_set_tickets=bool(args.hero_exclusive_set_tickets),
         equipment_book_all_sets=(args.all or args.equipment_book_all_sets),
         costume_packages_all=(args.all or args.costume_packages_all),
         recycle_six_star=(args.all or args.recycle_six_star),
@@ -711,7 +712,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hp-percent-buff-caps", action="store_true", help="Raise the caps of the %%HP Attack/Defense buffs with the flat-attribute rule (Attack x25, Defense x2: 375,000 / 250,000 / 10,000 / 12,000) (13.07)")
     parser.add_argument("--equipment-flat-rebalance", action="store_true", help="Rebalance every equipment set flat bonus with the issue #21 multipliers and the star factor (Attack x25, HP x28, Defense/Crit/Dodge x2, Hit x1.5, MP and MP regen x3, Final Power x50; 3/4-star 0.60, 5-star 0.75, 6-star 1.00), rounded up to the next multiple of 50 (Flat MP and MP regen: next multiple of 10) (03.18)")
     parser.add_argument("--equipment-mastery-counter-rebalance", action="store_true", help="Rebalance the remaining flat set bonuses (Mastery, Counter-attack rate and Counter-attack damage x2 times the star factor), rounded up to the next multiple of 50: 27 rows in 19 sets and 1 cap (03.19)")
-    parser.add_argument("--set-ticket-completion", action="store_true", help="Add the 105 sets with no known acquisition source (12 x 4-star, 24 x 5-star, 69 x 6-star) to the matching Event and Set Selection Ticket lists 10001-10006 (03.20)")
+    parser.add_argument("--set-ticket-completion", action="store_true", help="Add the 24 standard sets with no known acquisition source (11 x 4-star, 13 x 5-star) to the matching Event and Set Selection Ticket lists 10001-10006; hero-exclusive sets are opt-in via --hero-exclusive-set-tickets (03.20)")
+    parser.add_argument("--hero-exclusive-set-tickets", action="store_true", help="Add the 81 hero-exclusive (single-hero) sets from the issue #19 audit (1 x 4-star, 11 x 5-star, 69 x 6-star) to the matching Event and Set Selection Ticket lists; opt-in and NOT included in --all (03.22)")
     parser.add_argument("--equipment-book-all-sets", action="store_true", help="Clear the collection-hide flag in equiphidetable so every set is listed in the Equipment Book (10 hidden set rows) (03.21)")
     parser.add_argument("--kitty-rebalance", action="store_true", help="Rebalance Kitty Skills 1-3, Passive (+0.5%%-5%% Atk/enemy, +1%%-10%% on Lava terrain, 2%%-20%% MAX HP heal every turn) and add Lava terrain advantage")
     parser.add_argument("--kitty-heros-mark", action="store_true", help="Give Kitty a Hero's Mark (Molten Core): >=2 Lava party +10%% ATK & +10%% Final Skill Power; Lv10 turns all Kitty skills' tiles into Lava")

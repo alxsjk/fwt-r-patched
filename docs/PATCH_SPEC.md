@@ -1,6 +1,6 @@
 # FWT Reborn Patch — Technical Specification of Patches & Tooling
 
-> Living document. Last updated: 2026-12-18.
+> Living document. Last updated: 2026-12-22.
 >
 > Scope: Korean offline APK of Fantasy War Tactics **0.682 v1574**, embedded local
 > server (`libfwt_local_server.so`), IL2CPP client (`libil2cpp.so`), and DEX
@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.73`, the authoritative `--all` set is the **99** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`80` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.73`, the authoritative `--all` set is the **99** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`81` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -327,8 +327,9 @@ Status legend:
 | 76 | `hp_percent_buff_caps` | HP-Percent Buff Caps (Attack ×25, Defense ×2) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Caps `37163009` / `37031937` 15,000 -> 375,000; `37163010` / `37163012` / `156242021` 10,000 -> 250,000; `37097473` 5,000 -> 10,000; `156242020` 6,000 -> 12,000; clones `37163013` / `37031938` / `37097474` for playable-only (`1083155` / `2299025` keep the stock rows); cap literals rewritten in the ten affected tooltips per locale (German/Spanish placeholders kept) | Active (`13.07`, included in `--all`; no client-code changes) |
 | 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 378 flat set effect rows in 266 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up in display units to the next multiple of 50 (Flat MP and MP regen: next multiple of 10), plus the 32 `_maxParameterValue` stacking caps (rounded with their row); five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18; rounding added for 2.5.73) |
 | 78 | `equipment_mastery_counter_rebalance` | Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding) | assets (8 `skilleffecttable*.unity3d`) | 27 flat set effect rows in 19 sets: Mastery (90), Counter-attack rate (83) and Counter-attack damage (85), each ×2 × star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) rounded up to the next multiple of 50, plus the `152047652` Mastery cap 1,000 -> 1,500; `152047700` shared by three 6★ sets | Full `--all` (03.19) |
-| 79 | `set_ticket_completion` | Set Selection Ticket Completion (issue #19 missing sets) | assets (`equipselectlist.unity3d`) | Adds the 105 orphan set groups (12 ★4, 24 ★5, 69 ★6) to both event and regular set-selection ticket lists `10001`/`10004`, `10002`/`10005` and `10003`/`10006` using BCD-hex group codes: 210 new rows, 105 unique groups, existing rows preserved; the DEX critical-hash contract follows the patched file | Full `--all` (03.20) |
+| 79 | `set_ticket_completion` | Set Selection Ticket Completion (issue #19 standard missing sets) | assets (`equipselectlist.unity3d`) | Adds the 24 standard missing set groups (11 ★4, 13 ★5, 0 ★6) to both event and regular set-selection ticket lists `10001`/`10004` and `10002`/`10005` using BCD-hex group codes: 48 new rows, existing rows preserved; the 81 hero-exclusive sets are opt-in via `03.22`; the DEX critical-hash contract follows the patched file | Full `--all` (03.20) |
 | 80 | `equipment_book_all_sets` | Equipment Book Hidden-Set Visibility (issue #19) | assets (`equiphidetable.unity3d`) | Clears `_collection` 1 -> 0 on the 10 sets hidden from the Equipment Book (Peace of Mind 4113, Raboff's Great Strategy 5010, Survival of the Fittest 1106, Archangel's Light 2107, Soul of the Wasteland 3119, Black Snake's Hunting 3148, Warrior's Mindset 3801, Undaunted Fighter 4009, Essentials of Rest 4108, 4801); `_type`, `_loading`, row order and all other rows preserved | Full `--all` (03.21) |
+| 81 | `hero_exclusive_set_tickets` | Hero-Exclusive Set Ticket Completion (issue #19, opt-in) | assets (`equipselectlist.unity3d`) | Adds the 81 hero-exclusive missing set groups (1 ★4, 11 ★5, 69 ★6; `_setPreconditionid` 101) to the matching set-selection ticket lists using BCD-hex group codes: 162 new rows on top of 03.20 when both are enabled; existing rows preserved | Opt-in (03.22; not in `--all`) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2358,26 +2359,28 @@ handling.
 - Code namespace: the set-ticket lists (`10001`-`10006`, `10010`, `10011`, `10013`) store the set
   group id as **BCD-hex** (`5005` -> `0x5005` = 20485); piece lists (`10007`-`10009`, `10012`) use
   direct equipment ids. The inspection resolves all 13 lists against `setitemtable`/`equiptable`.
-- Scope: the 105 named sets with no known acquisition source after `specialgachalist`, all 13
-  `equipselectlist` lists, `equipreward` and the server six-star rotation pairs: 12 ★4, 24 ★5 and
-  69 ★6. Each group is added to both matching ticket lists (event and regular): `10001`/`10004`
-  for ★4, `10002`/`10005` for ★5 and `10003`/`10006` for ★6 — 210 new rows in
-  `equipselectlist.unity3d`, appended in group-id order; existing rows are preserved.
+- Audit: the 105 named sets with no known acquisition source after `specialgachalist`, all 13
+  `equipselectlist` lists, `equipreward` and the server six-star rotation pairs split into 24
+  standard sets (11 ★4, 13 ★5, 0 ★6) and 81 hero-exclusive sets (1 ★4, 11 ★5, 69 ★6, identified by
+  `setitemtable._setPreconditionid == 101`). The stock ticket lists contain no precondition-101
+  rows, so only the 24 standard sets belong to the default feature.
+- Scope: the 24 standard groups are added to both matching ticket lists (event and regular):
+  `10001`/`10004` for ★4 and `10002`/`10005` for ★5 — 48 new rows in `equipselectlist.unity3d`,
+  appended in group-id order; existing rows are preserved. The 81 hero-exclusive sets are added
+  only by the opt-in feature `03.22` (see §81), which is excluded from `--all`.
 - The bootstrapped `equipselectlist.unity3d` critical hash is recomputed by the existing
   `ResourceContract` path and written to the DEX; no dedicated DEX byte edit is required.
-- `Sacred Lands` (4028) is not in this list: feature `03.10` and the server rotation already cover
-  it. The one ★3 set and the no-tier (Platinum / Soul Gear) groups are out of scope. Event shops
-  and achievements are still unmapped, so the audit is a floor for those sources.
-- Server-side summon pool (144/84 hardcoded rows) and six-star rotation (58 hardcoded pairs) are
-  **not changed** by this feature; extending them is a separate follow-up.
-- Equipment Book visibility is handled separately by feature `03.21`: `equiphidetable` hides
-  sets from the book when `_collection = 1`, so `03.21` clears those flags for the 10 hidden sets.
-  The server `equip_books` list is only the per-player ownership history, not the book catalogue.
-  See §80 and [EQUIPMENT_BOOK_HIDDEN_SETS.md](EQUIPMENT_BOOK_HIDDEN_SETS.md).
+- `Sacred Lands` (4028) is not listed: feature `03.10` and the server rotation already cover it.
+  The one ★3 set and the no-tier (Platinum / Soul Gear) groups are out of scope. Event shops and
+  achievements are still unmapped, so the audit is a floor for those sources. Server-side summon
+  pool (144/84 hardcoded rows) and six-star rotation (58 hardcoded pairs) are **not changed**;
+  extending them is a separate follow-up.
+- Equipment Book visibility is handled separately by feature `03.21`; the server `equip_books`
+  list is only the per-player ownership history, not the book catalogue. See §80.
 - Tests: `tests/test_set_ticket_completion.py` (unit tests + reference-APK round-trip). Status:
-  **Runtime pending** — build/inspector checks pass; device validation still required (one ★4,
-  one ★5 and one ★6 set selected from each ticket tier and full set grant; book visibility is
-  validated under §80).
+  **Runtime pending** — build/inspector checks pass; device validation still required (one ★4
+  and one ★5 standard set selected from each tier and full set grant; hero-exclusive and book
+  validation are covered under §81 and §80).
 
 #### 80. `equipment_book_all_sets` — Equipment Book Hidden-Set Visibility (`03.21`)
 
@@ -2399,3 +2402,26 @@ handling.
   contract still records the rewritten archive. Tests: `tests/test_equipment_book_visibility.py`
   (unit + reference-APK round-trip). Status: **Runtime pending** — build/inspector checks pass;
   device validation still required to confirm the ten sets appear in the in-game book.
+
+#### 81. `hero_exclusive_set_tickets` — Hero-Exclusive Set Ticket Completion (`03.22`)
+
+- Implementation: [`core/hero_exclusive_set_tickets.py`](../core/hero_exclusive_set_tickets.py);
+  `prepare_hero_exclusive_set_tickets_assets()` is dispatched from `core/apk_tooling.py` after
+  the 03.20 preparation (composing with its `existing_replacements`) and is verified by
+  `inspect_hero_exclusive_set_tickets_assets()` through the asset-only inspector specs.
+- Scope: the 81 hero-exclusive sets from the issue #19 audit (1 ★4, 11 ★5, 69 ★6). Hero-exclusive
+  means `setitemtable._setPreconditionid == 101`, with texts such as "Ildo only" or "Taehwa only".
+  All 69 missing ★6 sets are in this group; the 24 standard sets (including both class-restricted
+  sets 62/66) remain in `03.20`. Four other precondition-101 groups (3504, 3505, 3507, 4106) are
+  outside the audit because they already have another acquisition source and are unchanged.
+- Adds the 81 groups to both matching set-selection ticket lists (`10001`/`10004` for ★4,
+  `10002`/`10005` for ★5, `10003`/`10006` for ★6) as BCD-hex group codes: 162 new rows on top of
+  the 03.20 rows when both features are enabled. Existing rows and row order are preserved.
+- **Opt-in:** the CLI flag `--hero-exclusive-set-tickets` is not OR-ed with `--all`; the GUI toggle
+  `var_hero_exclusive_set_tickets` defaults to off. This preserves the stock ticket lists, which
+  contain no precondition-101 rows. The feature can be combined with `--all` explicitly.
+- No server change; the DEX `equipselectlist` critical-hash contract follows the resource archive.
+  Tests: `tests/test_hero_exclusive_set_tickets.py` (unit, CLI `--all` exclusion, reference-APK
+  round-trip and 03.20+03.22 composition). Status: **Runtime pending** — build/inspector checks
+  pass; device validation still required (one hero-exclusive set per tier selected from the
+  matching ticket list).

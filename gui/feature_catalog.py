@@ -76,8 +76,9 @@ FEATURE_GROUPS = (
         Feature("03.17", "guild_raid_set_buffs", "var_guild_raid_set_buffs", "--guild-raid-set-buffs", "Guild Raid set buffs (Hail to the Lord! & Peace of Mind)"),
         Feature("03.18", "equipment_flat_rebalance", "var_equipment_flat_rebalance", "--equipment-flat-rebalance", "Equipment set flat-attribute rebalance (issue #21 multipliers × star factor, rounded up to base 50; MP and MP regen: base 10)"),
         Feature("03.19", "equipment_mastery_counter_rebalance", "var_equipment_mastery_counter_rebalance", "--equipment-mastery-counter-rebalance", "Equipment set Mastery and Counter-attack flat rebalance (issue #23 multiplier ×2, rounded up to base 50)"),
-        Feature("03.20", "set_ticket_completion", "var_set_ticket_completion", "--set-ticket-completion", "Set selection ticket completion (issue #19 missing sets)"),
+        Feature("03.20", "set_ticket_completion", "var_set_ticket_completion", "--set-ticket-completion", "Set selection ticket completion (issue #19 standard missing sets)"),
         Feature("03.21", "equipment_book_all_sets", "var_equipment_book_all_sets", "--equipment-book-all-sets", "Equipment Book: show hidden sets (issue #19)"),
+        Feature("03.22", "hero_exclusive_set_tickets", "var_hero_exclusive_set_tickets", "--hero-exclusive-set-tickets", "Hero-exclusive set ticket completion (issue #19, opt-in)"),
     )),
     FeatureGroup("04", "Runes", (
         Feature("04.01", "rune_box_random_type", "var_rune_box_random_type", "--rune-box-random-type", "Rune box random type"),

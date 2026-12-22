@@ -2713,6 +2713,11 @@ def _patch_resources_zip_file(
                 r"files/Resources/datatable/equipselectlist\.unity3d$",
             ),
             (
+                options.hero_exclusive_set_tickets,
+                "equipselectlist (hero-exclusive set tickets)",
+                r"files/Resources/datatable/equipselectlist\.unity3d$",
+            ),
+            (
                 options.equipment_book_all_sets,
                 "equiphidetable (Equipment Book hidden sets)",
                 r"files/Resources/datatable/equiphidetable\.unity3d$",
@@ -3062,6 +3067,31 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Set selection ticket completion resources: {exc}")
 
+        if options.hero_exclusive_set_tickets:
+            from core.hero_exclusive_set_tickets import (
+                prepare_hero_exclusive_set_tickets_assets,
+            )
+
+            try:
+                hero_ticket_assets = prepare_hero_exclusive_set_tickets_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if hero_ticket_assets:
+                    replacements.update(hero_ticket_assets)
+                    if log_fn:
+                        log_fn(
+                            "Prepared hero-exclusive set ticket completion in "
+                            "equipselectlist.unity3d"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped hero-exclusive set ticket completion: "
+                        "target table already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"Hero-exclusive set ticket completion resources: {exc}")
+
         if options.equipment_book_all_sets:
             from core.equipment_book_visibility import (
                 prepare_equipment_book_visibility_assets,
@@ -3181,6 +3211,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.equipment_flat_rebalance
         or options.equipment_mastery_counter_rebalance
         or options.set_ticket_completion
+        or options.hero_exclusive_set_tickets
         or options.equipment_book_all_sets
         or options.hp_percent_buff_caps
     )

@@ -3880,6 +3880,9 @@ def _inspect_apk_resources(
         inspect_equipment_mastery_counter_rebalance_assets,
     )
     from core.guild_raid_set_buffs import inspect_guild_raid_set_buff_assets
+    from core.hero_exclusive_set_tickets import (
+        inspect_hero_exclusive_set_tickets_assets,
+    )
     from core.hp_percent_caps import inspect_hp_percent_cap_assets
     from core.kitty_awakening_assets import inspect_kitty_awakening_assets
     from core.kitty_heros_mark import inspect_kitty_heros_mark_assets
@@ -4265,9 +4268,15 @@ def _inspect_apk_resources(
         ),
         (
             "set_ticket_completion",
-            "Set Selection Ticket Completion (issue #19 missing sets)",
-            "Active (105 missing set groups added to 6 ticket lists, 210 rows)",
+            "Set Selection Ticket Completion (issue #19 standard missing sets)",
+            "Active (24 standard missing set groups added to 6 ticket lists, 48 rows)",
             inspect_set_ticket_completion_assets,
+        ),
+        (
+            "hero_exclusive_set_tickets",
+            "Hero-Exclusive Set Ticket Completion (issue #19, opt-in)",
+            "Active (81 hero-exclusive set groups added to 6 ticket lists, 162 rows)",
+            inspect_hero_exclusive_set_tickets_assets,
         ),
         (
             "equipment_book_all_sets",
@@ -4554,7 +4563,11 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         )
     if options.set_ticket_completion:
         expected["set_ticket_completion"] = (
-            "Set Selection Ticket Completion (issue #19 missing sets)"
+            "Set Selection Ticket Completion (issue #19 standard missing sets)"
+        )
+    if options.hero_exclusive_set_tickets:
+        expected["hero_exclusive_set_tickets"] = (
+            "Hero-Exclusive Set Ticket Completion (issue #19, opt-in)"
         )
     if options.equipment_book_all_sets:
         expected["equipment_book_all_sets"] = (
