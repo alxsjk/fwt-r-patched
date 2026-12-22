@@ -8,7 +8,7 @@ Measured on the reference build (`0.682` offline v1574): `setitemtableenglish.un
 - **Locales**: all eight locales ship the same 27 rows with identical values. No row is referenced by a non-set (monster/boss) skill, so no clones or skill repoints are needed.
 - **Cap**: `152047652` (Super Ranger: Yellow 3pc Mastery) `_maxParameterValue` 1,000 -> **1,500**; every other row has `-1`.
 - **Not included**: percentage Counter-attack damage rows (Iron Fist from the East 3pc 40%, Outer Space! 2pc 50%, `_effectValueType` 2); equipment base stats (`equiptable*`), random options (`randoptiontable*`) and all percentage rows.
-- **Implementation**: feature `03.19` (`--equipment-mastery-counter-rebalance`, included in `--all`), `core/equipment_mastery_counter_rebalance.py`; planned for release 2.5.73.
+- **Implementation**: feature `03.19` (`--equipment-mastery-counter-rebalance`, included in `--all`), `core/equipment_mastery_counter_rebalance.py`; shipped in release 2.5.73 (device validation pending).
 
 ## Mastery (×2) — 3 rows
 

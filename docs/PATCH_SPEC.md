@@ -2370,11 +2370,14 @@ handling.
   and achievements are still unmapped, so the audit is a floor for those sources.
 - Server-side summon pool (144/84 hardcoded rows) and six-star rotation (58 hardcoded pairs) are
   **not changed** by this feature; extending them is a separate follow-up.
-- Equipment Book: the book is per-player state synced from owned equipment; it is validated after
-  a set is obtained in game. No book data is patched here.
+- Equipment Book visibility is handled separately by feature `03.21`: `equiphidetable` hides
+  sets from the book when `_collection = 1`, so `03.21` clears those flags for the 10 hidden sets.
+  The server `equip_books` list is only the per-player ownership history, not the book catalogue.
+  See §80 and [EQUIPMENT_BOOK_HIDDEN_SETS.md](EQUIPMENT_BOOK_HIDDEN_SETS.md).
 - Tests: `tests/test_set_ticket_completion.py` (unit tests + reference-APK round-trip). Status:
   **Runtime pending** — build/inspector checks pass; device validation still required (one ★4,
-  one ★5 and one ★6 set selected from each ticket tier, full set grant, and Equipment Book entry).
+  one ★5 and one ★6 set selected from each ticket tier and full set grant; book visibility is
+  validated under §80).
 
 #### 80. `equipment_book_all_sets` — Equipment Book Hidden-Set Visibility (`03.21`)
 

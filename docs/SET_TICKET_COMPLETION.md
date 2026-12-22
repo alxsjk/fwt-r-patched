@@ -3,10 +3,10 @@
 Measured on the reference build (`0.682` offline v1574): `setitemtableenglish.unity3d`, `equiptableenglish.unity3d`, `specialgachalist.unity3d`, `equipselectlist.unity3d`, `equipreward.unity3d`, and the embedded server rotation catalog `fwt_six_star_rotation_pairs` (58 pairs / 116 ★6 sets).
 
 - **Set-ticket code namespace**: the set-ticket lists (`10001`-`10006`, `10010`, `10011`, `10013`) store **BCD-hex set group ids** (group `5005` is `0x5005` = 20485). The piece lists (`10007`-`10009`, `10012`) use direct `equiptable._equipId` codes.
-- **Remaining sets with no known acquisition source**: 12 ★4, 24 ★5 and 69 ★6 = **105 sets** (105 set groups; each is also a candidate for the Equipment Book). 45 of the 114 ★6 groups that had no client-side source are already in the server six-star rotation. `Sacred Lands` (4028) is covered by feature `03.10` and the rotation and is not listed.
+- **Remaining sets with no known acquisition source**: 12 ★4, 24 ★5 and 69 ★6 = **105 sets** (105 set groups). 45 of the 114 ★6 groups that had no client-side source are already in the server six-star rotation. `Sacred Lands` (4028) is covered by feature `03.10` and the rotation and is not listed.
 - **Event shops and achievements are still unmapped**, so this list is a floor for those sources. Out of scope: the one ★3 set with no known source and the no-tier (Platinum / Soul Gear) groups.
 - **Applied scope for 2.5.73**: the maintainer chose the datatable-only ticket path. Each missing group is added to the matching event and regular set-selection ticket lists (`10001`/`10004` for ★4, `10002`/`10005` for ★5, `10003`/`10006` for ★6) as `(1000x, BCD code)` rows. Existing rows are preserved; the added rows are appended in group-id order. The server-side summon pool (144/84 hardcoded rows) and six-star rotation (58 hardcoded pairs) are deferred to a follow-up.
-- **Equipment Book**: the book is per-player state synced from owned equipment; it is validated after a set is obtained in game.
+- **Equipment Book**: visibility is handled separately by feature `03.21` (`equiphidetable.unity3d`, clearing the collection-hide flag); see [EQUIPMENT_BOOK_HIDDEN_SETS.md](EQUIPMENT_BOOK_HIDDEN_SETS.md). The server `equip_books` list is only the per-player ownership history, not the book catalogue.
 - **Implementation**: feature `03.20` (`--set-ticket-completion`, included in `--all`), `core/set_ticket_completion.py`; `equipselectlist.unity3d` stays in the DEX critical-hash contract.
 
 ## Missing ★4 sets (12)
