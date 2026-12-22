@@ -536,6 +536,18 @@ and [`AGENTS.md`](AGENTS.md) if you work with AI coding assistants.
 
 ---
 
+## 💬 Community (experimental)
+
+FWT Reborn Patch has a small, experimental community on Discord. The server is
+still growing and the invite is time-limited; it will be refreshed periodically.
+If the current link has expired, open an issue to request the latest invite.
+
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/Me4CqsXDC)
+
+<!-- Invite Me4CqsXDC expires 2027-01-19T03:04:02Z; renew this section periodically. -->
+
+---
+
 ## ☕ Support the project
 
 FWT Reborn Patch is a free, open-source preservation project. If you find it useful,
