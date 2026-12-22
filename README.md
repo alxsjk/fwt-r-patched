@@ -536,6 +536,17 @@ and [`AGENTS.md`](AGENTS.md) if you work with AI coding assistants.
 
 ---
 
+## ☕ Support the project
+
+FWT Reborn Patch is a free, open-source preservation project. If you find it useful,
+you can support ongoing maintenance on Ko-fi. Donations are optional and do not unlock
+features or affect the MIT license; they support the patcher tooling and maintenance
+only, not a sale of the original game or its assets.
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/fwtpatched)
+
+---
+
 ## 📄 License
 
 MIT — see [`LICENSE`](LICENSE). The original APK, proprietary game assets, and
