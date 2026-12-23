@@ -146,11 +146,13 @@ The ticket is **sold**: the embedded shop catalog has no live ticket product (ev
 `item_category` 50 row lives inside a package with all prices `-1`), so the duplicate
 copy of the Slot III Equipment Summon Scroll offer `41302` (idx `267010`, 60 crystals,
 `limit_type`/`limit_max` 255 = unlimited) is rewritten into the ★3 ticket offer
-(`shop_kind` 49, `item_category` 50, `item_code` `"10014"`, English name and
-description, icon `15#UI_75_5000_4`). The identical twin `40302` stays on sale, so the
-scroll does not become unobtainable, and package `100018` (the only pack that listed
-`41302`, used by the inactive Christmas package 3 offer) is repointed to `40302` in
-the same pass.
+(`shop_kind` 6, `item_category` 50, `item_code` `"10014"`, English name and
+description, icon `15#UI_75_5000_4`) and moved into the **Conversion Ticket Shop**
+tab (`tab_id` 1204, `tab_pos` `"4"`, `display_order` `"6"`), because the stock
+scroll rows carry `tab_id` `-1` and rows without a tab are never listed. The
+identical twin `40302` stays on sale, so the scroll does not become unobtainable,
+and package `100018` (the only pack that listed `41302`, used by the inactive
+Christmas package 3 offer) is repointed to `40302` in the same pass.
 
 | feature | list | star 3 | sets | rows | in `--all` |
 | --- | --- | --- | --- | --- | --- |

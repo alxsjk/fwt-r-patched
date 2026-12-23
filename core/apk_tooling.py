@@ -97,6 +97,11 @@ EXTERNAL_SAVE_BACKUP = "/sdcard/Download/fwt/fwt_server_state_v1.json"
 SACRED_LANDS_SET_GROUP = 4028
 SACRED_LANDS_ORIGINAL_GRADE = 1
 SACRED_LANDS_ITEM_GRADE = 4
+#: The ticket lists store the set group as **BCD-hex** (``encode_select_code``):
+#: group 4028 has to be written as 16424 (0x4028).  The first version of this
+#: feature wrote the decimal id, which the client cannot resolve and renders as
+#: a blank, scrollable row at the end of both ★4 lists.
+SACRED_LANDS_SELECT_CODE = int(str(SACRED_LANDS_SET_GROUP), 16)
 SACRED_LANDS_TICKET_LISTS = (10001, 10004)
 
 # Unknown Paradise crystal skills (Core Processing Plant) cost 50 Kraken Scales
@@ -712,8 +717,17 @@ def _restore_sacred_lands_set_rows(tree: dict) -> int:
     return changed
 
 
-def _restore_sacred_lands_select_rows(tree: dict) -> int:
-    """Adds Sacred Lands to the grade-4 set selection ticket lists."""
+def _restore_sacred_lands_select_rows(
+    tree: dict,
+    slot_by_group: dict[int, int] | None = None,
+) -> int:
+    """Adds Sacred Lands to the grade-4 set selection ticket lists.
+
+    The row carries the BCD-hex code (``SACRED_LANDS_SELECT_CODE``); a row left
+    by the earlier decimal-code build is migrated in place instead of being
+    duplicated.  With ``slot_by_group`` the two lists are re-normalised into
+    descending slot blocks so the new row lands inside its own block.
+    """
     rows = tree.get("_data")
     if not isinstance(rows, list):
         return 0
@@ -722,15 +736,45 @@ def _restore_sacred_lands_select_rows(tree: dict) -> int:
         for row in rows
     }
     changed = 0
+    touched: list[int] = []
     for list_id in SACRED_LANDS_TICKET_LISTS:
-        key = (list_id, SACRED_LANDS_SET_GROUP)
-        if key in existing:
-            continue
-        rows.append(
-            {"_equipListId": list_id, "_equipCode": SACRED_LANDS_SET_GROUP}
-        )
-        existing.add(key)
-        changed += 1
+        key = (list_id, SACRED_LANDS_SELECT_CODE)
+        legacy = (list_id, SACRED_LANDS_SET_GROUP)
+        if key not in existing:
+            if legacy in existing:
+                for row in rows:
+                    if (
+                        int(row.get("_equipListId", -1)),
+                        int(row.get("_equipCode", -1)),
+                    ) == legacy:
+                        row["_equipCode"] = SACRED_LANDS_SELECT_CODE
+                        break
+                existing.discard(legacy)
+                changed += 1
+            else:
+                rows.append(
+                    {"_equipListId": list_id, "_equipCode": SACRED_LANDS_SELECT_CODE}
+                )
+                changed += 1
+            existing.add(key)
+        elif legacy in existing:
+            rows[:] = [
+                row
+                for row in rows
+                if (
+                    int(row.get("_equipListId", -1)),
+                    int(row.get("_equipCode", -1)),
+                )
+                != legacy
+            ]
+            existing.discard(legacy)
+            changed += 1
+        touched.append(list_id)
+    if changed and slot_by_group is not None:
+        from core.set_ticket_completion import _normalize_list_blocks
+
+        for list_id in touched:
+            _normalize_list_blocks(rows, list_id, slot_by_group)
     return changed
 
 
@@ -793,7 +837,7 @@ def inspect_sacred_lands_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
                     continue
                 rows = obj.read_typetree().get("_data") or []
                 for row in rows:
-                    if int(row.get("_equipCode", -1)) == SACRED_LANDS_SET_GROUP:
+                    if int(row.get("_equipCode", -1)) == SACRED_LANDS_SELECT_CODE:
                         present.add(int(row.get("_equipListId", -1)))
             lists_found = sum(
                 1 for list_id in SACRED_LANDS_TICKET_LISTS if list_id in present
@@ -1833,6 +1877,15 @@ def _patch_resources_zip_file(
                 and options.sacred_lands_restore
             ):
                 data = archive.read(info.filename)
+                sacred_slot_map = None
+                try:
+                    from core.set_ticket_completion import load_set_slot_map
+
+                    sacred_slot_map = load_set_slot_map(
+                        archive, existing_replacements=replacements
+                    )
+                except Exception:  # noqa: BLE001 - slot map is optional here
+                    sacred_slot_map = None
                 try:
                     clear, k, v = _decrypt_datatable(data)
                     env = UnityPy.load(clear)
@@ -1841,7 +1894,9 @@ def _patch_resources_zip_file(
                         if obj.type.name != "MonoBehaviour":
                             continue
                         tree = obj.read_typetree()
-                        rows_changed = _restore_sacred_lands_select_rows(tree)
+                        rows_changed = _restore_sacred_lands_select_rows(
+                            tree, sacred_slot_map
+                        )
                         if rows_changed:
                             obj.save_typetree(tree)
                             changed += rows_changed

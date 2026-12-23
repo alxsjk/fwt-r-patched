@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from core.apk_tooling import (
+    SACRED_LANDS_SELECT_CODE,
     SACRED_LANDS_SET_GROUP,
     AdbHelper,
     ToolPaths,
@@ -141,15 +142,61 @@ def test_restore_sacred_lands_set_rows_rejects_unknown_grade() -> None:
 
 
 def test_restore_sacred_lands_select_rows_adds_both_tickets() -> None:
+    from core.set_ticket_completion import _decode_select_code
+
     tree = {"_data": [{"_equipListId": 10001, "_equipCode": 4101}]}
     assert _restore_sacred_lands_select_rows(tree) == 2
     added = {
         (row["_equipListId"], row["_equipCode"])
         for row in tree["_data"]
-        if row["_equipCode"] == SACRED_LANDS_SET_GROUP
+        if row["_equipCode"] == SACRED_LANDS_SELECT_CODE
     }
-    assert added == {(10001, SACRED_LANDS_SET_GROUP), (10004, SACRED_LANDS_SET_GROUP)}
+    # The ticket lists store the group id as BCD-hex: 4028 -> 0x4028 = 16424.
+    assert SACRED_LANDS_SELECT_CODE == 16424
+    assert added == {(10001, SACRED_LANDS_SELECT_CODE), (10004, SACRED_LANDS_SELECT_CODE)}
+    assert _decode_select_code(SACRED_LANDS_SELECT_CODE) == SACRED_LANDS_SET_GROUP
     assert _restore_sacred_lands_select_rows(tree) == 0
+
+
+def test_restore_sacred_lands_select_rows_migrates_the_decimal_code_row() -> None:
+    """A table written by the first build (decimal code) is repaired, not duplicated."""
+    tree = {
+        "_data": [
+            {"_equipListId": 10001, "_equipCode": 4101},
+            {"_equipListId": 10001, "_equipCode": SACRED_LANDS_SET_GROUP},
+            {"_equipListId": 10004, "_equipCode": SACRED_LANDS_SET_GROUP},
+        ]
+    }
+    assert _restore_sacred_lands_select_rows(tree) == 2
+    codes = [(row["_equipListId"], row["_equipCode"]) for row in tree["_data"]]
+    assert (10001, SACRED_LANDS_SET_GROUP) not in codes
+    assert (10004, SACRED_LANDS_SET_GROUP) not in codes
+    assert (10001, SACRED_LANDS_SELECT_CODE) in codes
+    assert (10004, SACRED_LANDS_SELECT_CODE) in codes
+    assert len(codes) == 3
+    assert _restore_sacred_lands_select_rows(tree) == 0
+
+
+def test_restore_sacred_lands_select_rows_blocks_are_normalised() -> None:
+    """With a slot map the new row lands inside the slot-IV block."""
+    from core.set_ticket_completion import _decode_select_code, encode_select_code
+
+    slot_by_group = {4028: 4, 4101: 5, 1005: 1, 1006: 1}
+    tree = {
+        "_data": [
+            {"_equipListId": 10001, "_equipCode": encode_select_code(4101)},  # slot 5
+            {"_equipListId": 10001, "_equipCode": encode_select_code(1005)},  # slot 1
+            {"_equipListId": 10001, "_equipCode": encode_select_code(1006)},  # slot 1
+        ]
+    }
+    assert _restore_sacred_lands_select_rows(tree, slot_by_group) == 2
+    seq = [
+        slot_by_group.get(_decode_select_code(row["_equipCode"]), 0)
+        for row in tree["_data"]
+        if row["_equipListId"] == 10001
+    ]
+    assert seq == sorted(seq, reverse=True)
+    assert seq == [5, 4, 1, 1]
 
 
 def test_repack_rejects_identical_paths(tmp_path: Path):

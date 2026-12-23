@@ -20,6 +20,10 @@ This feature adds the missing tier end to end:
   ticket offer.  ``40302`` is the identical twin and stays on sale, so the
   scroll does not become unobtainable; the only package that used ``41302``
   (inactive Christmas pack ``100018``) is repointed to the surviving ``40302``.
+  The rewritten row is also moved into the **Conversion Ticket Shop** tab
+  (``tab_id`` 1204, ``shop_kind`` 6, ``display_order`` "6"): the stock scroll
+  rows carry ``tab_id`` ``-1``, and a row without a tab is never listed, which
+  is why the first 2.5.75 build sold the ticket to nobody.
 
 The ★3 scope is every group with icon art (all 47 do), including the
 hero-exclusive ``4106`` Black Dragon's Armament III (Thanatos only) that the
@@ -88,6 +92,11 @@ SHOP_ROW_TWIN_CODE = "40302"
 SHOP_ROW_STOCK_NAME = "Ⅲ슬롯 장비 소환서"
 SHOP_ROW_STOCK_DESC = "장비를 하나 획득 할 수 있는 소환서 이다."
 SHOP_ROW_PRICE_JEWELRY = 60
+#: Tab the ticket offer is listed in: the Conversion Ticket Shop (``shoplisttable``
+#: id 1204, ``tab_pos`` "4"), the tab that already sells crystal-priced tickets.
+TICKET_TAB_ID = 1204
+TICKET_SHOP_KIND = 6
+TICKET_DISPLAY_ORDER = "6"
 
 #: The only package that listed ``41302`` as content (inactive Christmas pack).
 #: Its three content slots are repointed to the surviving twin ``40302`` so the
@@ -309,7 +318,7 @@ _SHOP_ROW_PATTERN = re.compile(rb'\{[^{}\x00]*?"idx":267010,[^{}\x00]*?\}')
 def _patched_row(row: dict[str, Any]) -> dict[str, Any]:
     patched = dict(row)
     patched.update(
-        shop_kind=49,
+        shop_kind=TICKET_SHOP_KIND,
         item_category=50,
         item_code=str(THREE_STAR_LIST_ID),
         shop_name=[TICKET_NAME_EN] * 5,
@@ -317,6 +326,8 @@ def _patched_row(row: dict[str, Any]) -> dict[str, Any]:
         display_image=TICKET_ICON,
         gacha_weight_no=-1,
         frame=255,
+        tab_id=TICKET_TAB_ID,
+        display_order=TICKET_DISPLAY_ORDER,
     )
     return patched
 

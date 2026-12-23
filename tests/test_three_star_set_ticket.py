@@ -197,7 +197,9 @@ def test_shop_row_rewrite_keeps_the_record_length() -> None:
     end = buf.index(b"}", start) + 1
     row = json.loads(buf[start:end])
     assert end - start == SHOP_ROW_STOCK_BYTES
-    assert row["shop_kind"] == 49
+    assert row["shop_kind"] == 6
+    assert row["tab_id"] == 1204
+    assert row["display_order"] == "6"
     assert row["item_category"] == 50
     assert row["item_code"] == "10014"
     assert row["shop_name"] == [TICKET_NAME_EN] * 5
@@ -219,6 +221,8 @@ def test_shop_row_classification_rejects_unknown_state() -> None:
     assert _classify_shop_row(row) == "stock"
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row state"):
         _classify_shop_row({**row, "shop_kind": 22})
+    with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row state"):
+        _classify_shop_row({**row, "item_code": "1112"})
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row state"):
         _classify_shop_row({**row, "price_jewelry": 70})
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row"):

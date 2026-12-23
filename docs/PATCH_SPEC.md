@@ -272,7 +272,7 @@ Status legend:
 | 30 | `upgrade_no_fail_above_20` | No Upgrade Failure Above +20 | SO | success table `0x6BAE64` | Active/validated (100% for +21..+26, 2026-11-08) |
 | 31 | `limit_break_cost_half` | 50% Limit Break Cost (Gold + Fruit) | SO + assets (`limitbreakcost.unity3d`) | table `0x756CF0`, fields `+16` and `+20` | Removed in 2.5.35; historical only |
 | 32 | `devil_boost_x10` | 10x Devil's Soul EXP Boost | SO | float `0x6C49D8` (2.0 -> 20.0) | Active/validated (31,900 EXP from one EXP Coocoo + Devil's Soul, 2026-11-08) |
-| 33 | `sacred_lands_restore` | Restore Sacred Lands Set | assets (SetItemTable + EquipSelectList) | grade `4028` 1 -> 4 in all localized `setitemtable*.unity3d`; group `4028` added to ★4 lists `10001`/`10004`; critical hash `A6AE…` updated in DEX | Active/validated (device datatables: grade `[4, 4]`, ticket rows present, 2026-11-08) |
+| 33 | `sacred_lands_restore` | Restore Sacred Lands Set | assets (SetItemTable + EquipSelectList) | grade `4028` 1 -> 4 in all localized `setitemtable*.unity3d`; group `4028` added to ★4 lists `10001`/`10004` as BCD-hex code `16424`; critical hash `A6AE…` updated in DEX | Active/validated (device datatables: grade `[4, 4]`, ticket rows present, 2026-11-08) |
 | 34 | `coocoo_level_x2` | Coocoo Level x2 | SO | Coocoo Garden / Pit of Nephthys stage table `0x735488`, 30 rows × 140 bytes, level fields `+68/+72`; 700xxx, 701xxx and 702xxx; final stage 220 -> 440 | Active/validated at runtime (Rock Garden 10 drops 4× level 440, 2026-11-08; 702 tier added for the post-reset bug) |
 | 35 | `ship_parts_90_off` | 90% Off Battleship Parts | SO | `worldboss_ship_part_gold_cost` cost arrays `0x75F790` (30), `0x75F880` (10), `0x75F950` (4), 41 non-zero int64 values, `ceil(cost / 10)` | Active/validated at runtime (part 1→2 charged 500 instead of 5,000 gold; CLI/API alias `--ship-parts-half` / `apply_ship_parts_half`) |
 | 36 | `crystal_skill_90_off` | 90% Off Core Crystal Upgrades | SO + assets | `WORLDBOSS_SHIP_SKILL_LEVELUP` immediate `0x84A2C0` (50 -> 5 Kraken Scales); 29 `crystalskillcost.unity3d` rows (50 -> 5) | Active/validated at runtime (skill 1→2 charged 5 scales, 590 → 585, 2026-11-08) |
@@ -933,7 +933,7 @@ bootstrap's integrity contract must be updated in the same build:
   `setitemtable.unity3d`, `setitemtablechinese.unity3d`,
   `setitemtableenglish.unity3d` and `setitemtablejapanese.unity3d` (the other
   locales fall back to the base table and contain no 4028 rows).
-- `equipselectlist.unity3d` gains `(10001, 4028)` and `(10004, 4028)` for the
+- `equipselectlist.unity3d` gains `(10001, 16424)` and `(10004, 16424)` for the
   ★4 Event/Set selection tickets.
 - The bootstrap independently verifies `equipselectlist.unity3d` against the
   hardcoded DEX hash `A6AE3829…`; the build recomputes it and replaces the
@@ -943,6 +943,16 @@ bootstrap's integrity contract must be updated in the same build:
   and both ticket rows, and the resource bootstrap accepts the patched bundle.
 - Rotation already contains the pair `(4028, 4101)` in
   `fwt_six_star_rotation_pairs`; no rotation table change is needed.
+- **Code fix (`2.5.75` re-cut)**: the first version wrote the decimal group id
+  (`4028`) into `_equipCode` instead of the BCD-hex code the ticket lists use
+  (`int("4028", 16)` = **16424**). `_decode_select_code(4028)` cannot parse
+  `"fbc"` and returns `-1`, so the client showed a blank, scrollable row at the
+  end of both ★4 lists (the ★5/★6 lists were unaffected because only `10001`
+  and `10004` carry the row). `_restore_sacred_lands_select_rows` now writes
+  `SACRED_LANDS_SELECT_CODE`, migrates a row left by the earlier build in place
+  instead of duplicating it, and re-normalises the two lists into descending
+  slot blocks (`_normalize_list_blocks`) when `load_set_slot_map` succeeds; the
+  inspector checks the same code.
 
 #### 34. `coocoo_level_x2` — Coocoo Garden / Pit of Nephthys Level x2
 
@@ -2516,12 +2526,18 @@ handling.
   package with all prices `-1`), so the duplicate copy of the Slot III Equipment Summon Scroll offer
   `41302` (idx `267010`, `shop_kind` 4, `item_category` 19, `item_code` `"1111"`, 60 crystals,
   `limit_type`/`limit_max` 255 = unlimited, `shop_open` `"1"`) is rewritten into the ★3 ticket offer:
-  `shop_kind` 49, `item_category` 50, `item_code` `"10014"`, `shop_name` `★3 Set Selection Ticket` ×5,
+  `shop_kind` 6, `item_category` 50, `item_code` `"10014"`, `shop_name` `★3 Set Selection Ticket` ×5,
   `shop_desc` `Generates a full set of ★3 equipment of your choice.` ×5, `display_image`
-  `15#UI_75_5000_4`, `gacha_weight_no` -1, `frame` 255. The new record is 1,109 bytes against the
-  1,120-byte stock record, so it is padded with 11 trailing spaces inside the JSON object and the
-  compiled catalog keeps its exact length. The identical twin `40302` (display order 10) stays on
-  sale, so the summon scroll does not become unobtainable.
+  `15#UI_75_5000_4`, `gacha_weight_no` -1, `frame` 255. The new record is 1,120 bytes — the same as the
+  stock record, so the compiled catalog keeps its exact length (the trailing spaces inside the JSON
+  object absorb the difference). The identical twin `40302` (display order 10) stays on sale, so the
+  summon scroll does not become unobtainable.
+- **Listed tab (why the first 2.5.75 build showed nothing)**: the stock scroll rows carry `tab_id`
+  `-1`, and the shop window only lists rows whose `tab_id` is a real `shoplisttable` id — 1,859 stock
+  rows share that hidden state. The rewritten row therefore also moves into the **Conversion Ticket
+  Shop** (`tab_id` 1204, `tab_pos` `"4"`, `display_order` `"6"`), the tab that already sells the
+  crystal-priced Slot I–V conversion tickets (rows `69948`-`69952`, orders 1-5). Its icon stays
+  `15#UI_75_5000_4` and the price stays 60 crystals, unlimited.
 - Package repoint: package `100018` (idx `18`, content `["10033","60009","41302","41302","41302"]`,
   used only by the inactive Christmas package 3 offer `70018`) has its three content slots repointed
   to `40302` in the same pass, so no pack changes what it grants. `EXPECTED_PATCH_COUNTS` carries
