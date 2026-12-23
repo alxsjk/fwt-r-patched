@@ -119,6 +119,9 @@ def test_new_rows_land_inside_their_slot_block() -> None:
         for list_id in (10001, 10004)
         for group in (5005, 4001, 3006, 2001, 1005)
     ]
+    # A row appended by another feature (the Sacred Lands restore does this)
+    # must be pulled back into its own block as well.
+    rows.append({"_equipListId": 10001, "_equipCode": encode_select_code(5005)})
     changed = _mutate_ticket_rows(
         rows, {4: (2501, 2504, 2505, 3508, 4503, 5503, 5504)}, slot_by_group=slots
     )
@@ -129,7 +132,8 @@ def test_new_rows_land_inside_their_slot_block() -> None:
             for row in rows
             if row["_equipListId"] == list_id
         ]
-        assert got == [5, 5, 5, 4, 4, 3, 3, 2, 2, 2, 2, 1]
+        esperado = [5, 5, 5, 4, 4, 3, 3, 2, 2, 2, 2, 1]
+        assert got == (esperado if list_id == 10004 else [5, 5, 5, 5, 4, 4, 3, 3, 2, 2, 2, 2, 1])
 
 
 def test_select_codes_use_bcd_hex_group_ids() -> None:

@@ -210,6 +210,28 @@ def _insert_ticket_row(
     rows.insert(position, {"_equipListId": list_id, "_equipCode": code})
 
 
+def _normalize_list_blocks(
+    rows: list[dict[str, Any]],
+    list_id: int,
+    slot_by_group: dict[int, int],
+) -> None:
+    """Stable-sorts one list into descending slot blocks.
+
+    Rows appended by other features (for example the Sacred Lands restore row)
+    also break the block order, so every touched standard list is normalised
+    instead of only the rows this module adds.
+    """
+    positions = [i for i, row in enumerate(rows) if row.get("_equipListId") == list_id]
+    if not positions:
+        return
+    segment = [rows[i] for i in positions]
+    segment.sort(
+        key=lambda row: -slot_by_group.get(_decode_select_code(row.get("_equipCode")), 0)
+    )
+    for index, row in zip(positions, segment, strict=True):
+        rows[index] = row
+
+
 def _mutate_ticket_rows(
     rows: list[dict[str, Any]],
     sets_by_star: dict[int, tuple[int, ...]],
@@ -247,6 +269,10 @@ def _mutate_ticket_rows(
                     )
                 existing.add(key)
                 changed += 1
+    if slot_by_group is not None:
+        for star in sorted(sets_by_star):
+            for list_id in TICKET_LISTS_BY_STAR[star]:
+                _normalize_list_blocks(rows, list_id, slot_by_group)
     return changed
 
 
