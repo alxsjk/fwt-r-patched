@@ -118,13 +118,11 @@ def required_ticket_rows(
     }
 
 
-def _decode_select_code(code: int) -> int:
+def _decode_select_code(code: Any) -> int:
     """Decodes a BCD-hex ``_equipCode`` back to its set group id (or -1)."""
-    if not isinstance(code, int):
-        return -1
     try:
         return int(format(code, "x"))
-    except ValueError:
+    except (TypeError, ValueError):
         return -1
 
 
