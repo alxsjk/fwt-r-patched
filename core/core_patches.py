@@ -2130,7 +2130,8 @@ EVENT_COIN_CAVE_RANGE = (EVENT_COIN_CAVE_VADDR, EVENT_COIN_CAVE_VADDR + EVENT_CO
 EXPECTED_PATCH_COUNTS = {
     "summon_rates": 84 + 144,
     "summon_rates_50_30_20": 84 + 144,
-    "summon_pool_completion": 3,
+    "summon_pool_completion": 2,
+    "tod_hell_six_star_sets": 1,
     "expedition_bonus": len(EXPEDITION_REGIONS) + len(EXPEDITION_CALL_SITES),
     "gene_priority": 141,
     "no_equip_drops": 431,
@@ -2254,6 +2255,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "summon_rates",
     "summon_rates_50_30_20",
     "summon_pool_completion",
+    "tod_hell_six_star_sets",
     "option_max_attributes",
     "trait_max_quality",
     "trait_allow_duplicates",
@@ -2513,6 +2515,7 @@ class PatchOptions:
     summon_rates: bool = False       # 70/20/10 Equipment Summon Rates (70% 4★, 20% 5★, 10% 6★)
     summon_rates_50_30_20: bool = False  # 50/30/20 Equipment Summon Rates (50% 4★, 30% 5★, 20% 6★)
     summon_pool_completion: bool = False  # Append missing non-hero 4★/5★ sets to both summon pools (03.23)
+    tod_hell_six_star_sets: bool = False  # 03.24: ToD-exclusive 6★ rotation pairs (5505/5506/5507), opt-in and outside --all
     expedition_bonus: bool = False   # 10x Expedition Rewards
     english_localization: bool = False  # English UI & localization gates
     event_discount: bool = False     # 90% Event Shop Discount
@@ -7969,6 +7972,12 @@ def validate_patch_options(options: PatchOptions) -> None:
         if not 1 <= options.server_port <= 65535:
             raise ValueError(f"LAN port must be between 1 and 65535 (got {options.server_port})")
 
+    if options.tod_hell_six_star_sets and not options.summon_pool_completion:
+        raise ValueError(
+            "tod_hell_six_star_sets requires summon_pool_completion (03.23): the "
+            "rotation wrapper lives in the same code cave as the pool append stubs."
+        )
+
     if options.alex_awakening and options.allow_unknown:
         raise ValueError("Alex Awakening requires the exact reference build; --force is unsupported.")
     if options.sione_awakening and options.allow_unknown:
@@ -8136,7 +8145,12 @@ def apply_all_patches(
     if options.summon_pool_completion:
         from core.summon_pool_completion import apply_summon_pool_completion
 
-        record("summon_pool_completion", apply_summon_pool_completion(so_buf))
+        pool_hooks = apply_summon_pool_completion(
+            so_buf, include_rotation=options.tod_hell_six_star_sets
+        )
+        record("summon_pool_completion", min(pool_hooks, 2))
+        if pool_hooks == 3:
+            record("tod_hell_six_star_sets", 1)
 
     if options.expedition_bonus:
         record("expedition_bonus", apply_expeditions(so_buf))

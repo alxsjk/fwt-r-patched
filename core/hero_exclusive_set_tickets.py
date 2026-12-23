@@ -34,7 +34,9 @@ from core.set_ticket_completion import (
     HERO_EXCLUSIVE_SETS_BY_STAR,
     _load_rows,
     _mutate_ticket_rows,
+    load_set_slot_map,
     required_ticket_rows,
+    slot_blocks_are_descending,
 )
 
 
@@ -43,9 +45,12 @@ def required_hero_ticket_rows() -> set[tuple[int, int]]:
     return required_ticket_rows(HERO_EXCLUSIVE_SETS_BY_STAR)
 
 
-def _mutate_hero_select_rows(rows: list[dict[str, Any]]) -> int:
+def _mutate_hero_select_rows(
+    rows: list[dict[str, Any]],
+    slot_by_group: dict[int, int] | None = None,
+) -> int:
     """Adds the hero-exclusive set groups to the six selection-ticket lists."""
-    return _mutate_ticket_rows(rows, HERO_EXCLUSIVE_SETS_BY_STAR)
+    return _mutate_ticket_rows(rows, HERO_EXCLUSIVE_SETS_BY_STAR, slot_by_group)
 
 
 def prepare_hero_exclusive_set_tickets_assets(
@@ -61,9 +66,19 @@ def prepare_hero_exclusive_set_tickets_assets(
     source = archive.read(EQUIP_SELECT_PATH)
     if existing_replacements and EQUIP_SELECT_PATH in existing_replacements:
         source = existing_replacements[EQUIP_SELECT_PATH]
+    slot_by_group = load_set_slot_map(
+        archive, existing_replacements=existing_replacements
+    )
 
     def mutate(rows: list[dict[str, Any]]) -> tuple[bool, list[dict[str, Any]]]:
-        return _mutate_hero_select_rows(rows) > 0, rows
+        changed = _mutate_hero_select_rows(rows, slot_by_group) > 0
+        offenders = slot_blocks_are_descending(rows, slot_by_group)
+        if offenders:
+            raise ValueError(
+                "hero-exclusive ticket rows left the slot-block order: "
+                + ", ".join(f"list {lid}" for lid, _ in offenders)
+            )
+        return changed, rows
 
     patched = _save_and_verify_bundle(EQUIP_SELECT_PATH, source, mutate)
     return {EQUIP_SELECT_PATH: patched} if patched is not None else {}
@@ -86,10 +101,23 @@ def inspect_hero_exclusive_set_tickets_assets(
         if missing:
             sample = sorted(missing)[:3]
             return False, f"{len(missing)} of {len(required)} ticket rows missing (e.g. {sample})"
+        slot_note = "slot blocks V..I ordered"
+        try:
+            slot_by_group = load_set_slot_map(archive)
+        except ValueError:
+            slot_note = "slot order not verified (equiptable not in this archive)"
+        else:
+            offenders = slot_blocks_are_descending(rows, slot_by_group)
+            if offenders:
+                return False, (
+                    "selection-ticket lists left the descending slot-block order: "
+                    + ", ".join(f"list {lid}" for lid, _ in offenders)
+                )
         return True, (
             f"6 ticket lists verified: "
             f"{sum(len(g) for g in HERO_EXCLUSIVE_SETS_BY_STAR.values())} "
-            f"hero-exclusive set groups present ({len(required)} rows)"
+            f"hero-exclusive set groups present ({len(required)} rows; "
+            f"{slot_note})"
         )
     except Exception as exc:  # noqa: BLE001
         return False, f"Hero-exclusive ticket check failed: {exc}"

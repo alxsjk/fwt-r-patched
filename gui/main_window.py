@@ -657,6 +657,7 @@ class MainWindow(tk.Tk):
         self.var_hero_exclusive_set_tickets = tk.BooleanVar(value=False)
         self.var_equipment_book_all_sets = tk.BooleanVar(value=True)
         self.var_summon_pool_completion = tk.BooleanVar(value=True)
+        self.var_tod_hell_six_star_sets = tk.BooleanVar(value=False)
         self.var_mp_gem_bonus = tk.BooleanVar(value=False)
         self.var_awake_animation_clips = tk.BooleanVar(value=True)
         self.var_basic_skill_max = tk.BooleanVar(value=True)
@@ -775,6 +776,8 @@ class MainWindow(tk.Tk):
             (self.var_hero_exclusive_set_tickets, "Hero-Exclusive Set Ticket Completion (issue #26, opt-in)", "Adds the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 ★4, 6 ★5, 2 ★6) to the matching Event and Set Selection Ticket lists; stock tickets intentionally exclude these sets, so this option is off by default and NOT included in --all (03.22)"),
             (self.var_equipment_book_all_sets, "Equipment Book: Show Hidden Sets (issue #19)", "Clears the collection-hide flag in equiphidetable only for the five hidden sets with icon art (3801, 4009, 4108, 4113, 5010); the five icon-less cut-content sets (1106, 2107, 3119, 3148, 4801) stay hidden and the loading-screen flag is unchanged (03.21)"),
             (self.var_summon_pool_completion, "Server Summon Pool Completion (issue #24)", "Appends the 24 missing non-hero-exclusive, icon-bearing sets (7 ★4 + 17 ★5) to both the normal and bonus server summon pools, and adds the 3 remaining non-hero ★6 sets to the rotation (58 -> 60 pairs), preserving each category's weight total and keeping every hero-exclusive set out; 1504 is sold in the Gemstone Shop and stays out (03.23)"),
+
+            (self.var_tod_hell_six_star_sets, "Tower-of-Dawn 6★ Rotation Sets (opt-in)", "Adds the three Tower-of-Dawn-exclusive ★★6 sets (5505 Oblivious Past, 5506 Progressive Present, 5507 Changing Future) to the six-star rotation catalogue (58 -> 60 pairs). These sets belong to the Tower-of-Dawn selection ticket and are not meant to be summonable, so this option is off by default, requires Server Summon Pool Completion and is NOT included in --all (03.24)"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
@@ -1861,6 +1864,7 @@ class MainWindow(tk.Tk):
             hero_exclusive_set_tickets=self.var_hero_exclusive_set_tickets.get(),
             equipment_book_all_sets=self.var_equipment_book_all_sets.get(),
             summon_pool_completion=self.var_summon_pool_completion.get(),
+            tod_hell_six_star_sets=self.var_tod_hell_six_star_sets.get(),
             kitty_heros_mark=self.var_kitty_heros_mark.get(),
             mp_gem_bonus=self.var_mp_gem_bonus.get(),
             awake_animation_clips=self.var_awake_animation_clips.get(),

@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.74. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.75. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -64,10 +64,11 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.17 | Guild Raid set buffs (Hail to the Lord! & Peace of Mind) | `--guild-raid-set-buffs` | `guild_raid_set_buffs` | `var_guild_raid_set_buffs` | Yes |
 | 03.18 | Equipment set flat-attribute rebalance (issue #21 multipliers × star factor, rounded up to base 50; MP and MP regen: base 10) | `--equipment-flat-rebalance` | `equipment_flat_rebalance` | `var_equipment_flat_rebalance` | Yes |
 | 03.19 | Equipment set Mastery and Counter-attack flat rebalance (issue #23 multiplier ×2, rounded up to base 50) | `--equipment-mastery-counter-rebalance` | `equipment_mastery_counter_rebalance` | `var_equipment_mastery_counter_rebalance` | Yes |
-| 03.20 | Set selection ticket completion (issue #19 standard missing sets, icon-bearing) | `--set-ticket-completion` | `set_ticket_completion` | `var_set_ticket_completion` | Yes |
+| 03.20 | Set selection ticket completion: 27 icon-bearing sets (7 ★4 + 18 ★5 + 2 ★6) inserted in slot order | `--set-ticket-completion` | `set_ticket_completion` | `var_set_ticket_completion` | Yes |
 | 03.21 | Equipment Book: show icon-bearing hidden sets (issue #19) | `--equipment-book-all-sets` | `equipment_book_all_sets` | `var_equipment_book_all_sets` | Yes |
-| 03.22 | Hero-exclusive set ticket completion (issue #26, opt-in) | `--hero-exclusive-set-tickets` | `hero_exclusive_set_tickets` | `var_hero_exclusive_set_tickets` | No (opt-in; not in `--all`) |
-| 03.23 | Server summon pool completion: 24 non-hero 4★/5★ sets + 3 six-star rotation sets (issue #24) | `--summon-pool-completion` | `summon_pool_completion` | `var_summon_pool_completion` | Yes |
+| 03.22 | Hero-exclusive set ticket completion (6 sets left, issue #26, opt-in) | `--hero-exclusive-set-tickets` | `hero_exclusive_set_tickets` | `var_hero_exclusive_set_tickets` | No (opt-in; not in `--all`) |
+| 03.23 | Server summon pool completion: 24 non-hero 4★/5★ sets (issue #24) | `--summon-pool-completion` | `summon_pool_completion` | `var_summon_pool_completion` | Yes |
+| 03.24 | Tower-of-Dawn 6★ rotation pairs (5505/5506/5507), opt-in, outside --all | `--tod-hell-six-star-sets` | `tod_hell_six_star_sets` | `var_tod_hell_six_star_sets` | No (opt-in; not in `--all`) |
 
 ## 04 — Runes
 

@@ -104,3 +104,28 @@ Feature `03.23` (`summon_pool_completion`) appends the missing **non-hero-exclus
 - Features `03.20`/`03.22`: `core/set_ticket_completion.py` and `core/hero_exclusive_set_tickets.py`; `03.21`: `core/equipment_book_visibility.py`; `03.23`: `core/summon_pool_completion.py` and `core/core_patches.py`.
 - `tests/test_set_ticket_completion.py`, `tests/test_hero_exclusive_set_tickets.py`, `tests/test_equipment_book_visibility.py` and `tests/test_summon_pool_completion.py` cover unit, reference-APK round-trip, icon existence, composition and idempotence.
 - Device validation is still pending.
+
+
+## 2.5.75 — slot-block ordering and the 27-set scope
+
+`equipselectlist` keeps the six ticket lists ordered in **descending equipment-slot
+blocks** (`_equipGrade` V -> I, i.e. `[5,4,3,2,1]`); the ticket window pages through
+those blocks and only renders the sets that have a piece in the selected slot, so
+rows appended at the end of the table produced empty rows and a blank scroll area.
+`_insert_ticket_row` now places every new row at the end of its own slot block, using
+the group -> slot map that `load_set_slot_map` reads from `equiptable.unity3d`.
+`slot_blocks_are_descending` guards the invariant in both `prepare` functions and in
+both asset inspectors.
+
+Current scope (2.5.75):
+
+| feature | star 4 | star 5 | star 6 | sets | rows | in `--all` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `03.20` | 7 | 18 | 2 | 27 | 54 | yes |
+| `03.22` | 1 | 5 | 0 | 6 | 12 | no (opt-in) |
+
+`03.20` star 5 gained the sets that only existed in the Noblesse list `10011`
+(`1502`, `2503`, `3503`, `4502`, `5502`); `4107` (Yeka), `5141` (Nana) and `5142`
+(Camilla) moved from `03.22` to `03.20` because no shop row sells them and the
+duplicate-pack swap could not be applied (the embedded shop catalog only holds two
+unused seven-digit equipment rows).

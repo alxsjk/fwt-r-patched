@@ -7,6 +7,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.75] - 2026-12-23
+
+### Added
+- **Tower-of-Dawn 6★ rotation pairs (`03.24`, `--tod-hell-six-star-sets`, opt-in, NOT in `--all`)**: the three Tower-of-Dawn-exclusive ★6 sets (`5505` Oblivious Past, `5506` Progressive Present, `5507` Changing Future — `equipselectdata` list `10010` `/새벽의 탑 세트 선택권/`) that `03.23` used to force into the six-star rotation now live in their own opt-in feature, which requires `03.23` (same code cave). `include_rotation` threads through `core/summon_pool_completion.py` (`build_code_fragments`, `_expected_hooks`, `summon_pool_completion_active`, `apply_summon_pool_completion`, `inspect_summon_pool_completion`): the default build installs 2 pool hooks, leaves the 58-pair catalogue untouched and reports `2 hooks`; the inspector accepts both layouts. `EXPECTED_PATCH_COUNTS` splits into `summon_pool_completion` 3 -> 2 plus `tod_hell_six_star_sets` 1.
+
+### Changed
+- **`03.20` scope is now 27 sets / 54 rows (7 ★4 + 18 ★5 + 2 ★6)**: adds the five ★5 sets that only existed inside the Noblesse ticket list `10011` (`1502`, `2503`, `3503`, `4502`, `5502`, none of them sold in any shop) and promotes `4107` Yeka Early Archmage Training, `5141` Nana Silver Glowing and `5142` Camilla Summer Rose from the opt-in `03.22` — they have no shop row anywhere. The duplicate-pack swap that would have sold them through the crystal Set Packages (`100283` Camilla, `100209` Yeka) was audited and dropped: the embedded shop catalog has only two unused 7-digit equipment rows (`65032` 19 bytes, `65033` 13 bytes) and six were needed. `03.22` keeps the remaining 6 sets (`2105`, `3504`, `3505`, `3507`, `3521`, `3522`) and stays opt-in.
+- **`03.23` no longer extends the six-star rotation** (catalogue stays at 58 pairs); catalog/doc descriptions updated.
+
+### Fixed
+- **Blank pages in the 4★/5★ selection-ticket lists**: the stock `equipselectlist` ticket lists are ordered in descending equipment-slot blocks (`_equipGrade` V -> I) and the ticket window pages through those blocks, so rows appended at the end of the table corrupted the block arithmetic and the list rendered empty rows/pages. New rows are now inserted inside the block of their own slot (`_insert_ticket_row`), driven by a group -> slot map read from `equiptable.unity3d` (`load_set_slot_map`); both `prepare` functions and both asset inspectors fail when a standard list leaves the `[5,4,3,2,1]` block order. `03.22` shared the defect and is fixed by the same code path. Regression test: `test_new_rows_land_inside_their_slot_block`.
+- `tests/test_gui_feature_parity.py`, `tests/test_cli.py`, `tests/test_gui_option_rules.py`, `tests/test_summon_pool_completion.py`, `tests/test_set_ticket_completion.py`, `tests/test_hero_exclusive_set_tickets.py`: 55 passed, 1 skipped.
+
+
 ## [2.5.74] - 2026-12-23
 
 ### Added

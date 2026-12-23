@@ -574,7 +574,12 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     try:
         from core.summon_pool_completion import inspect_summon_pool_completion
 
+        # 03.24 rotation pairs are opt-in: accept a build without them.
         pool_active, pool_details = inspect_summon_pool_completion(so_bytes)
+        if not pool_active:
+            pool_active, pool_details = inspect_summon_pool_completion(
+                so_bytes, include_rotation=False
+            )
         _feature(
             reports,
             "summon_pool_completion",
@@ -4539,6 +4544,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["summon_rates_50_30_20"] = "Equipment Summon Rates (50/30/20)"
     if options.summon_pool_completion:
         expected["summon_pool_completion"] = "Summon Pool Completion (issue #24)"
+    if getattr(options, "tod_hell_six_star_sets", False):
+        expected["tod_hell_six_star_sets"] = "Tower-of-Dawn 6★ Rotation Sets (03.24)"
     if options.expedition_bonus:
         expected["expedition_bonus"] = "10x Expedition Rewards"
     if options.english_localization:

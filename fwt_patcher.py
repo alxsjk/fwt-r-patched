@@ -334,6 +334,7 @@ def run_cli(args: argparse.Namespace) -> int:
         summon_rates=summon_70_20_10,
         summon_rates_50_30_20=summon_50_30_20,
         summon_pool_completion=(args.all or args.summon_pool_completion),
+        tod_hell_six_star_sets=bool(args.tod_hell_six_star_sets),
         expedition_bonus=(args.all or args.expeditions),
         english_localization=(args.all or args.english),
         event_discount=(args.all or args.event_discount),
@@ -690,6 +691,13 @@ def build_parser() -> argparse.ArgumentParser:
     summon = parser.add_mutually_exclusive_group()
     summon.add_argument("--summon-rates", action="store_true", help="Enable 70/20/10 Summon Rates (70%% 4*, 20%% 5*, 10%% 6*)")
     summon.add_argument("--summon-50-30-20", action="store_true", help="Enable 50/30/20 Summon Rates (50%% 4*, 30%% 5*, 20%% 6*)")
+    parser.add_argument(
+        "--tod-hell-six-star-sets",
+        action="store_true",
+        help="Add the three Tower-of-Dawn-exclusive 6-star sets (5505/5506/5507) to the "
+        "six-star rotation catalogue (03.24). Opt-in, requires --summon-pool-completion, "
+        "NOT included in --all.",
+    )
     parser.add_argument("--summon-pool-completion", action="store_true", help="Append the 24 missing non-hero 4-star/5-star sets (7 + 17) to the normal and bonus server summon pools and add 3 non-hero six-star sets to the rotation (03.23)")
     parser.add_argument("--expeditions", action="store_true", help="Enable 10x Expedition Rewards")
     parser.add_argument("--english", action="store_true", help="Enable English Localization")

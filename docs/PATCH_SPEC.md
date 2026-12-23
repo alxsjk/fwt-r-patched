@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.74`, the authoritative `--all` set is the **102** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`82` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **102** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`82` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -2481,3 +2481,25 @@ handling.
   icon/hero/star audit). Status: **Runtime pending** — device validation still required (a ★4,
   a ★5, a legacy ★5 and one of the new ★6 rotation sets must be pulled from normal and bonus
   summons).
+
+
+## 83. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
+
+- `03.20`/`03.22` insert rows with `_insert_ticket_row` so `equipselectlist` keeps its
+  descending `_equipGrade` blocks; `load_set_slot_map` reads the slot tier from
+  `equiptable.unity3d` (`_setgroupid` -> `_equipGrade`); `slot_blocks_are_descending`
+  is enforced in `prepare_set_ticket_completion_assets`,
+  `prepare_hero_exclusive_set_tickets_assets`, `inspect_set_ticket_completion_assets`
+  and `inspect_hero_exclusive_set_tickets_assets`.
+- `core/summon_pool_completion.py` gained `include_rotation` (default `True`) across
+  `build_code_fragments`, `_expected_hooks`, `summon_pool_completion_active`,
+  `apply_summon_pool_completion` and `inspect_summon_pool_completion`. With the flag
+  off, `apply_*` returns 2 instead of 3 and leaves `ROTATION_PLT_STUB` untouched
+  (`ROTATION_WRAPPER_VADDR`/`ROTATION_PAIR_DATA_VADDR` stay unused inside the same cave).
+- New option `PatchOptions.tod_hell_six_star_sets` (feature `03.24`,
+  `--tod-hell-six-star-sets`, not part of `--all`), validated to require
+  `summon_pool_completion`. `EXPECTED_PATCH_COUNTS` now carries
+  `"summon_pool_completion": 2` and `"tod_hell_six_star_sets": 1`; both are listed in
+  `IDEMPOTENT_PATCHES`.
+- Scope table changes: `MISSING_SETS_BY_STAR` 24 -> 27 sets (54 rows) and
+  `HERO_EXCLUSIVE_SETS_BY_STAR` 9 -> 6 sets.

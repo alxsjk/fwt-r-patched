@@ -50,6 +50,8 @@ import zipfile
 from typing import Any
 
 EQUIP_SELECT_PATH = "files/Resources/datatable/equipselectlist.unity3d"
+#: Equipment table used to read each set's slot tier (``_equipGrade``, I..V).
+EQUIP_TABLE_PATH = "files/Resources/datatable/equiptable.unity3d"
 
 #: star tier -> (event set selection list, regular set selection list)
 TICKET_LISTS_BY_STAR: dict[int, tuple[int, int]] = {
@@ -58,17 +60,21 @@ TICKET_LISTS_BY_STAR: dict[int, tuple[int, int]] = {
     6: (10003, 10006),
 }
 
-#: Default 03.20 scope: standard (non-hero-exclusive) sets with no shop or
-#: other acquisition source and icon art (1504 is sold in the Gemstone Shop;
-#: the four icon-less cut-content groups are excluded).
+#: Default 03.20 scope: sets with no shop or other acquisition source and icon
+#: art (1504 is sold in the Gemstone Shop; the four icon-less cut-content
+#: groups are excluded).  03.25 could not free three unused shop rows to
+#: repoint Camilla's duplicated crystal pack, so the hero-exclusive sets that
+#: have no shop row at all (4107 Yeka, 5141 Nana, 5142 Camilla) moved here from
+#: the opt-in 03.22 scope instead.
 MISSING_SETS_BY_STAR: dict[int, tuple[int, ...]] = {
     4: (
         2501, 2504, 2505, 3508, 4503, 5503, 5504
     ),
     5: (
-        1503, 1505, 1506, 1507, 2106, 3118, 3501, 3801, 4009, 4108, 4504, 5107
+        1502, 1503, 1505, 1506, 1507, 2106, 2503, 3118, 3501, 3503, 3801,
+        4009, 4107, 4108, 4502, 4504, 5107, 5502,
     ),
-    6: (),
+    6: (5141, 5142),
 }
 
 #: Opt-in 03.22 scope: hero-exclusive sets (precondition id 101) with icon art
@@ -76,8 +82,8 @@ MISSING_SETS_BY_STAR: dict[int, tuple[int, ...]] = {
 #: Gemstone Shop / other-shop audit (includes the three outside-audit 5★ sets).
 HERO_EXCLUSIVE_SETS_BY_STAR: dict[int, tuple[int, ...]] = {
     4: (2105,),
-    5: (3504, 3505, 3507, 3521, 3522, 4107),
-    6: (5141, 5142),
+    5: (3504, 3505, 3507, 3521, 3522),
+    6: (),
 }
 
 #: Combined 03.20 + 03.22 ticket scope exposed after the issue #26 audit.
@@ -112,11 +118,111 @@ def required_ticket_rows(
     }
 
 
+def _decode_select_code(code: int) -> int:
+    """Decodes a BCD-hex ``_equipCode`` back to its set group id (or -1)."""
+    if not isinstance(code, int):
+        return -1
+    try:
+        return int(format(code, "x"))
+    except ValueError:
+        return -1
+
+
+def load_set_slot_map(
+    archive: zipfile.ZipFile,
+    *,
+    existing_replacements: dict[str, bytes] | None = None,
+) -> dict[int, int]:
+    """Maps set group id -> slot tier (``I``..``V``) from ``equiptable``.
+
+    The stock selection-ticket lists are ordered in descending slot blocks
+    (slot V first, then IV, III, II, I).  The ticket window pages through those
+    blocks, so rows added out of order render as blank pages: new rows must be
+    inserted inside the block of their own slot instead of being appended.
+    """
+    if EQUIP_TABLE_PATH not in archive.namelist():
+        raise ValueError(f"missing {EQUIP_TABLE_PATH} in the resource archive")
+    source = archive.read(EQUIP_TABLE_PATH)
+    if existing_replacements and EQUIP_TABLE_PATH in existing_replacements:
+        source = existing_replacements[EQUIP_TABLE_PATH]
+    slots: dict[int, int] = {}
+    for row in _load_rows(source):
+        group = row.get("_setgroupid")
+        grade = row.get("_equipGrade")
+        if isinstance(group, int) and group > 0 and isinstance(grade, int):
+            slots[group] = max(slots.get(group, 0), grade)
+    if not slots:
+        raise ValueError("equiptable produced no set slot tiers")
+    return slots
+
+
+def slot_blocks_are_descending(
+    rows: list[dict[str, Any]],
+    slot_by_group: dict[int, int],
+) -> list[tuple[int, list[int]]]:
+    """Returns every standard list whose slot blocks are not monotonic.
+
+    Each listed entry is ``(list id, slots in row order)``.
+    """
+    offenders: list[tuple[int, list[int]]] = []
+    standard = {
+        list_id for pair in TICKET_LISTS_BY_STAR.values() for list_id in pair
+    }
+    by_list: dict[int, list[int]] = {}
+    for row in rows:
+        list_id = row.get("_equipListId")
+        if list_id not in standard:
+            continue
+        group = _decode_select_code(row.get("_equipCode", -1))
+        by_list.setdefault(list_id, []).append(slot_by_group.get(group, 0))
+    for list_id, slots in sorted(by_list.items()):
+        if any(slots[i] < slots[i + 1] for i in range(len(slots) - 1)):
+            offenders.append((list_id, slots))
+    return offenders
+
+
+def _insert_ticket_row(
+    rows: list[dict[str, Any]],
+    list_id: int,
+    code: int,
+    slot: int,
+    slot_by_group: dict[int, int],
+) -> None:
+    """Inserts a row at the end of its list/slot block, keeping blocks ordered."""
+    positions = [i for i, row in enumerate(rows) if row.get("_equipListId") == list_id]
+    if not positions:
+        rows.append({"_equipListId": list_id, "_equipCode": code})
+        return
+    first, last = positions[0], positions[-1]
+    last_same_slot: int | None = None
+    first_lower_slot: int | None = None
+    for index in range(first, last + 1):
+        row_group = _decode_select_code(rows[index].get("_equipCode", -1))
+        row_slot = slot_by_group.get(row_group, 0)
+        if row_slot == slot:
+            last_same_slot = index
+        elif row_slot < slot and first_lower_slot is None:
+            first_lower_slot = index
+    if last_same_slot is not None:
+        position = last_same_slot + 1
+    elif first_lower_slot is not None:
+        position = first_lower_slot
+    else:
+        position = last + 1
+    rows.insert(position, {"_equipListId": list_id, "_equipCode": code})
+
+
 def _mutate_ticket_rows(
     rows: list[dict[str, Any]],
     sets_by_star: dict[int, tuple[int, ...]],
+    slot_by_group: dict[int, int] | None = None,
 ) -> int:
-    """Adds ``sets_by_star`` to the six selection-ticket lists."""
+    """Adds ``sets_by_star`` to the six selection-ticket lists.
+
+    With ``slot_by_group`` the new rows are inserted into the slot block of
+    their own set; without it they are appended (legacy order, kept only for
+    callers that do not have the equipment table at hand).
+    """
     existing: set[tuple[int, int]] = set()
     for row in rows:
         list_id = row.get("_equipListId")
@@ -131,15 +237,27 @@ def _mutate_ticket_rows(
                 key = (list_id, encode_select_code(group_id))
                 if key in existing:
                     continue
-                rows.append({"_equipListId": list_id, "_equipCode": key[1]})
+                if slot_by_group is None:
+                    rows.append({"_equipListId": list_id, "_equipCode": key[1]})
+                else:
+                    _insert_ticket_row(
+                        rows,
+                        list_id,
+                        key[1],
+                        slot_by_group.get(group_id, 0),
+                        slot_by_group,
+                    )
                 existing.add(key)
                 changed += 1
     return changed
 
 
-def _mutate_select_rows(rows: list[dict[str, Any]]) -> int:
+def _mutate_select_rows(
+    rows: list[dict[str, Any]],
+    slot_by_group: dict[int, int] | None = None,
+) -> int:
     """Adds the standard missing set groups to the six selection-ticket lists."""
-    return _mutate_ticket_rows(rows, MISSING_SETS_BY_STAR)
+    return _mutate_ticket_rows(rows, MISSING_SETS_BY_STAR, slot_by_group)
 
 
 def prepare_set_ticket_completion_assets(
@@ -155,9 +273,19 @@ def prepare_set_ticket_completion_assets(
     source = archive.read(EQUIP_SELECT_PATH)
     if existing_replacements and EQUIP_SELECT_PATH in existing_replacements:
         source = existing_replacements[EQUIP_SELECT_PATH]
+    slot_by_group = load_set_slot_map(
+        archive, existing_replacements=existing_replacements
+    )
 
     def mutate(rows: list[dict[str, Any]]) -> tuple[bool, list[dict[str, Any]]]:
-        return _mutate_select_rows(rows) > 0, rows
+        changed = _mutate_select_rows(rows, slot_by_group) > 0
+        offenders = slot_blocks_are_descending(rows, slot_by_group)
+        if offenders:
+            raise ValueError(
+                "ticket rows left the slot-block order: "
+                + ", ".join(f"list {lid}" for lid, _ in offenders)
+            )
+        return changed, rows
 
     patched = _save_and_verify_bundle(EQUIP_SELECT_PATH, source, mutate)
     return {EQUIP_SELECT_PATH: patched} if patched is not None else {}
@@ -192,9 +320,22 @@ def inspect_set_ticket_completion_assets(
         if missing:
             sample = sorted(missing)[:3]
             return False, f"{len(missing)} of {len(required)} ticket rows missing (e.g. {sample})"
+        slot_note = "slot blocks V..I ordered"
+        try:
+            slot_by_group = load_set_slot_map(archive)
+        except ValueError:
+            slot_note = "slot order not verified (equiptable not in this archive)"
+        else:
+            offenders = slot_blocks_are_descending(rows, slot_by_group)
+            if offenders:
+                return False, (
+                    "selection-ticket lists left the descending slot-block order: "
+                    + ", ".join(f"list {lid}" for lid, _ in offenders)
+                )
         return True, (
             f"6 ticket lists verified: {sum(len(g) for g in MISSING_SETS_BY_STAR.values())} "
             f"standard missing set groups present ({len(required)} rows; "
+            f"{slot_note}; "
             "03.22 hero-exclusive sets validated separately)"
         )
     except Exception as exc:  # noqa: BLE001

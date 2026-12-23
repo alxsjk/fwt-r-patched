@@ -180,7 +180,7 @@ def _save_restore(body: str) -> str:
 
 
 @lru_cache(maxsize=1)
-def build_code_fragments() -> tuple[tuple[int, bytes], ...]:
+def build_code_fragments(include_rotation: bool = True) -> tuple[tuple[int, bytes], ...]:
     """Returns the assembled code/data fragments as ``(vaddr, bytes)``."""
     bonus_stub = _asm(
         f"""
@@ -310,12 +310,14 @@ def build_code_fragments() -> tuple[tuple[int, bytes], ...]:
     rotation_blob += ROTATION_PAIR_DATA
     if ROTATION_PAIR_DATA_VADDR + len(ROTATION_PAIR_DATA) > CODE_CAVE_END:
         raise RuntimeError("summon_pool_completion rotation data exceeds the code cave")
-    return (
+    fragments = (
         (BONUS_STUB_VADDR, bonus_stub),
         (NORMAL_STUB_VADDR, normal_stub),
         (EXTEND_VADDR, extend_pool),
-        (ROTATION_WRAPPER_VADDR, rotation_blob),
     )
+    if not include_rotation:
+        return fragments
+    return fragments + ((ROTATION_WRAPPER_VADDR, rotation_blob),)
 
 
 def build_descriptor_bytes() -> bytes:
@@ -335,27 +337,33 @@ def _hook_bytes(seg_offset: Callable[[int], int], buf: bytes | bytearray) -> byt
     return bytes(buf[offset:offset + 4])
 
 
-def _expected_hooks() -> tuple[bytes, bytes, bytes]:
+def _expected_hooks(include_rotation: bool = True) -> tuple[bytes, bytes, bytes]:
+    """Returns the three hook branches; the rotation branch is empty when off."""
     return (
         _branch(BONUS_HOOK_SITE, BONUS_STUB_VADDR),
         _branch(NORMAL_HOOK_SITE, NORMAL_STUB_VADDR),
-        _branch(ROTATION_PLT_STUB, ROTATION_WRAPPER_VADDR),
+        _branch(ROTATION_PLT_STUB, ROTATION_WRAPPER_VADDR) if include_rotation else b"",
     )
 
 
-def summon_pool_completion_active(buf: bytes | bytearray) -> bool:
-    """Returns True when both pool hooks and the rotation hook are installed."""
+def summon_pool_completion_active(
+    buf: bytes | bytearray,
+    include_rotation: bool = True,
+) -> bool:
+    """Returns True when the pool hooks (and the rotation hook, when on) are installed."""
     from core.core_patches import seg_offset
 
-    bonus_expected, normal_expected, rotation_expected = _expected_hooks()
+    bonus_expected, normal_expected, rotation_expected = _expected_hooks(include_rotation)
     bonus_off = seg_offset(BONUS_HOOK_SITE)
     normal_off = seg_offset(NORMAL_HOOK_SITE)
     rotation_off = seg_offset(ROTATION_PLT_STUB)
-    return (
+    pools_installed = (
         bytes(buf[bonus_off:bonus_off + 4]) == bonus_expected
         and bytes(buf[normal_off:normal_off + 4]) == normal_expected
-        and bytes(buf[rotation_off:rotation_off + 4]) == rotation_expected
     )
+    if not rotation_expected:
+        return pools_installed
+    return pools_installed and bytes(buf[rotation_off:rotation_off + 4]) == rotation_expected
 
 
 def summon_pool_completion_extra_weights(
@@ -368,7 +376,7 @@ def summon_pool_completion_extra_weights(
     """
     from core.core_patches import seg_offset
 
-    if not summon_pool_completion_active(buf):
+    if not summon_pool_completion_active(buf, include_rotation=False):
         return None
     result: dict[str, dict[int, list[tuple[int, int]]]] = {
         "bonus": {3: [], 4: []},
@@ -406,28 +414,34 @@ def _apportion(weights: list[int], total: int) -> list[int]:
     return [value + (1 if index in winners else 0) for index, (value, _) in enumerate(parts)]
 
 
-def apply_summon_pool_completion(buf: bytearray) -> int:
-    """Appends the non-hero set rows to both summon pools; returns hook count."""
+def apply_summon_pool_completion(buf: bytearray, include_rotation: bool = True) -> int:
+    """Appends the non-hero set rows to both summon pools; returns hook count.
+
+    ``include_rotation=False`` leaves the six-star rotation catalogue untouched
+    (the ToD-exclusive pairs are an opt-in feature, 03.24).
+    """
     from core.core_patches import SUMMON_POOLS, seg_offset
 
-    bonus_expected, normal_expected, rotation_expected = _expected_hooks()
+    bonus_expected, normal_expected, rotation_expected = _expected_hooks(include_rotation)
     bonus_off = seg_offset(BONUS_HOOK_SITE)
     normal_off = seg_offset(NORMAL_HOOK_SITE)
     rotation_off = seg_offset(ROTATION_PLT_STUB)
     bonus_current = bytes(buf[bonus_off:bonus_off + 4])
     normal_current = bytes(buf[normal_off:normal_off + 4])
     rotation_current = bytes(buf[rotation_off:rotation_off + 4])
-    if (
-        bonus_current == bonus_expected
-        and normal_current == normal_expected
-        and rotation_current == rotation_expected
-    ):
+    pools_installed = (
+        bonus_current == bonus_expected and normal_current == normal_expected
+    )
+    rotation_installed = (
+        not rotation_expected or rotation_current == rotation_expected
+    )
+    if pools_installed and rotation_installed:
         return 0
     if bonus_current != BONUS_HOOK_ORIGINAL:
         raise ValueError(f"Unexpected bonus summon-pool hook bytes: {bonus_current.hex()}")
     if normal_current != NORMAL_HOOK_ORIGINAL:
         raise ValueError(f"Unexpected normal summon-pool hook bytes: {normal_current.hex()}")
-    if rotation_current != ROTATION_PLT_ORIGINAL:
+    if rotation_expected and rotation_current != ROTATION_PLT_ORIGINAL:
         raise ValueError(f"Unexpected rotation PLT hook bytes: {rotation_current.hex()}")
 
     pool_weights: dict[str, list[int]] = {}
@@ -476,20 +490,25 @@ def apply_summon_pool_completion(buf: bytearray) -> int:
         struct.pack_into("<i", data, NORMAL_WEIGHTS_OFFSET + index * 4, weight)
     data_offset = seg_offset(DATA_CAVE_START)
     buf[data_offset:data_offset + len(data)] = data
-    for vaddr, fragment in build_code_fragments():
+    for vaddr, fragment in build_code_fragments(include_rotation):
         offset = seg_offset(vaddr)
         buf[offset:offset + len(fragment)] = fragment
     buf[bonus_off:bonus_off + 4] = bonus_expected
     buf[normal_off:normal_off + 4] = normal_expected
-    buf[rotation_off:rotation_off + 4] = rotation_expected
-    return 3
+    if rotation_expected:
+        buf[rotation_off:rotation_off + 4] = rotation_expected
+        return 3
+    return 2
 
 
-def inspect_summon_pool_completion(buf: bytes | bytearray) -> tuple[bool, str]:
+def inspect_summon_pool_completion(
+    buf: bytes | bytearray,
+    include_rotation: bool = True,
+) -> tuple[bool, str]:
     """Independently validates the pool-completion hooks, cave and weights."""
     from core.core_patches import seg_offset
 
-    bonus_expected, normal_expected, rotation_expected = _expected_hooks()
+    bonus_expected, normal_expected, rotation_expected = _expected_hooks(include_rotation)
     bonus_off = seg_offset(BONUS_HOOK_SITE)
     normal_off = seg_offset(NORMAL_HOOK_SITE)
     rotation_off = seg_offset(ROTATION_PLT_STUB)
@@ -497,9 +516,9 @@ def inspect_summon_pool_completion(buf: bytes | bytearray) -> tuple[bool, str]:
         return False, "bonus pool append hook not installed"
     if bytes(buf[normal_off:normal_off + 4]) != normal_expected:
         return False, "normal pool append hook not installed"
-    if bytes(buf[rotation_off:rotation_off + 4]) != rotation_expected:
+    if rotation_expected and bytes(buf[rotation_off:rotation_off + 4]) != rotation_expected:
         return False, "six-star rotation hook not installed"
-    for vaddr, fragment in build_code_fragments():
+    for vaddr, fragment in build_code_fragments(include_rotation):
         offset = seg_offset(vaddr)
         if bytes(buf[offset:offset + len(fragment)]) != fragment:
             return False, f"summon-pool cave code mismatch at 0x{vaddr:x}"
@@ -515,8 +534,14 @@ def inspect_summon_pool_completion(buf: bytes | bytearray) -> tuple[bool, str]:
     total_rows = sum(len(entries) for group in extras.values() for entries in group.values())
     if total_rows != NEW_ROW_COUNT * 2:
         return False, f"expected {NEW_ROW_COUNT * 2} appended rows, found {total_rows}"
+    rotation_text = (
+        f" and {len(ROTATION_NEW_PAIRS)} new rotation pairs (58 -> 60)"
+        if rotation_expected
+        else " (rotation catalogue untouched)"
+    )
+    hooks = "3 hooks" if rotation_expected else "2 hooks"
     return True, (
-        f"3 hooks verified: {NEW_ROW_COUNT} non-hero set groups appended to "
-        f"normal and bonus pools (7 x 4-star, 17 x 5-star) and "
-        f"{len(ROTATION_NEW_PAIRS)} new rotation pairs (58 -> 60)"
+        f"{hooks} verified: {NEW_ROW_COUNT} non-hero set groups appended to "
+        f"normal and bonus pools (7 x 4-star, 17 x 5-star)"
+        f"{rotation_text}"
     )
