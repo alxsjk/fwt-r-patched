@@ -102,6 +102,8 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB37724..0xB37B4C` | 1,064 B | `itanium_demangle::FoldExpr::printLeft` | `soulgear_enhance_max` (`03.13`: Soul Gear Enhance remaining-cost accumulator at `0x8B2E80`, 60 B used) |
 | `0xB3B608..0xB3BA84` | 1,148 B | `itanium_demangle::FunctionEncoding::printRight` | `basic_skill_max` (`13.06`: `SKILL_LEVELUP_CREATURE` single-type capped jump at `0x800E40` + no-mix split at `0x8C4CF0`, 592 B used) |
 | `0xB3BC10..0xB3C16C` | 1,372 B | `itanium_demangle::AbstractManglingParser::parseFunctionType` (`0xB3BC10..0xB3C220`; `0xB3C16C..0xB3C220` 180 B free tail) | `guild_raid_mercenary_gems` (07.14: boot word `0xAB3364` -> `0xB3BD7C` self-relocating dual installer + `0xB3BC10..0xB3BCBC` capture stub for `0x16041B4..0x16041C0` + `0xB3BCBC..0xB3BD3C` remap stub for `0x1EF0168` + `0xB3BD40..0xB3BD7C` replay buffers & idempotence flag) |
+| `0xB3C220..0xB3C638` | 1,048 B | `itanium_demangle::AbstractManglingParser::parseQualifiedType` | `summon_pool_completion` (`03.23`: bonus stub `0xB3C220`, normal stub `0xB3C2A0`, shared append routine `0xB3C320`, rotation wrapper `0xB3C3E4` + pair data at `0xB3C5C0`; fragments end at `0xB3C5E0`, 88 B tail reserved) |
+| `0xB3D5E0..0xB3D9FC` | 1,052 B | `itanium_demangle::FunctionType::printRight` free tail after `friend_delete_limit` (`0xB3D544..0xB3D5E0`) | `summon_pool_completion` (`03.23`: 24 x 16 B descriptors at `0xB3D5E0` + bonus weight array at `0xB3D760` + normal weight array at `0xB3D7C0`; 576 B used) |
 
 ### Writable Scratch Slots
 
@@ -403,6 +405,22 @@ rewrites client RVAs `0x1C3F904` (`cmp w0, #5` -> `#500`) and `0x1C40938`
 PC-relative addressing or literal loads in the body; the 2-entry
 `(rva, expected, replacement)` table follows the code at
 `0xB3D5C8..0xB3D5E0`.
+
+### Summon Pool Completion (03.23)
+
+`summon_pool_completion` uses two remaining audited ranges with no runtime
+`mprotect`: `0xB3C220..0xB3C638` (`parseQualifiedType`, 1,048 B) for the two
+post-construction pool hooks, the shared append routine and the six-star
+rotation wrapper (`0xB3C3E4`, pair data at `0xB3C5C0`), and the 1,052-byte
+`FunctionType::printRight` tail `0xB3D5E0..0xB3D9FC` (immediately after
+`friend_delete_limit`) for 24 x 16-byte descriptors and two 24 x 4-byte weight
+arrays. Pool hook sites are `0x9A6A28` (`b 0x9A7004`, bonus vector) and
+`0x9A6FFC` (`adrp x24, #0xBDC000`, normal vector), inside
+`grant_set_equip_summon_json` (`0x9A6918`). The rotation hook replaces the
+first instruction of the `fwt_six_star_rotation_pairs` PLT stub (`0xB46160`)
+with a branch to the wrapper; the wrapper calls the unmodified stock function
+(`0xA82678`) and reallocates its 58-pair vector to 60 pairs. No new ELF
+relocations are written.
 
 ### Hero EXP Cap & Limit Break Floor (08.06)
 

@@ -6,13 +6,21 @@ those, 81 are **hero-exclusive** sets: their ``setitemtable`` rows carry
 so they only activate for one specific hero.  The stock selection-ticket lists
 contain no precondition-101 rows.
 
-The original 03.20 implementation added all 105 sets to the tickets, which
-reintroduced the 81 hero-exclusive sets.  03.20 now adds only the 24 standard
-sets, and this feature restores the 81 hero-exclusive sets for users who want
-them.  It is deliberately opt-in and excluded from ``--all``.
+Issue #26 established the cut-content rule: a set is never exposed without
+icon art.  The all-shop rule excludes every hero-exclusive set sold in the
+Premium Shop or any other shop (packs, Gemstone Shop, ancient-coin shop and
+the other shop rows).  The opt-in scope is therefore **9 hero-exclusive
+sets**:
 
-Scope: 1 x 4-star, 11 x 5-star and 69 x 6-star hero-exclusive sets (81 groups,
-162 rows across the six set-ticket lists).  Existing rows and the 03.20
+* 1 x 4-star (``2105``);
+* 6 x 5-star (``3504``, ``3505``, ``3507``, ``3521``, ``3522``, ``4107``);
+* 2 x 6-star (``5141``, ``5142``).
+
+``3504`` Mad Scientist, ``3505`` Vivid Claw Mark and ``3507`` Heir of Flesh
+and Blood are outside the original 105-set audit but have no Premium Shop or
+other shop entry, so they join the hero-exclusive ticket scope.  ``3148`` has no
+icon art, ``4106`` is a 3-star set (no 3-star ticket tier), and the other 74
+hero-exclusive sets retain their shop sources.  Existing rows and the 03.20
 standard rows are preserved, and the two features compose when both are
 enabled.
 """

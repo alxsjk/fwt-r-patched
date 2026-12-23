@@ -2,20 +2,35 @@
 
 Issue #19 audit: after ``specialgachalist``, all 13 ``equipselectlist`` lists,
 ``equipreward`` and the offline server's six-star rotation pairs are taken into
-account, 105 named sets still have no known acquisition source.  The audit
-splits them into two groups:
+account, 105 named sets still have no known acquisition source.  Issue #26
+established the cut-content rule: a set group is only exposed when its icon
+art exists (``files/Resources/illust/item/<_itemImage.lower()>.unity3d``).
+Five audited sets have no icon bundle for any of their items: standard groups
+``1106``, ``2107``, ``3119`` and ``4801``, plus hero-exclusive ``3148``.
 
-* 24 standard sets (11 x 4-star, 13 x 5-star) — added by this default feature;
-* 81 hero-exclusive sets (1 x 4-star, 11 x 5-star, all 69 x 6-star), identified
-  by ``setitemtable._setPreconditionid == 101`` ("Ildo only", "Taehwa only",
-  ...) — added only by the opt-in feature 03.22 in
-  :mod:`core.hero_exclusive_set_tickets`.
+The original 105-set audit splits into:
+
+* 24 standard sets (11 x 4-star, 13 x 5-star) — four icon-less groups
+  (``1106``, ``2107``, ``3119``, ``4801``) are cut content and ``1504``
+  Here Comes the Super Rookie! is sold in the Gemstone Shop, leaving **19**
+  standard sets (7 x 4-star, 12 x 5-star) added by this default feature;
+* 81 hero-exclusive sets (1 x 4-star, 11 x 5-star, all 69 x 6-star),
+  identified by ``setitemtable._setPreconditionid == 101`` ("Ildo only",
+  "Taehwa only", ...).  The rule is: include every hero-exclusive set with
+  icon art that is not sold in the Premium Shop or any other shop.  This adds
+  the six audited hero-exclusive sets with no shop source (``2105`` 4-star,
+  ``3521``/``3522``/``4107`` 5-star, ``5141``/``5142`` 6-star) plus three
+  outside-audit 5-star groups that also have no shop entry (``3504`` Mad
+  Scientist, ``3505`` Vivid Claw Mark, ``3507`` Heir of Flesh and Blood) to
+  the opt-in feature 03.22: **9 hero-exclusive sets**.  ``3148`` has no icon
+  art, ``4106`` is a 3-star set with no 3-star ticket tier, and the other 74
+  hero-exclusive sets have a Premium Shop or coin-shop source, so they stay
+  out.
 
 The stock ticket lists intentionally contain no hero-exclusive sets, so this
 split restores that behaviour for the default build.  The server-side summon
-pool and rotation catalogs are hardcoded in ``libfwt_local_server.so`` and are
-deliberately out of scope for this datatable-only feature; their extension is
-tracked as a follow-up.
+pool and rotation catalogs were extended separately by the summon-pool
+feature; this module remains datatable-only.
 
 Feature 03.20 adds each standard missing set group to its two matching
 selection-ticket lists (event and regular) in ``equipselectlist.unity3d``:
@@ -43,33 +58,29 @@ TICKET_LISTS_BY_STAR: dict[int, tuple[int, int]] = {
     6: (10003, 10006),
 }
 
-#: Default 03.20 scope: standard (non-hero-exclusive) sets with no known source.
+#: Default 03.20 scope: standard (non-hero-exclusive) sets with no shop or
+#: other acquisition source and icon art (1504 is sold in the Gemstone Shop;
+#: the four icon-less cut-content groups are excluded).
 MISSING_SETS_BY_STAR: dict[int, tuple[int, ...]] = {
     4: (
-        1106, 1504, 2107, 2501, 2504, 2505, 3119, 3508, 4503, 5503, 5504
+        2501, 2504, 2505, 3508, 4503, 5503, 5504
     ),
     5: (
-        1503, 1505, 1506, 1507, 2106, 3118, 3501, 3801, 4009, 4108, 4504, 4801, 5107
+        1503, 1505, 1506, 1507, 2106, 3118, 3501, 3801, 4009, 4108, 4504, 5107
     ),
     6: (),
 }
 
-#: Opt-in 03.22 scope: hero-exclusive missing sets (precondition id 101).
+#: Opt-in 03.22 scope: hero-exclusive sets (precondition id 101) with icon art
+#: and no Premium Shop or other shop source; 9 sets after issue #26 and the
+#: Gemstone Shop / other-shop audit (includes the three outside-audit 5★ sets).
 HERO_EXCLUSIVE_SETS_BY_STAR: dict[int, tuple[int, ...]] = {
     4: (2105,),
-    5: (
-        3506, 3514, 3517, 3518, 3521, 3522, 3803, 4107, 4505, 4506, 5105
-    ),
-    6: (
-        3101, 3102, 3103, 3104, 3109, 3110, 3111, 3112, 3113, 3114, 3115, 3116, 3117, 3124, 3126,
-        3127, 3128, 3131, 3132, 3133, 3134, 3141, 3145, 3146, 3147, 3148, 3509, 3510, 3511, 3512,
-        3513, 3515, 3516, 3519, 3520, 3523, 3524, 3525, 3526, 3802, 4121, 5120, 5121, 5123, 5124,
-        5125, 5126, 5127, 5128, 5129, 5130, 5131, 5132, 5133, 5134, 5135, 5136, 5137, 5138, 5139,
-        5140, 5141, 5142, 5550, 5551, 5552, 5553, 5556, 5557
-    ),
+    5: (3504, 3505, 3507, 3521, 3522, 4107),
+    6: (5141, 5142),
 }
 
-#: The full 105-set audit (03.20 standard + 03.22 hero-exclusive).
+#: Combined 03.20 + 03.22 ticket scope exposed after the issue #26 audit.
 AUDITED_MISSING_SETS_BY_STAR: dict[int, tuple[int, ...]] = {
     star: tuple(
         sorted(

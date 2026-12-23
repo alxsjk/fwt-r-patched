@@ -13,6 +13,8 @@ from core.core_patches import PatchOptions
 from core.equipment_book_visibility import (
     EQUIP_HIDE_PATH,
     HIDDEN_SET_CODES,
+    ICON_LESS_HIDDEN_SET_CODES,
+    VISIBLE_HIDDEN_SET_CODES,
     _mutate_hide_rows,
     inspect_equipment_book_visibility_assets,
     prepare_equipment_book_visibility_assets,
@@ -28,14 +30,20 @@ def _rows(collection: int = 1) -> list[dict[str, Any]]:
     return rows
 
 
-def test_clears_every_collection_hide_flag_and_preserves_loading_flag() -> None:
+def test_clears_only_the_icon_bearing_hidden_sets_and_keeps_cut_content_hidden() -> None:
     rows = _rows()
     changed = _mutate_hide_rows(rows)
-    assert changed == len(HIDDEN_SET_CODES)
+    assert changed == len(VISIBLE_HIDDEN_SET_CODES) == 5
     assert len(rows) == len(HIDDEN_SET_CODES) + 1
-    assert all(row["_collection"] == 0 for row in rows)
-    assert all(row["_loading"] == 1 for row in rows)
-    assert all(row["_type"] == 1 for row in rows)
+    for row in rows:
+        if row["_equipId"] in VISIBLE_HIDDEN_SET_CODES:
+            assert row["_collection"] == 0
+        elif row["_equipId"] in ICON_LESS_HIDDEN_SET_CODES:
+            assert row["_collection"] == 1
+        else:
+            assert row["_collection"] == 0
+        assert row["_loading"] == 1
+        assert row["_type"] == 1
 
 
 def test_mutation_is_idempotent() -> None:
@@ -46,7 +54,7 @@ def test_mutation_is_idempotent() -> None:
     assert rows == snapshot
 
 
-def test_mutation_rejects_missing_or_malformed_rows() -> None:
+def test_mutation_rejects_missing_malformed_or_unhidden_cut_rows() -> None:
     rows = _rows()
     rows.pop(0)
     with pytest.raises(ValueError, match="missing hidden set rows"):
@@ -58,6 +66,13 @@ def test_mutation_rejects_missing_or_malformed_rows() -> None:
     rows = _rows()
     rows[0]["_type"] = 2
     with pytest.raises(ValueError, match="unexpected equiphidetable row type"):
+        _mutate_hide_rows(rows)
+    rows = _rows()
+    cut_code = next(iter(ICON_LESS_HIDDEN_SET_CODES))
+    for row in rows:
+        if row["_equipId"] == cut_code:
+            row["_collection"] = 0
+    with pytest.raises(ValueError, match="icon-less cut-content set row must stay hidden"):
         _mutate_hide_rows(rows)
 
 

@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.73`, the authoritative `--all` set is the **99** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`81` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.74`, the authoritative `--all` set is the **102** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`82` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -327,9 +327,10 @@ Status legend:
 | 76 | `hp_percent_buff_caps` | HP-Percent Buff Caps (Attack ×25, Defense ×2) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Caps `37163009` / `37031937` 15,000 -> 375,000; `37163010` / `37163012` / `156242021` 10,000 -> 250,000; `37097473` 5,000 -> 10,000; `156242020` 6,000 -> 12,000; clones `37163013` / `37031938` / `37097474` for playable-only (`1083155` / `2299025` keep the stock rows); cap literals rewritten in the ten affected tooltips per locale (German/Spanish placeholders kept) | Active (`13.07`, included in `--all`; no client-code changes) |
 | 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 378 flat set effect rows in 266 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up in display units to the next multiple of 50 (Flat MP and MP regen: next multiple of 10), plus the 32 `_maxParameterValue` stacking caps (rounded with their row); five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18; rounding added for 2.5.73) |
 | 78 | `equipment_mastery_counter_rebalance` | Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding) | assets (8 `skilleffecttable*.unity3d`) | 27 flat set effect rows in 19 sets: Mastery (90), Counter-attack rate (83) and Counter-attack damage (85), each ×2 × star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) rounded up to the next multiple of 50, plus the `152047652` Mastery cap 1,000 -> 1,500; `152047700` shared by three 6★ sets | Full `--all` (03.19) |
-| 79 | `set_ticket_completion` | Set Selection Ticket Completion (issue #19 standard missing sets) | assets (`equipselectlist.unity3d`) | Adds the 24 standard missing set groups (11 ★4, 13 ★5, 0 ★6) to both event and regular set-selection ticket lists `10001`/`10004` and `10002`/`10005` using BCD-hex group codes: 48 new rows, existing rows preserved; the 81 hero-exclusive sets are opt-in via `03.22`; the DEX critical-hash contract follows the patched file | Full `--all` (03.20) |
-| 80 | `equipment_book_all_sets` | Equipment Book Hidden-Set Visibility (issue #19) | assets (`equiphidetable.unity3d`) | Clears `_collection` 1 -> 0 on the 10 sets hidden from the Equipment Book (Peace of Mind 4113, Raboff's Great Strategy 5010, Survival of the Fittest 1106, Archangel's Light 2107, Soul of the Wasteland 3119, Black Snake's Hunting 3148, Warrior's Mindset 3801, Undaunted Fighter 4009, Essentials of Rest 4108, 4801); `_type`, `_loading`, row order and all other rows preserved | Full `--all` (03.21) |
-| 81 | `hero_exclusive_set_tickets` | Hero-Exclusive Set Ticket Completion (issue #19, opt-in) | assets (`equipselectlist.unity3d`) | Adds the 81 hero-exclusive missing set groups (1 ★4, 11 ★5, 69 ★6; `_setPreconditionid` 101) to the matching set-selection ticket lists using BCD-hex group codes: 162 new rows on top of 03.20 when both are enabled; existing rows preserved | Opt-in (03.22; not in `--all`) |
+| 79 | `set_ticket_completion` | Set Selection Ticket Completion (issue #19 icon-bearing standard missing sets) | assets (`equipselectlist.unity3d`) | Adds the 19 icon-bearing standard missing set groups (7 ★4, 12 ★5, 0 ★6) to both event and regular set-selection ticket lists `10001`/`10004` and `10002`/`10005` using BCD-hex group codes: 38 new rows, existing rows preserved; the four icon-less standard sets (`1106`, `2107`, `3119`, `4801`) are cut content and stay out; `1504` is sold in the Gemstone Shop and stays out; the nine exposed hero-exclusive sets are opt-in via `03.22`; the DEX critical-hash contract follows the patched file | Full `--all` (03.20) |
+| 80 | `equipment_book_all_sets` | Equipment Book Hidden-Set Visibility (issue #19/#26) | assets (`equiphidetable.unity3d`) | Clears `_collection` 1 -> 0 only on the five hidden sets with icon art (Warrior's Mindset 3801, Undaunted Fighter 4009, Essentials of Rest 4108, Peace of Mind 4113, Raboff's Great Strategy 5010); keeps the five icon-less cut sets (`1106`, `2107`, `3119`, `3148`, `4801`) hidden; `_type`, `_loading`, row order and all other rows preserved | Full `--all` (03.21) |
+| 81 | `hero_exclusive_set_tickets` | Hero-Exclusive Set Ticket Completion (issue #26, opt-in) | assets (`equipselectlist.unity3d`) | Adds the nine exposed hero-exclusive icon-bearing sets (1 ★4 `2105`; 6 ★5 `3504`/`3505`/`3507`/`3521`/`3522`/`4107`; 2 ★6 `5141`/`5142`; `_setPreconditionid` 101) to the matching set-selection ticket lists using BCD-hex group codes: 18 new rows on top of 03.20 when both are enabled; existing rows preserved | Opt-in (03.22; not in `--all`) |
+| 82 | `summon_pool_completion` | Server Summon Pool Completion (issue #24) | SO | Hooks `grant_set_equip_summon_json` (`0x9A6A28`/`0x9A6FFC`) into caves `0xB3C220..0xB3C638` (code) and `0xB3D5E0..0xB3D9FC` (data); appends 24 non-hero icon-bearing sets (7 ★4, 17 ★5) to both normal (144 -> 168 rows) and bonus (84 -> 108 rows) pools and replaces the `fwt_six_star_rotation_pairs` PLT stub (`0xB46160`) with a wrapper that extends 58 -> 60 pairs with the 3 remaining non-hero ★6 sets (5505, 5506, 5507); excludes every precondition-101 hero-exclusive set and the Gemstone Shop set 1504 | Full `--all` (03.23) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2354,33 +2355,37 @@ handling.
   `prepare_set_ticket_completion_assets()` is dispatched from `core/apk_tooling.py` after the
   per-entry asset pass (so it composes with `03.10`'s Sacred Lands rows) and is verified by
   `inspect_set_ticket_completion_assets()` through the asset-only inspector specs.
-- Datatable-only feature for issue #19; the audit and the full list are in
+- Datatable-only feature for issues #19/#26; the inventory and icon rule are in
   [SET_TICKET_COMPLETION.md](SET_TICKET_COMPLETION.md).
 - Code namespace: the set-ticket lists (`10001`-`10006`, `10010`, `10011`, `10013`) store the set
   group id as **BCD-hex** (`5005` -> `0x5005` = 20485); piece lists (`10007`-`10009`, `10012`) use
   direct equipment ids. The inspection resolves all 13 lists against `setitemtable`/`equiptable`.
-- Audit: the 105 named sets with no known acquisition source after `specialgachalist`, all 13
-  `equipselectlist` lists, `equipreward` and the server six-star rotation pairs split into 24
-  standard sets (11 ★4, 13 ★5, 0 ★6) and 81 hero-exclusive sets (1 ★4, 11 ★5, 69 ★6, identified by
-  `setitemtable._setPreconditionid == 101`). The stock ticket lists contain no precondition-101
-  rows, so only the 24 standard sets belong to the default feature.
-- Scope: the 24 standard groups are added to both matching ticket lists (event and regular):
-  `10001`/`10004` for ★4 and `10002`/`10005` for ★5 — 48 new rows in `equipselectlist.unity3d`,
-  appended in group-id order; existing rows are preserved. The 81 hero-exclusive sets are added
-  only by the opt-in feature `03.22` (see §81), which is excluded from `--all`.
+- Audit: the 105 named sets without a known acquisition source split into 24 standard sets
+  (11 ★4, 13 ★5, 0 ★6) and 81 hero-exclusive sets (1 ★4, 11 ★5, 69 ★6, `_setPreconditionid == 101`).
+  Issue #26's icon-art rule removes four standard cut-content groups (`1106`, `2107`, `3119`,
+  `4801`); the all-shop rule removes `1504` Here Comes the Super Rookie! (sold in the Gemstone
+  Shop), leaving **19 standard** sets for this default feature. The stock ticket lists contain
+  no precondition-101 rows.
+- Scope: the 19 standard groups are added to both matching ticket lists (event and regular):
+  `10001`/`10004` for ★4 and `10002`/`10005` for ★5 — **38 new rows** in
+  `equipselectlist.unity3d`, appended in group-id order; existing rows are preserved. `3118`
+  Take Care of Summer stays in scope because its stock Event Shop summer rows are replaced by
+  feature `02.12` Gemstones. The nine exposed hero-exclusive sets are added only by opt-in
+  feature `03.22` (see §81), which is excluded from `--all`.
 - The bootstrapped `equipselectlist.unity3d` critical hash is recomputed by the existing
   `ResourceContract` path and written to the DEX; no dedicated DEX byte edit is required.
 - `Sacred Lands` (4028) is not listed: feature `03.10` and the server rotation already cover it.
   The one ★3 set and the no-tier (Platinum / Soul Gear) groups are out of scope. Event shops and
   achievements are still unmapped, so the audit is a floor for those sources. Server-side summon
-  pool (144/84 hardcoded rows) and six-star rotation (58 hardcoded pairs) are **not changed**;
-  extending them is a separate follow-up.
+  pools are extended separately by feature `03.23` (§82), including the three remaining non-hero
+  ★6 rotation sets; the 69 audited missing ★6 sets are hero-exclusive and stay out of both the
+  tickets and the rotation.
 - Equipment Book visibility is handled separately by feature `03.21`; the server `equip_books`
   list is only the per-player ownership history, not the book catalogue. See §80.
-- Tests: `tests/test_set_ticket_completion.py` (unit tests + reference-APK round-trip). Status:
-  **Runtime pending** — build/inspector checks pass; device validation still required (one ★4
-  and one ★5 standard set selected from each tier and full set grant; hero-exclusive and book
-  validation are covered under §81 and §80).
+- Tests: `tests/test_set_ticket_completion.py` (unit tests + reference-APK round-trip and
+  icon-art checks). Status: **Runtime pending** — build/inspector checks pass; device validation
+  still required (one ★4 and one ★5 standard set selected from each tier and full set grant;
+  hero-exclusive and book validation are covered under §81 and §80).
 
 #### 80. `equipment_book_all_sets` — Equipment Book Hidden-Set Visibility (`03.21`)
 
@@ -2394,14 +2399,18 @@ handling.
   `12569` (3119 Soul of the Wasteland), `12616` (3148 Black Snake's Hunting), `14337` (3801
   Warrior's Mindset), `16393` (4009 Undaunted Fighter), `16648` (4108 Essentials of Rest), `16659`
   (4113 Peace of Mind), `18433` (4801 unnamed) and `20496` (5010 Raboff's Great Strategy).
-- Fix: clear `_collection` to 0 on every row, preserving `_type`, `_loading`, row order and all
-  other rows. No server change is needed; the server `equip_books` list is the per-player ownership
-  history, not the master catalogue. The full inventory is
-  [EQUIPMENT_BOOK_HIDDEN_SETS.md](EQUIPMENT_BOOK_HIDDEN_SETS.md).
-- `equiphidetable.unity3d` is not one of the three DEX critical-hash files; the normal resource
-  contract still records the rewritten archive. Tests: `tests/test_equipment_book_visibility.py`
-  (unit + reference-APK round-trip). Status: **Runtime pending** — build/inspector checks pass;
-  device validation still required to confirm the ten sets appear in the in-game book.
+- Issue #26 cut-content rule: `1106`, `2107`, `3119`, `3148` and `4801` have no icon bundle for any
+  item and **stay hidden** (`_collection = 1`). The feature clears `_collection` to 0 only on the
+  five icon-bearing hidden sets (`3801`, `4009`, `4108`, `4113`, `5010`), preserving `_type`,
+  `_loading`, row order and every other row. The inspector fails closed if an icon-less row is
+  un-hidden. The full inventory is [EQUIPMENT_BOOK_HIDDEN_SETS.md](EQUIPMENT_BOOK_HIDDEN_SETS.md).
+- No server change is needed; the server `equip_books` list is the per-player ownership history,
+  not the master catalogue. `equiphidetable.unity3d` is not one of the three DEX critical-hash
+  files; the normal resource contract still records the rewritten archive. Tests:
+  `tests/test_equipment_book_visibility.py` (unit + reference-APK round-trip) plus the shared
+  icon-art test in `tests/test_set_ticket_completion.py`. Status: **Runtime pending** — build and
+  inspector checks pass; device validation still required to confirm the five visible sets appear
+  in the in-game book.
 
 #### 81. `hero_exclusive_set_tickets` — Hero-Exclusive Set Ticket Completion (`03.22`)
 
@@ -2409,13 +2418,16 @@ handling.
   `prepare_hero_exclusive_set_tickets_assets()` is dispatched from `core/apk_tooling.py` after
   the 03.20 preparation (composing with its `existing_replacements`) and is verified by
   `inspect_hero_exclusive_set_tickets_assets()` through the asset-only inspector specs.
-- Scope: the 81 hero-exclusive sets from the issue #19 audit (1 ★4, 11 ★5, 69 ★6). Hero-exclusive
-  means `setitemtable._setPreconditionid == 101`, with texts such as "Ildo only" or "Taehwa only".
-  All 69 missing ★6 sets are in this group; the 24 standard sets (including both class-restricted
-  sets 62/66) remain in `03.20`. Four other precondition-101 groups (3504, 3505, 3507, 4106) are
-  outside the audit because they already have another acquisition source and are unchanged.
-- Adds the 81 groups to both matching set-selection ticket lists (`10001`/`10004` for ★4,
-  `10002`/`10005` for ★5, `10003`/`10006` for ★6) as BCD-hex group codes: 162 new rows on top of
+- Scope: the all-shop rule narrows the opt-in hero-exclusive scope to **9 icon-bearing sets with
+  no Premium Shop or other shop source**: `2105` (★4); `3504`/`3505`/`3507`/`3521`/`3522`/`4107`
+  (★5); `5141`/`5142` (★6). The six audited no-source groups are joined by three outside-audit
+  ★5 groups absent from every shop (`3504` Mad Scientist, `3505` Vivid Claw Mark, `3507` Heir of
+  Flesh and Blood; they have `equipreward` rows but no shop entry). Hero-exclusive means
+  `setitemtable._setPreconditionid == 101`, with texts such as "Ildo only" or "Taehwa only".
+  `3148` has no icon art; `4106` is ★3 and has no ★3 ticket tier; the other 74 hero-exclusive
+  groups keep their Premium Shop, Gemstone Shop or coin-shop source.
+- Adds the nine groups to both matching set-selection ticket lists (`10001`/`10004` for ★4,
+  `10002`/`10005` for ★5, `10003`/`10006` for ★6) as BCD-hex group codes: **18 new rows** on top of
   the 03.20 rows when both features are enabled. Existing rows and row order are preserved.
 - **Opt-in:** the CLI flag `--hero-exclusive-set-tickets` is not OR-ed with `--all`; the GUI toggle
   `var_hero_exclusive_set_tickets` defaults to off. This preserves the stock ticket lists, which
@@ -2425,3 +2437,47 @@ handling.
   round-trip and 03.20+03.22 composition). Status: **Runtime pending** — build/inspector checks
   pass; device validation still required (one hero-exclusive set per tier selected from the
   matching ticket list).
+
+#### 82. `summon_pool_completion` — Server Summon Pool Completion (`03.23`, issue #24)
+
+- Implementation: [`core/summon_pool_completion.py`](../core/summon_pool_completion.py); native
+  SO-only feature included in `--all` (`--summon-pool-completion`), verified by
+  `inspect_summon_pool_completion()` and the `summon_pool_completion` report.
+- The stock pools are static `FwtSummonPoolRow` tables (40 bytes/row: weight, category, rotation,
+  special flag and three equip-code pointers) copied into the static normal (144-row) and bonus
+  (84-row) vectors by `grant_set_equip_summon_json` (`0x9A6918`). Two hooks immediately after
+  those vector constructors (`0x9A6A28` bonus branch, `0x9A6FFC` normal prologue) enter a shared
+  append routine that allocates a larger buffer, copies the stock rows, appends the new rows and
+  updates the vector object. Code cave `0xB3C220..0xB3C638` (`parseQualifiedType`), data cave
+  `0xB3D5E0..0xB3D9FC` (free tail of `FunctionType::printRight`).
+- Scope: **24 missing non-hero icon-bearing sets** (7 ★4: `2501`, `2504`, `2505`, `3508`,
+  `4503`, `5503`, `5504`; 17 ★5: `1502`, `1503`, `1505`, `1506`, `1507`, `2106`, `2503`, `3118`,
+  `3501`, `3503`, `3801`, `4009`, `4108`, `4502`, `4504`, `5107`, `5502`) in both pools,
+  plus **3 non-hero ★6 sets** missing from the rotation (`5505` Oblivious Past, `5506` Progressive
+  Present, `5507` Changing Future). Every precondition-101 hero-exclusive set, the five
+  icon-less cut sets and the Gemstone Shop set `1504` Here Comes the Super Rookie! are excluded.
+  The rotation is pair-based: 58 stock pairs become 60 with `(5505, 5506)` and `(5507, 5505)`;
+  all existing pairs are preserved and `5505` occupies one extra slot. The 69 audited missing ★6
+  sets are all hero-exclusive and stay out.
+- Rotation hook: the `fwt_six_star_rotation_pairs` PLT stub at `0xB46160` (`adrp x16, #0xBE3000`)
+  is replaced by a branch to the wrapper at `0xB3C3E4`. The wrapper calls the unmodified stock
+  function at `0xA82678`, copies its 58-pair result into a 60-pair allocation, appends the two
+  pairs (32 B at `0xB3C5C0`) and returns the enlarged vector. All callers use this PLT stub;
+  there are no direct calls to `0xA82678`.
+- Data cave: 24 x 16-byte descriptors (`<3 signed code-string deltas from the data cave>`,
+  category) followed by two 24 x 4-byte weight arrays. Equip-code strings already exist in
+  `.rodata`; `ldrsw` resolves their ASLR-relative addresses at runtime, so no new relocations or
+  ELF size changes are needed.
+- Weights: each category's current total (stock or the 70/20/10 / 50/30/20 profile) is preserved;
+  existing rows are scaled proportionally and the 24 new rows receive the average share. Running
+  `apply_summon_rates()` after the hook includes the appended rows, so a second full pass is a
+  no-op and combined totals remain exactly 500,000/300,000/200,000 (or 700,000/200,000/100,000).
+- Inspector: `expected_feature_keys()` maps `summon_pool_completion`; `inspect_native_so()` adds
+  the appended weights to the summon-rate totals and checks both pool hook branches, the rotation
+  PLT hook, the cave code/descriptors, the pair data and all 48 positive appended weights.
+- CLI/GUI/catalog: `--summon-pool-completion`, `var_summon_pool_completion` (default on, in
+  `--all`), feature ID `03.23`. Tests: `tests/test_summon_pool_completion.py` (scope, cave
+  emulation via Unicorn, reference-APK appends, weight totals, profile composition/idempotence and
+  icon/hero/star audit). Status: **Runtime pending** — device validation still required (a ★4,
+  a ★5, a legacy ★5 and one of the new ★6 rotation sets must be pulled from normal and bonus
+  summons).

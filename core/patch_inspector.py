@@ -501,6 +501,9 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     # 1. Summon Rates Check (70/20/10 or 50/30/20; 0% 1★-3★)
     try:
         pool_totals: list[tuple[str, Counter[int]]] = []
+        from core.summon_pool_completion import summon_pool_completion_extra_weights
+
+        extra_weights = summon_pool_completion_extra_weights(so_bytes)
         for name, start, count, expected in SUMMON_POOLS:
             totals: Counter[int] = Counter()
             for index in range(count):
@@ -512,6 +515,9 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
                 if special != (1 if category == 5 else 0):
                     raise ValueError(f"invalid {name} pool special flag at row {index}")
                 totals[category] += weight
+            if extra_weights is not None:
+                for category, extra_entries in extra_weights.get(name, {}).items():
+                    totals[category] += sum(weight for _offset, weight in extra_entries)
             pool_totals.append((name, totals))
 
         def matches_profile(profile: dict[int, int]) -> bool:
@@ -559,6 +565,31 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "summon_rates_50_30_20",
             "Equipment Summon Rates (50/30/20)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 1b. Summon Pool Completion Check (issue #24 non-hero set additions)
+    try:
+        from core.summon_pool_completion import inspect_summon_pool_completion
+
+        pool_active, pool_details = inspect_summon_pool_completion(so_bytes)
+        _feature(
+            reports,
+            "summon_pool_completion",
+            "Summon Pool Completion (issue #24)",
+            pool_active,
+            "Active (24 non-hero sets appended to normal and bonus pools; 3 six-star sets in 2 new rotation pairs)"
+            if pool_active
+            else "Original / Inactive",
+            pool_details,
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "summon_pool_completion",
+            "Summon Pool Completion (issue #24)",
             False,
             "Unknown",
             str(exc),
@@ -4269,19 +4300,19 @@ def _inspect_apk_resources(
         (
             "set_ticket_completion",
             "Set Selection Ticket Completion (issue #19 standard missing sets)",
-            "Active (24 standard missing set groups added to 6 ticket lists, 48 rows)",
+            "Active (19 standard set groups added to 6 ticket lists, 38 rows)",
             inspect_set_ticket_completion_assets,
         ),
         (
             "hero_exclusive_set_tickets",
             "Hero-Exclusive Set Ticket Completion (issue #19, opt-in)",
-            "Active (81 hero-exclusive set groups added to 6 ticket lists, 162 rows)",
+            "Active (9 hero-exclusive set groups added to 6 ticket lists, 18 rows)",
             inspect_hero_exclusive_set_tickets_assets,
         ),
         (
             "equipment_book_all_sets",
             "Equipment Book Hidden-Set Visibility (issue #19)",
-            "Active (10 hidden set rows cleared from the collection flag)",
+            "Active (5 icon-bearing hidden set rows cleared; 5 icon-less cut sets kept hidden)",
             inspect_equipment_book_visibility_assets,
         ),
     )
@@ -4506,6 +4537,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["summon_rates"] = "Equipment Summon Rates (70/20/10)"
     if options.summon_rates_50_30_20:
         expected["summon_rates_50_30_20"] = "Equipment Summon Rates (50/30/20)"
+    if options.summon_pool_completion:
+        expected["summon_pool_completion"] = "Summon Pool Completion (issue #24)"
     if options.expedition_bonus:
         expected["expedition_bonus"] = "10x Expedition Rewards"
     if options.english_localization:

@@ -333,6 +333,7 @@ def run_cli(args: argparse.Namespace) -> int:
         gene_priority=(args.all or args.gene_priority),
         summon_rates=summon_70_20_10,
         summon_rates_50_30_20=summon_50_30_20,
+        summon_pool_completion=(args.all or args.summon_pool_completion),
         expedition_bonus=(args.all or args.expeditions),
         english_localization=(args.all or args.english),
         event_discount=(args.all or args.event_discount),
@@ -689,6 +690,7 @@ def build_parser() -> argparse.ArgumentParser:
     summon = parser.add_mutually_exclusive_group()
     summon.add_argument("--summon-rates", action="store_true", help="Enable 70/20/10 Summon Rates (70%% 4*, 20%% 5*, 10%% 6*)")
     summon.add_argument("--summon-50-30-20", action="store_true", help="Enable 50/30/20 Summon Rates (50%% 4*, 30%% 5*, 20%% 6*)")
+    parser.add_argument("--summon-pool-completion", action="store_true", help="Append the 24 missing non-hero 4-star/5-star sets (7 + 17) to the normal and bonus server summon pools and add 3 non-hero six-star sets to the rotation (03.23)")
     parser.add_argument("--expeditions", action="store_true", help="Enable 10x Expedition Rewards")
     parser.add_argument("--english", action="store_true", help="Enable English Localization")
     parser.add_argument("--event-discount", action="store_true", help="Enable 90%% Event Shop Discount")
@@ -712,9 +714,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hp-percent-buff-caps", action="store_true", help="Raise the caps of the %%HP Attack/Defense buffs with the flat-attribute rule (Attack x25, Defense x2: 375,000 / 250,000 / 10,000 / 12,000) (13.07)")
     parser.add_argument("--equipment-flat-rebalance", action="store_true", help="Rebalance every equipment set flat bonus with the issue #21 multipliers and the star factor (Attack x25, HP x28, Defense/Crit/Dodge x2, Hit x1.5, MP and MP regen x3, Final Power x50; 3/4-star 0.60, 5-star 0.75, 6-star 1.00), rounded up to the next multiple of 50 (Flat MP and MP regen: next multiple of 10) (03.18)")
     parser.add_argument("--equipment-mastery-counter-rebalance", action="store_true", help="Rebalance the remaining flat set bonuses (Mastery, Counter-attack rate and Counter-attack damage x2 times the star factor), rounded up to the next multiple of 50: 27 rows in 19 sets and 1 cap (03.19)")
-    parser.add_argument("--set-ticket-completion", action="store_true", help="Add the 24 standard sets with no known acquisition source (11 x 4-star, 13 x 5-star) to the matching Event and Set Selection Ticket lists 10001-10006; hero-exclusive sets are opt-in via --hero-exclusive-set-tickets (03.20)")
-    parser.add_argument("--hero-exclusive-set-tickets", action="store_true", help="Add the 81 hero-exclusive (single-hero) sets from the issue #19 audit (1 x 4-star, 11 x 5-star, 69 x 6-star) to the matching Event and Set Selection Ticket lists; opt-in and NOT included in --all (03.22)")
-    parser.add_argument("--equipment-book-all-sets", action="store_true", help="Clear the collection-hide flag in equiphidetable so every set is listed in the Equipment Book (10 hidden set rows) (03.21)")
+    parser.add_argument("--set-ticket-completion", action="store_true", help="Add the 19 standard icon-bearing sets with no shop or other acquisition source (7 x 4-star, 12 x 5-star) to the matching Event and Set Selection Ticket lists 10001-10006; hero-exclusive sets are opt-in via --hero-exclusive-set-tickets (03.20)")
+    parser.add_argument("--hero-exclusive-set-tickets", action="store_true", help="Add the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 x 4-star, 6 x 5-star, 2 x 6-star) to the matching Event and Set Selection Ticket lists; opt-in and NOT included in --all (03.22)")
+    parser.add_argument("--equipment-book-all-sets", action="store_true", help="Clear the collection-hide flag in equiphidetable for the 5 icon-bearing sets (leaving the 5 icon-less cut-content sets hidden) so they are listed in the Equipment Book (03.21)")
     parser.add_argument("--kitty-rebalance", action="store_true", help="Rebalance Kitty Skills 1-3, Passive (+0.5%%-5%% Atk/enemy, +1%%-10%% on Lava terrain, 2%%-20%% MAX HP heal every turn) and add Lava terrain advantage")
     parser.add_argument("--kitty-heros-mark", action="store_true", help="Give Kitty a Hero's Mark (Molten Core): >=2 Lava party +10%% ATK & +10%% Final Skill Power; Lv10 turns all Kitty skills' tiles into Lava")
     parser.add_argument("--mp-gem-bonus", action="store_true", help="Enable Max MP bonus from MP gems via StatContainer.GetMaxMPBonusConstant client hook (opt-in; not included in --all)")

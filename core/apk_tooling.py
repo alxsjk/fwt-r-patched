@@ -2630,7 +2630,7 @@ def _patch_resources_zip_file(
                 "limitbreakcost.unity3d",
                 r"files/Resources/datatable/limitbreakcost\.unity3d$",
             ),
-            (options.rune_option_quality or options.rune_quality_factor > 0, "runeoption.unity3d", r"files/Resources/datatable/runeoption\.unity3d$"),
+            (options.rune_quality_factor > 0, "runeoption.unity3d", r"files/Resources/datatable/runeoption\.unity3d$"),
             (options.rune_upgrade_discount, "runeenchant.unity3d", r"files/Resources/datatable/runeenchant\.unity3d$"),
             (options.crystal_skill_90_off, "crystalskillcost.unity3d", r"files/Resources/datatable/crystalskillcost\.unity3d$"),
             (options.guild_raid_fire_support or options.guild_raid_skills_max, "guildskilldata.unity3d", r"files/Resources/datatable/guildskilldata\.unity3d$"),

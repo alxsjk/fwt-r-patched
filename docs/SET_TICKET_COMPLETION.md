@@ -1,35 +1,37 @@
-# Set selection ticket completion inventory (issue #19)
+# Set selection ticket completion inventory (issues #19 / #26)
 
 Measured on the reference build (`0.682` offline v1574): `setitemtableenglish.unity3d`, `equiptableenglish.unity3d`, `specialgachalist.unity3d`, `equipselectlist.unity3d`, `equipreward.unity3d`, and the embedded server rotation catalog `fwt_six_star_rotation_pairs` (58 pairs / 116 ★6 sets).
 
 - **Set-ticket code namespace**: the set-ticket lists (`10001`-`10006`, `10010`, `10011`, `10013`) store **BCD-hex set group ids** (group `5005` is `0x5005` = 20485). The piece lists (`10007`-`10009`, `10012`) use direct `equiptable._equipId` codes.
-- **Audit split (105 sets)**: `setitemtable._setPreconditionid == 101` identifies hero-exclusive sets (single-hero requirements such as "Ildo only" or "Taehwa only"). The audit contains **24 standard sets** (11 ★4, 13 ★5, 0 ★6) and **81 hero-exclusive sets** (1 ★4, 11 ★5, all 69 missing ★6 sets). By star: ★4 = 11 standard + 1 hero-exclusive; ★5 = 13 standard + 11 hero-exclusive; ★6 = 0 standard + 69 hero-exclusive.
-- **Stock ticket behavior**: the stock selection-ticket lists contain **zero** precondition-101 rows. The first 2.5.73 implementation added all 105 sets to the tickets, which reintroduced the 81 hero-exclusive sets; that regression is corrected by the default/opt-in split below.
-- **Applied scope for 2.5.73**: feature `03.20` (`--set-ticket-completion`, included in `--all`) adds only the **24 standard** sets to the matching event and regular ticket lists (`10001`/`10004` for ★4, `10002`/`10005` for ★5) as `(1000x, BCD code)` rows: 48 rows. Feature `03.22` (`--hero-exclusive-set-tickets`, opt-in, **not** included in `--all`) restores the **81 hero-exclusive** sets (`10001`/`10004` for ★4, `10002`/`10005` for ★5, `10003`/`10006` for ★6): 162 rows. Both features together produce the full 105-set audit (210 rows). Existing rows are preserved; added rows append in group-id order.
-- **Other hero-exclusive sets**: four additional precondition-101 groups (3504 Mad Scientist, 3505 Vivid Claw Mark, 3507 Heir of Flesh and Blood, 4106 Black Dragon's Armament III) are outside the 105-set audit because they already have another acquisition source; they remain unchanged and are not added to the tickets.
-- **Event shops and achievements are still unmapped**, so the audit is a floor for those sources. Out of scope: the one ★3 set with no known source and the no-tier (Platinum / Soul Gear) groups. `Sacred Lands` (4028) is covered by feature `03.10` and the rotation and is not listed.
-- **Equipment Book**: visibility is handled separately by feature `03.21` (`equiphidetable.unity3d`, clearing the collection-hide flag); see [EQUIPMENT_BOOK_HIDDEN_SETS.md](EQUIPMENT_BOOK_HIDDEN_SETS.md). The server `equip_books` list is only the per-player ownership history, not the book catalogue.
-- **Implementation**: features `03.20` and `03.22`, `core/set_ticket_completion.py` and `core/hero_exclusive_set_tickets.py`; `equipselectlist.unity3d` stays in the DEX critical-hash contract.
-- **Verification**: `tests/test_set_ticket_completion.py` and `tests/test_hero_exclusive_set_tickets.py` (unit + reference-APK round-trip and composition). Device validation is still pending.
+- **Icon-art rule (issue #26)**: a set group is exposed only when every one of its 15 items has its icon bundle in the client: `files/Resources/illust/item/<_itemImage.lower()>.unity3d`. Five of the original 105-set audit have no icon bundle for any item and are cut content: `1106` Survival of the Fittest, `2107` Archangel's Light, `3119` Soul of the Wasteland, `3148` Black Snake's Hunting and `4801` (unnamed in the English table). They stay out of the tickets, out of the Equipment Book and out of the summon pools.
+- **Hero-exclusive rule**: `setitemtable._setPreconditionid == 101` identifies single-hero requirements such as "Ildo only" or "Taehwa only". The stock selection-ticket lists contain **zero** precondition-101 rows; `03.22` is the only opt-in exception and is excluded from `--all`.
+- **All-shop rule (issues #24 / #26)**: a hero-exclusive set is added to the discovery tickets only when it has icon art and is not sold in the Premium Shop, the Gemstone Shop or any other shop catalog (pack contents, `shop_list`, `shop_contents_list`). Likewise, a non-hero set already sold in a shop does not need ticket or pool coverage: `1504` Here Comes the Super Rookie! is sold in the Gemstone Shop and is removed from both. `3118` Take Care of Summer keeps ticket/pool coverage because the stock Event Shop summer rows (`2236278`/`2237278`/`2238278`) are replaced by feature `02.12` Gemstones in every `--all` build.
+- **Original audit (105 sets)**: 24 standard sets (11 ★4, 13 ★5) and 81 hero-exclusive sets (1 ★4, 11 ★5, 69 ★6). Issue #26's icon rule removes the five icon-less groups (`1106`, `2107`, `3119`, `3148`, `4801`); the all-shop rule removes `1504` and adds the three outside-audit hero-exclusive sets without a shop source (`3504`, `3505`, `3507`).
 
-## Missing ★4 sets (12)
+## Applied ticket scope
+
+| Feature | Scope | Ticket rows |
+|---|---|---:|
+| `03.20` `--set-ticket-completion` (default, in `--all`) | 19 standard sets: 7 ★4 + 12 ★5 | 38 |
+| `03.22` `--hero-exclusive-set-tickets` (opt-in, not in `--all`) | 9 hero-exclusive sets: 1 ★4 + 6 ★5 + 2 ★6 | 18 |
+| **Combined** | **28 sets** | **56** |
+
+Rows are appended as `(1000x, BCD code)` in group-id order; existing rows are preserved. `equipselectlist.unity3d` stays in the DEX critical-hash contract. `03.10` (Sacred Lands `4028`) and all existing rows are untouched.
+
+### ★4 — 8 included sets
 
 | Group | Set | Scope |
 |---|---|---|
-| `1106` | Survival of the Fittest | Standard (03.20) |
-| `1504` | Here Comes the Super Rookie! | Standard (03.20) |
 | `2105` | Black Dragon's Armament II | Hero-exclusive (03.22) |
-| `2107` | Archangel's Light | Standard (03.20) |
 | `2501` | Nephthys Adventurer | Standard (03.20) |
 | `2504` | Dasomier Battle Suit (Mass Production Type) | Standard (03.20) |
 | `2505` | Pumpkin Ghost Step | Standard (03.20) |
-| `3119` | Soul of the Wasteland | Standard (03.20) |
 | `3508` | Token of Return | Standard (03.20) |
 | `4503` | Phoenix's Apostle | Standard (03.20) |
 | `5503` | I'm a Team Player | Standard (03.20) |
 | `5504` | Traveler from the East | Standard (03.20) |
 
-## Missing ★5 sets (24)
+### ★5 — 18 included sets
 
 | Group | Set | Scope |
 |---|---|---|
@@ -38,96 +40,67 @@ Measured on the reference build (`0.682` offline v1574): `setitemtableenglish.un
 | `1506` | Thank-you Letter | Standard (03.20) |
 | `1507` | Girl Who Dreamed of Freedom | Standard (03.20) |
 | `2106` | Hot Hot Summer | Standard (03.20) |
-| `3118` | Take Care of Summer | Standard (03.20) |
+| `3118` | Take Care of Summer | Standard (03.20; stock Event Shop rows replaced by 02.12 Gemstones) |
 | `3501` | Sweet and Scary Chocolate Warrior | Standard (03.20) |
-| `3506` | Loyard's Star | Hero-exclusive (03.22) |
-| `3514` | Separation Anxiety | Hero-exclusive (03.22) |
-| `3517` | Diligent Secretary | Hero-exclusive (03.22) |
-| `3518` | Reluctant Sparring Partner | Hero-exclusive (03.22) |
+| `3504` | Mad Scientist | Hero-exclusive (03.22; outside audit, no shop source) |
+| `3505` | Vivid Claw Mark | Hero-exclusive (03.22; outside audit, no shop source) |
+| `3507` | Heir of Flesh and Blood | Hero-exclusive (03.22; outside audit, no shop source) |
 | `3521` | Hero's Armament: Conqueror of Battlefield | Hero-exclusive (03.22) |
 | `3522` | Hero's Armament: Dragon Master | Hero-exclusive (03.22) |
 | `3801` | Warrior's Mindset | Standard (03.20) |
-| `3803` | Magic Knight's Class | Hero-exclusive (03.22) |
 | `4009` | Undaunted Fighter | Standard (03.20) |
 | `4107` | Early Archmage Training | Hero-exclusive (03.22) |
 | `4108` | Essentials of Rest | Standard (03.20) |
 | `4504` | Winner's Proof | Standard (03.20) |
-| `4505` | Dragon's Collection | Hero-exclusive (03.22) |
-| `4506` | Defeated Ruler | Hero-exclusive (03.22) |
-| `4801` | (unnamed in the English table) | Standard (03.20) |
-| `5105` | Black Dragon's Armament IV | Hero-exclusive (03.22) |
 | `5107` | Part-time Lifeguard | Standard (03.20) |
 
-## Missing ★6 sets (69)
+### ★6 — 2 included sets
 
 | Group | Set | Scope |
 |---|---|---|
-| `3101` | Defender's Burden | Hero-exclusive (03.22) |
-| `3102` | Finishing Touch | Hero-exclusive (03.22) |
-| `3103` | Fiery Dancer | Hero-exclusive (03.22) |
-| `3104` | Doom Bringer | Hero-exclusive (03.22) |
-| `3109` | Young, But Not to Be Underestimated | Hero-exclusive (03.22) |
-| `3110` | Arrogant Calculation | Hero-exclusive (03.22) |
-| `3111` | Gold Dragon's Protection | Hero-exclusive (03.22) |
-| `3112` | White Tiger's Pride | Hero-exclusive (03.22) |
-| `3113` | Endless Training | Hero-exclusive (03.22) |
-| `3114` | Flames of Corruption | Hero-exclusive (03.22) |
-| `3115` | Silvery Trust | Hero-exclusive (03.22) |
-| `3116` | Charging Girl in Love | Hero-exclusive (03.22) |
-| `3117` | Future Resister | Hero-exclusive (03.22) |
-| `3124` | Bird Out of Its Nest | Hero-exclusive (03.22) |
-| `3126` | Cold Haze | Hero-exclusive (03.22) |
-| `3127` | Black Snake's Hunting | Hero-exclusive (03.22) |
-| `3128` | Ancient Vampire | Hero-exclusive (03.22) |
-| `3131` | Split Personality Crybaby Maid | Hero-exclusive (03.22) |
-| `3132` | Conqueror of the North Sea | Hero-exclusive (03.22) |
-| `3133` | Pink Pink Pink Bean | Hero-exclusive (03.22) |
-| `3134` | Annihilating Darkness | Hero-exclusive (03.22) |
-| `3141` | Nomadic Wind | Hero-exclusive (03.22) |
-| `3145` | Tiny Tinder | Hero-exclusive (03.22) |
-| `3146` | Guard of Determination | Hero-exclusive (03.22) |
-| `3147` | Love in the Shadow | Hero-exclusive (03.22) |
-| `3148` | Black Snake's Hunting | Hero-exclusive (03.22) |
-| `3509` | Roar of Madness | Hero-exclusive (03.22) |
-| `3510` | Kneel | Hero-exclusive (03.22) |
-| `3511` | Wild Lady | Hero-exclusive (03.22) |
-| `3512` | Dragon Incarnate | Hero-exclusive (03.22) |
-| `3513` | Irresistible Power | Hero-exclusive (03.22) |
-| `3515` | Song of Death | Hero-exclusive (03.22) |
-| `3516` | I Like Living Things | Hero-exclusive (03.22) |
-| `3519` | Wanted Reaper | Hero-exclusive (03.22) |
-| `3520` | Hero of Ikaruga | Hero-exclusive (03.22) |
-| `3523` | Hero's Armament: Elf Queen | Hero-exclusive (03.22) |
-| `3524` | Hero's Armament: Legendary Thief | Hero-exclusive (03.22) |
-| `3525` | Hero's Armament: A Light in the Darkness | Hero-exclusive (03.22) |
-| `3526` | Hero's Armament: The Forgotten One | Hero-exclusive (03.22) |
-| `3802` | Cat Sidhe Got You! | Hero-exclusive (03.22) |
-| `4121` | Volcanic Eruption | Hero-exclusive (03.22) |
-| `5120` | Holiday Miracle | Hero-exclusive (03.22) |
-| `5121` | Christmas Elf on Vacation | Hero-exclusive (03.22) |
-| `5123` | A Dragoon's Legacy | Hero-exclusive (03.22) |
-| `5124` | Golden Dragoon Guidance | Hero-exclusive (03.22) |
-| `5125` | Technomagic Gear | Hero-exclusive (03.22) |
-| `5126` | White Knight's Vow | Hero-exclusive (03.22) |
-| `5127` | Lady's Luck | Hero-exclusive (03.22) |
-| `5128` | White Snake Vengeance | Hero-exclusive (03.22) |
-| `5129` | Ingenious | Hero-exclusive (03.22) |
-| `5130` | Grand Magi | Hero-exclusive (03.22) |
-| `5131` | Deadeye | Hero-exclusive (03.22) |
-| `5132` | A Bard's Tale | Hero-exclusive (03.22) |
-| `5133` | Nature's Wrath | Hero-exclusive (03.22) |
-| `5134` | Little Medic | Hero-exclusive (03.22) |
-| `5135` | Black Magician Girl | Hero-exclusive (03.22) |
-| `5136` | Alluring Sorceress | Hero-exclusive (03.22) |
-| `5137` | Strange Vagabond | Hero-exclusive (03.22) |
-| `5138` | Mischievous Rabbit | Hero-exclusive (03.22) |
-| `5139` | Golem's Core | Hero-exclusive (03.22) |
-| `5140` | Savage Roar | Hero-exclusive (03.22) |
 | `5141` | Silver Glowing | Hero-exclusive (03.22) |
 | `5142` | Summer Rose | Hero-exclusive (03.22) |
-| `5550` | Rustic Punisher | Hero-exclusive (03.22) |
-| `5551` | Echo Assassin | Hero-exclusive (03.22) |
-| `5552` | Gentle Gentleman | Hero-exclusive (03.22) |
-| `5553` | Lightning Assassin | Hero-exclusive (03.22) |
-| `5556` | Clean Sweep | Hero-exclusive (03.22) |
-| `5557` | Thousand Swords of Light | Hero-exclusive (03.22) |
+
+## Hero-exclusive acquisition audit (issue #26)
+
+The reference offline-server `GET_SHOP_LIST` catalog (2.25 MB, captured from the device) was
+searched through pack pieces (`item_category 14` -> `equiptable._equipName` ->
+`_setgroupid`, Roman numerals I-V folded and whitespace stripped; `item_category 16` is a
+costume and gives false set matches, so it was excluded). Result for the 85
+`_setPreconditionid == 101` groups:
+
+- **71** are inside at least one Premium Shop pack (for example `71122` Baeksa Premium Special
+  Box -> `5128` White Snake Vengeance; `70751` Lucas Special Box -> `3516`).
+- **3** are obtainable outside packs: `3104` Doom Bringer (ancient-coin tab, 250 coins per
+  piece), `4505` Dragon's Collection and `4506` Defeated Ruler (`shop_contents` 5202-5208).
+- **11 have no shop acquisition in the catalog**: `2105` (Thanatos), `3148` (Baeksa),
+  `3521` (Aran), `3522` (Evan), `4107` (Yeka), `5141` (Nana), `5142` (Camilla), plus
+  `3504`, `3505`, `3507` and `4106` (outside the 105-set audit; issue #19 records another
+  source for those four: `3504`/`3505`/`3507` are in `equipreward`, while `4106` is a
+  ★3 set). Of these 11, only `3148` lacks icon art.
+- No hero-exclusive set appears in the six-star summon rotation.
+
+`03.22` therefore contains the six icon-bearing no-source audit groups (`2105`, `3521`, `3522`, `4107`, `5141`, `5142`) plus the three outside-audit groups with icon art and no shop entry (`3504`, `3505`, `3507`). The latter have `equipreward` rows, so they were already obtainable as drops, but the all-shop rule adds ticket access because they are absent from every shop. `3148` is cut content; `4106` is ★3 and has no ★3 ticket tier; `4505`/`4506` are in the Gemstone Shop and `3104` is in the ancient-coin shop, so all three keep their shop source and stay out.
+
+## Excluded from the tickets
+
+- **Icon-less cut content (5):** `1106`, `2107`, `3119`, `4801` from the standard audit and `3148` from the hero-exclusive audit. `03.21` also keeps their Equipment Book rows hidden.
+- **Gemstone Shop standard set (1):** `1504` Here Comes the Super Rookie! — available in the Gemstone Shop (`tab_id 1304`, rows `5209`–`5211`), so it is excluded from both tickets and summon pools.
+- **Hero-exclusive sets with a Premium Shop or coin-shop source (74):** the other precondition-101 audit groups with packs or shop entries, including the Celestial/Deimos Gemstone Shop sets `4505` Dragon's Collection and `4506` Defeated Ruler and the ancient-coin set `3104` Doom Bringer. They keep their existing shop acquisition paths and stay out of the tickets.
+- **`4106` Black Dragon's Armament III:** hero-exclusive, outside the 105-set audit and with no shop entry, but its pieces are ★3 and the game has no ★3 set-selection ticket tier (the ticket lists cover ★4/★5/★6), so it stays out.
+- **`Sacred Lands` (`4028`)**: covered by feature `03.10` and the six-star rotation.
+- **Out of scope:** the one ★3 set with no known source and the no-tier (Platinum / Soul Gear) groups. Event shops and achievements are still unmapped, so this inventory is a floor for those sources.
+
+## Equipment Book
+
+Visibility remains feature `03.21` (`equiphidetable.unity3d`). It clears `_collection` only for the five hidden sets that have icon art (`3801`, `4009`, `4108`, `4113`, `5010`); the five icon-less hidden sets stay hidden. See [EQUIPMENT_BOOK_HIDDEN_SETS.md](EQUIPMENT_BOOK_HIDDEN_SETS.md).
+
+## Summon pools (follow-up #24)
+
+Feature `03.23` (`summon_pool_completion`) appends the missing **non-hero-exclusive icon-bearing** 4★/5★ sets to both the normal and bonus server summon pools. Its scope is the 7 standard ★4 and 12 standard ★5 ticket sets plus five ★5 sets that have another client source but were still absent from the summon pools (`1502`, `2503`, `3503`, `4502`, `5502`), for **24 sets** total. `1504` is excluded because the Gemstone Shop sells it. It also adds the three remaining non-hero ★6 sets missing from the rotation (`5505`, `5506`, `5507`) as two new pairs; the pair-based catalog grows from 58 to 60 pairs with all existing pairs preserved and 5505 occupying one extra slot. No hero-exclusive set (precondition 101) and no icon-less cut set is added. Implementation and cave details are in [PATCH_SPEC.md](PATCH_SPEC.md) §82.
+
+## Implementation and verification
+
+- Features `03.20`/`03.22`: `core/set_ticket_completion.py` and `core/hero_exclusive_set_tickets.py`; `03.21`: `core/equipment_book_visibility.py`; `03.23`: `core/summon_pool_completion.py` and `core/core_patches.py`.
+- `tests/test_set_ticket_completion.py`, `tests/test_hero_exclusive_set_tickets.py`, `tests/test_equipment_book_visibility.py` and `tests/test_summon_pool_completion.py` cover unit, reference-APK round-trip, icon existence, composition and idempotence.
+- Device validation is still pending.

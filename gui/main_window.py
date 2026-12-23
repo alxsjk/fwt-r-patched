@@ -656,6 +656,7 @@ class MainWindow(tk.Tk):
         self.var_set_ticket_completion = tk.BooleanVar(value=True)
         self.var_hero_exclusive_set_tickets = tk.BooleanVar(value=False)
         self.var_equipment_book_all_sets = tk.BooleanVar(value=True)
+        self.var_summon_pool_completion = tk.BooleanVar(value=True)
         self.var_mp_gem_bonus = tk.BooleanVar(value=False)
         self.var_awake_animation_clips = tk.BooleanVar(value=True)
         self.var_basic_skill_max = tk.BooleanVar(value=True)
@@ -770,9 +771,10 @@ class MainWindow(tk.Tk):
             (self.var_hp_percent_buff_caps, "HP-Percent Buff Caps (Attack ×25, Defense ×2)", "Raises the %HP Attack/Defense buff caps with the flat-attribute rule: Lucas Skill 2 / Valkyrie Attack 15,000→375,000, Pink Bean / Dojin / set Attack 10,000→250,000, Valkyrie Defense 5,000→10,000, set Defense 6,000→12,000 (bosses keep the stock caps)"),
             (self.var_equipment_flat_rebalance, "Equipment Set Flat-Attribute Rebalance (issue #21)", "Rescales every equipment set flat bonus with the issue #21 multipliers (Attack ×25, HP ×28, Defense/Crit/Dodge ×2, Hit ×1.5, MP and MP regen ×3, Final Power ×50) times the star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) and rounds each value and stacking cap up to the next multiple of 50 (Flat MP and MP regen use the next multiple of 10): 378 set effect rows and 32 caps in the 8 locales, with 5 clones so sets sharing a row keep their own tier (03.18)"),
             (self.var_equipment_mastery_counter_rebalance, "Equipment Set Mastery & Counter-Attack Rebalance (issue #23)", "Rescales the remaining flat set bonuses with ×2 times the star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up to the next multiple of 50: Mastery, Counter-attack rate and Counter-attack damage, 27 rows in 19 sets + 1 cap across the 8 locales (03.19)"),
-            (self.var_set_ticket_completion, "Set Selection Ticket Completion — Standard Sets (issue #19)", "Adds the 24 standard sets with no known acquisition source (11 ★4, 13 ★5; no ★6) to the matching Event and Set Selection Ticket lists 10001-10006, so each can be selected as a full set; hero-exclusive sets are opt-in via 03.22 and the server-side summon pool/6★ rotation stay unchanged (03.20)"),
-            (self.var_hero_exclusive_set_tickets, "Hero-Exclusive Set Ticket Completion (issue #19, opt-in)", "Adds the 81 hero-exclusive (single-hero) sets from the issue #19 audit (1 ★4, 11 ★5, all 69 ★6) to the matching Event and Set Selection Ticket lists; stock tickets intentionally exclude these sets, so this option is off by default and NOT included in --all (03.22)"),
-            (self.var_equipment_book_all_sets, "Equipment Book: Show Hidden Sets (issue #19)", "Clears the collection-hide flag in equiphidetable so the 10 sets that were missing from the Equipment Book (including Peace of Mind 4113 and Raboff's Great Strategy 5010) are listed; the loading-screen flag is unchanged (03.21)"),
+            (self.var_set_ticket_completion, "Set Selection Ticket Completion — Standard Sets (issue #19)", "Adds the 19 standard icon-bearing sets with no shop or other acquisition source (7 ★4, 12 ★5; no ★6) to the matching Event and Set Selection Ticket lists 10001-10006, so each can be selected as a full set; 1504 Here Comes the Super Rookie! is sold in the Gemstone Shop and stays out; hero-exclusive sets are opt-in via 03.22 and the four icon-less cut-content sets stay out (03.20)"),
+            (self.var_hero_exclusive_set_tickets, "Hero-Exclusive Set Ticket Completion (issue #26, opt-in)", "Adds the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 ★4, 6 ★5, 2 ★6) to the matching Event and Set Selection Ticket lists; stock tickets intentionally exclude these sets, so this option is off by default and NOT included in --all (03.22)"),
+            (self.var_equipment_book_all_sets, "Equipment Book: Show Hidden Sets (issue #19)", "Clears the collection-hide flag in equiphidetable only for the five hidden sets with icon art (3801, 4009, 4108, 4113, 5010); the five icon-less cut-content sets (1106, 2107, 3119, 3148, 4801) stay hidden and the loading-screen flag is unchanged (03.21)"),
+            (self.var_summon_pool_completion, "Server Summon Pool Completion (issue #24)", "Appends the 24 missing non-hero-exclusive, icon-bearing sets (7 ★4 + 17 ★5) to both the normal and bonus server summon pools, and adds the 3 remaining non-hero ★6 sets to the rotation (58 -> 60 pairs), preserving each category's weight total and keeping every hero-exclusive set out; 1504 is sold in the Gemstone Shop and stays out (03.23)"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
@@ -1858,6 +1860,7 @@ class MainWindow(tk.Tk):
             set_ticket_completion=self.var_set_ticket_completion.get(),
             hero_exclusive_set_tickets=self.var_hero_exclusive_set_tickets.get(),
             equipment_book_all_sets=self.var_equipment_book_all_sets.get(),
+            summon_pool_completion=self.var_summon_pool_completion.get(),
             kitty_heros_mark=self.var_kitty_heros_mark.get(),
             mp_gem_bonus=self.var_mp_gem_bonus.get(),
             awake_animation_clips=self.var_awake_animation_clips.get(),

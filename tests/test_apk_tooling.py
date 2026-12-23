@@ -969,6 +969,23 @@ def test_equipment_upgrade_10_guarantee_requires_the_plus_nine_row():
         _patch_equip_success_10_rows([{"_baseEquipEnchant": 8}])
 
 
+def test_rune_option_quality_is_server_only_and_never_requests_the_archive() -> None:
+    # 04.04 edits only libfwt_local_server.so (PATCH_SPEC 43b); the
+    # runeoption.unity3d datatable belongs solely to 04.03 (rune_quality_factor).
+    assert (
+        needs_resource_archive_patch(PatchOptions(rune_option_quality=True)) is False
+    )
+    assert (
+        needs_resource_archive_patch(PatchOptions(rune_quality_factor=10)) is True
+    )
+    assert (
+        needs_resource_archive_patch(
+            PatchOptions(rune_option_quality=True, rune_quality_factor=10)
+        )
+        is True
+    )
+
+
 def test_new_equipment_asset_options_request_the_resource_archive():
     assert needs_resource_archive_patch(
         PatchOptions(equipment_percent_options=True)

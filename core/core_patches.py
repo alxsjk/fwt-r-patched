@@ -2130,6 +2130,7 @@ EVENT_COIN_CAVE_RANGE = (EVENT_COIN_CAVE_VADDR, EVENT_COIN_CAVE_VADDR + EVENT_CO
 EXPECTED_PATCH_COUNTS = {
     "summon_rates": 84 + 144,
     "summon_rates_50_30_20": 84 + 144,
+    "summon_pool_completion": 3,
     "expedition_bonus": len(EXPEDITION_REGIONS) + len(EXPEDITION_CALL_SITES),
     "gene_priority": 141,
     "no_equip_drops": 431,
@@ -2252,6 +2253,7 @@ EXPECTED_PATCH_COUNTS = {
 IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "summon_rates",
     "summon_rates_50_30_20",
+    "summon_pool_completion",
     "option_max_attributes",
     "trait_max_quality",
     "trait_allow_duplicates",
@@ -2510,6 +2512,7 @@ class PatchOptions:
     gene_priority: bool = False      # Hero Gene Priority
     summon_rates: bool = False       # 70/20/10 Equipment Summon Rates (70% 4★, 20% 5★, 10% 6★)
     summon_rates_50_30_20: bool = False  # 50/30/20 Equipment Summon Rates (50% 4★, 30% 5★, 20% 6★)
+    summon_pool_completion: bool = False  # Append missing non-hero 4★/5★ sets to both summon pools (03.23)
     expedition_bonus: bool = False   # 10x Expedition Rewards
     english_localization: bool = False  # English UI & localization gates
     event_discount: bool = False     # 90% Event Shop Discount
@@ -4082,6 +4085,8 @@ def validate_cave_layout() -> None:
         FRIEND_DELETE_LIMIT_CAVE_VADDR,
         FRIEND_DELETE_LIMIT_CAVE_VADDR + FRIEND_DELETE_LIMIT_CAVE_SIZE,
     ))
+    common_ranges.append(("summon_pool_completion_code", 0xB3C220, 0xB3C638))
+    common_ranges.append(("summon_pool_completion_data", 0xB3D5E0, 0xB3D9FC))
 
     # The 0xB33634 client-patcher slot is shared between two mutually-exclusive
     # profiles; verify both against all permanent caves and against siblings.
@@ -4438,6 +4443,14 @@ def apply_summon_rates(
     if targets is None:
         targets = SUMMON_TARGETS
 
+    extra_rows = None
+    try:
+        from core.summon_pool_completion import summon_pool_completion_extra_weights
+
+        extra_rows = summon_pool_completion_extra_weights(buf)
+    except ImportError:
+        extra_rows = None
+
     changed = 0
     for name, start, count, expected in SUMMON_POOLS:
         rows = []
@@ -4460,6 +4473,8 @@ def apply_summon_rates(
 
         for category in expected:
             entries = [(offset, weight) for offset, weight, group in rows if group == category]
+            if extra_rows is not None:
+                entries.extend(extra_rows.get(name, {}).get(category, []))
             target = targets.get(category, 0)
             total = sum(weight for _, weight in entries)
             if total == 0:
@@ -8117,6 +8132,11 @@ def apply_all_patches(
             "summon_rates_50_30_20",
             apply_summon_rates(so_buf, SUMMON_TARGETS_50_30_20),
         )
+
+    if options.summon_pool_completion:
+        from core.summon_pool_completion import apply_summon_pool_completion
+
+        record("summon_pool_completion", apply_summon_pool_completion(so_buf))
 
     if options.expedition_bonus:
         record("expedition_bonus", apply_expeditions(so_buf))

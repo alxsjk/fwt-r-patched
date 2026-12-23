@@ -7,6 +7,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.74] - 2026-12-23
+
+### Added
+- **Server summon pool completion (`03.23`, `--summon-pool-completion`, included in `--all`, issue #24)**: the stock normal (144-row) and bonus (84-row) hardcoded equipment-summon pools now append 24 missing non-hero-exclusive, icon-bearing sets — 7 ★4 (`2501`, `2504`, `2505`, `3508`, `4503`, `5503`, `5504`) and 17 ★5 (`1502`, `1503`, `1505`, `1506`, `1507`, `2106`, `2503`, `3118`, `3501`, `3503`, `3801`, `4009`, `4108`, `4502`, `4504`, `5107`, `5502`). `1504` Here Comes the Super Rookie! is sold in the Gemstone Shop and stays out. Two post-constructor hooks (`0x9A6A28`/`0x9A6FFC`) enter a shared append routine in code cave `0xB3C220..0xB3C638`; 24 descriptors and 48 weight ints live in `0xB3D5E0..0xB3D9FC`. Each category's current weight total is preserved (stock or 70/20/10 / 50/30/20 profile) and profile re-runs include the extra rows. Every hero-exclusive set (precondition 101) and the five icon-less cut sets stay out of the pools; the rotation wrapper at `0xB46160` extends the 58-pair catalog to 60 pairs with the 3 remaining non-hero ★6 sets (`5505`, `5506`, `5507`) as `(5505, 5506)` and `(5507, 5505)`, preserving all existing pairs (`5505` occupies one extra slot). Native implementation: `core/summon_pool_completion.py`; inspector/tests: `tests/test_summon_pool_completion.py`.
+
+### Fixed
+- **Rune option quality asset gate (`04.04`, issue #25)**: `expected_datatables` no longer lists `runeoption.unity3d` for `rune_option_quality`; that table belongs only to `04.03` (`rune_quality_factor > 0`). `04.04` remains server-only as documented, and `needs_resource_archive_patch(PatchOptions(rune_option_quality=True))` is now pinned to `False` by a unit test. `--all` output is unchanged because it also enables `04.03`.
+- **Cut-content sets in the Equipment Book and selection tickets (`03.20`/`03.21`/`03.22`, issue #26)**: sets are exposed only when icon art exists for every item (`files/Resources/illust/item/<_itemImage.lower()>.unity3d`). The icon-less groups `1106`, `2107`, `3119`, `3148` and `4801` are never added to tickets or un-hidden in the book. Under the all-shop rule, `1504` Here Comes the Super Rookie! (Gemstone Shop) leaves the pool and ticket scopes; the three outside-audit 5★ hero-exclusive sets with no shop source (`3504`, `3505`, `3507`) join `03.22`. Final scope: `03.20` has 19 standard icon-bearing sets (7 ★4 + 12 ★5, 38 rows); `03.22` has 9 hero-exclusive sets (1 ★4, 6 ★5, 2 ★6, 18 rows) and stays opt-in; `4106` is ★3 with no ★3 ticket tier, `3148` has no icon, and `4505`/`4506` (Gemstone Shop) and the 71 Premium Shop pack groups keep their shop sources. `03.21` clears `_collection` only on the five icon-bearing hidden sets (`3801`, `4009`, `4108`, `4113`, `5010`) and keeps the other five hidden. Docs: `docs/SET_TICKET_COMPLETION.md`, `docs/EQUIPMENT_BOOK_HIDDEN_SETS.md`, `docs/PATCH_SPEC.md` §§79–82.
+
 ## [2.5.73] - 2026-12-21
 
 ### Added

@@ -7,10 +7,14 @@ rows: ten of them carry the collection-hide flag (including Peace of Mind
 ``4113`` and Raboff's Great Strategy ``5010``), which is why all of them are
 missing from the book even though their equipment rows exist.
 
-This datatable-only feature clears ``_collection`` to 0 on every row of
-``equiphidetable.unity3d`` while leaving ``_type`` and the loading-screen flag
-(``_loading``) untouched.  All other rows and the table's row order are
-preserved; the patch is idempotent.
+Issue #26 established the cut-content rule: a set without icon art is never
+exposed.  Five of the ten hidden sets have **no** icon bundle for any item
+(``1106``, ``2107``, ``3119``, ``3148`` and ``4801``); their ``_collection``
+flag must stay ``1`` so the book never renders empty cells.  This feature clears
+``_collection`` to 0 only on the five hidden sets that have icon art
+(``3801``, ``4009``, ``4108``, ``4113``, ``5010``), leaving ``_type``, the
+loading-screen flag (``_loading``) and the table row order untouched.  The
+patch is idempotent.
 """
 from __future__ import annotations
 
@@ -19,20 +23,31 @@ from typing import Any
 
 EQUIP_HIDE_PATH = "files/Resources/datatable/equiphidetable.unity3d"
 
-#: The 10 reference rows currently hidden from the collection (BCD set codes).
-HIDDEN_SET_CODES: frozenset[int] = frozenset(
+#: Hidden set rows whose icon art exists: clear their collection-hide flag.
+VISIBLE_HIDDEN_SET_CODES: frozenset[int] = frozenset(
+    {
+        14337,  # 3801 Warrior's Mindset
+        16393,  # 4009 Undaunted Fighter
+        16648,  # 4108 Essentials of Rest
+        16659,  # 4113 Peace of Mind
+        20496,  # 5010 Raboff's Great Strategy
+    }
+)
+
+#: Hidden set rows with no icon art (cut content): keep them hidden.
+ICON_LESS_HIDDEN_SET_CODES: frozenset[int] = frozenset(
     {
         4358,   # 1106 Survival of the Fittest
         8455,   # 2107 Archangel's Light
         12569,  # 3119 Soul of the Wasteland
         12616,  # 3148 Black Snake's Hunting
-        14337,  # 3801 Warrior's Mindset
-        16393,  # 4009 Undaunted Fighter
-        16648,  # 4108 Essentials of Rest
-        16659,  # 4113 Peace of Mind
         18433,  # 4801 (unnamed set)
-        20496,  # 5010 Raboff's Great Strategy
     }
+)
+
+#: All 10 reference rows currently hidden from the collection (BCD set codes).
+HIDDEN_SET_CODES: frozenset[int] = (
+    VISIBLE_HIDDEN_SET_CODES | ICON_LESS_HIDDEN_SET_CODES
 )
 
 
@@ -56,16 +71,22 @@ def _assert_hide_row(row: dict[str, Any]) -> int:
 
 
 def _mutate_hide_rows(rows: list[dict[str, Any]]) -> int:
-    """Clears the collection-hide flag on every row; returns rows changed."""
+    """Clears the collection-hide flag on the five icon-bearing sets only."""
     seen: set[int] = set()
     for row in rows:
-        seen.add(_assert_hide_row(row))
+        equip_id = _assert_hide_row(row)
+        seen.add(equip_id)
+        if equip_id in ICON_LESS_HIDDEN_SET_CODES and row.get("_collection") != 1:
+            raise ValueError(
+                "icon-less cut-content set row must stay hidden: "
+                f"{equip_id} (_collection={row.get('_collection')})"
+            )
     missing = HIDDEN_SET_CODES - seen
     if missing:
         raise ValueError(f"equiphidetable is missing hidden set rows: {sorted(missing)}")
     changed = 0
     for row in rows:
-        if row.get("_collection") == 1:
+        if row.get("_collection") == 1 and row.get("_equipId") in VISIBLE_HIDDEN_SET_CODES:
             row["_collection"] = 0
             changed += 1
     return changed
@@ -107,26 +128,38 @@ def _load_rows(source: bytes) -> list[dict[str, Any]]:
 def inspect_equipment_book_visibility_assets(
     archive: zipfile.ZipFile,
 ) -> tuple[bool, str]:
-    """Independently verifies that no set row is hidden from the collection."""
+    """Independently verifies visible hidden sets are cleared and cut sets stay hidden."""
     try:
         if EQUIP_HIDE_PATH not in archive.namelist():
             return False, f"{EQUIP_HIDE_PATH} missing from the resource archive"
         rows = _load_rows(archive.read(EQUIP_HIDE_PATH))
         present: set[int] = set()
-        hidden: list[int] = []
+        visible_still_hidden: list[int] = []
+        icon_less_unhidden: list[int] = []
         for row in rows:
             equip_id = _assert_hide_row(row)
             present.add(equip_id)
-            if row.get("_collection") == 1:
-                hidden.append(equip_id)
+            if equip_id in ICON_LESS_HIDDEN_SET_CODES:
+                if row.get("_collection") != 1:
+                    icon_less_unhidden.append(equip_id)
+            elif row.get("_collection") == 1:
+                visible_still_hidden.append(equip_id)
         missing = HIDDEN_SET_CODES - present
         if missing:
             return False, f"hidden-set rows missing from equiphidetable: {sorted(missing)}"
-        if hidden:
-            return False, f"{len(hidden)} set rows are still hidden from the collection: {hidden}"
+        if icon_less_unhidden:
+            return False, (
+                "icon-less cut-content set rows must stay hidden: "
+                f"{sorted(icon_less_unhidden)}"
+            )
+        if visible_still_hidden:
+            return False, (
+                f"{len(visible_still_hidden)} icon-bearing set rows are still hidden: "
+                f"{visible_still_hidden}"
+            )
         return True, (
-            f"equiphidetable verified: {len(HIDDEN_SET_CODES)} hidden set rows cleared; "
-            "no collection-hide flags remain"
+            f"equiphidetable verified: {len(VISIBLE_HIDDEN_SET_CODES)} icon-bearing set rows "
+            f"cleared; {len(ICON_LESS_HIDDEN_SET_CODES)} icon-less cut sets kept hidden"
         )
     except Exception as exc:  # noqa: BLE001
         return False, f"Equipment Book visibility check failed: {exc}"

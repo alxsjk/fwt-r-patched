@@ -33,43 +33,51 @@ def _sample_rows() -> list[dict[str, Any]]:
     ]
 
 
-def test_hero_scope_contains_only_the_81_hero_exclusive_sets() -> None:
+def test_hero_scope_contains_only_the_nine_exposed_hero_exclusive_sets() -> None:
     assert {star: len(groups) for star, groups in HERO_EXCLUSIVE_SETS_BY_STAR.items()} == {
         4: 1,
-        5: 11,
-        6: 69,
+        5: 6,
+        6: 2,
     }
-    assert len(required_hero_ticket_rows()) == 162
+    assert len(required_hero_ticket_rows()) == 18
 
 
 def test_hero_mutation_adds_only_hero_exclusive_rows() -> None:
     rows = _sample_rows()
     changed = _mutate_hero_select_rows(rows)
-    assert changed == 162
-    assert len(rows) == 164
+    assert changed == 18
+    assert len(rows) == 20
     keys = {(row["_equipListId"], row["_equipCode"]) for row in rows}
     # Hero-exclusive groups land in both matching lists for each tier.
     assert (10001, encode_select_code(2105)) in keys
     assert (10004, encode_select_code(2105)) in keys
-    assert (10002, encode_select_code(3506)) in keys
-    assert (10005, encode_select_code(3521)) in keys
-    assert (10003, encode_select_code(3101)) in keys
-    assert (10006, encode_select_code(5557)) in keys
+    assert (10002, encode_select_code(3504)) in keys
+    assert (10005, encode_select_code(3505)) in keys
+    assert (10005, encode_select_code(3507)) in keys
+    assert (10002, encode_select_code(3521)) in keys
+    assert (10005, encode_select_code(3522)) in keys
+    assert (10006, encode_select_code(5141)) in keys
+    assert (10006, encode_select_code(5142)) in keys
     # The default standard groups are not added by this feature.
-    for standard_group in (1106, 1503, 5107):
+    for standard_group in (2501, 1503, 5107):
         code = encode_select_code(standard_group)
         assert (10001, code) not in keys
         assert (10002, code) not in keys
+    # Removed hero-exclusive sets (icon-less / 3-star / shop-sourced) stay out.
+    for removed_group in (3148, 4106, 3101, 3506, 5557):
+        code = encode_select_code(removed_group)
+        assert (10003, code) not in keys
+        assert (10006, code) not in keys
     assert rows[:2] == _sample_rows()
 
 
-def test_default_and_hero_features_compose_to_the_full_audit() -> None:
+def test_default_and_hero_features_compose_to_the_exposed_ticket_scope() -> None:
     rows = _sample_rows()
-    assert _mutate_select_rows(rows) == 48
-    assert _mutate_hero_select_rows(rows) == 162
-    assert len(rows) == 212  # two sample rows + 48 standard + 162 hero rows
+    assert _mutate_select_rows(rows) == 38
+    assert _mutate_hero_select_rows(rows) == 18
+    assert len(rows) == 58  # two sample rows + 38 standard + 18 hero rows
     keys = {(row["_equipListId"], row["_equipCode"]) for row in rows}
-    assert len(keys) == 212
+    assert len(keys) == 58
     snapshot = copy.deepcopy(rows)
     assert _mutate_hero_select_rows(rows) == 0
     assert rows == snapshot
