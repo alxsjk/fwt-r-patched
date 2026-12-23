@@ -87,7 +87,7 @@ costume and gives false set matches, so it was excluded). Result for the 85
 - **Icon-less cut content (5):** `1106`, `2107`, `3119`, `4801` from the standard audit and `3148` from the hero-exclusive audit. `03.21` also keeps their Equipment Book rows hidden.
 - **Gemstone Shop standard set (1):** `1504` Here Comes the Super Rookie! — available in the Gemstone Shop (`tab_id 1304`, rows `5209`–`5211`), so it is excluded from both tickets and summon pools.
 - **Hero-exclusive sets with a Premium Shop or coin-shop source (74):** the other precondition-101 audit groups with packs or shop entries, including the Celestial/Deimos Gemstone Shop sets `4505` Dragon's Collection and `4506` Defeated Ruler and the ancient-coin set `3104` Doom Bringer. They keep their existing shop acquisition paths and stay out of the tickets.
-- **`4106` Black Dragon's Armament III:** hero-exclusive, outside the 105-set audit and with no shop entry, but its pieces are ★3 and the game has no ★3 set-selection ticket tier (the ticket lists cover ★4/★5/★6), so it stays out.
+- **`4106` Black Dragon's Armament III:** hero-exclusive, outside the 105-set audit and with no shop entry, but its pieces are ★3 and the stock ticket lists cover only ★4/★5/★6. Since the 2.5.75 re-cut it is covered by the new ★3 ticket tier (`03.26`, list `10014`) — see the last section.
 - **`Sacred Lands` (`4028`)**: covered by feature `03.10` and the six-star rotation.
 - **Out of scope:** the one ★3 set with no known source and the no-tier (Platinum / Soul Gear) groups. Event shops and achievements are still unmapped, so this inventory is a floor for those sources.
 
@@ -117,7 +117,7 @@ the group -> slot map that `load_set_slot_map` reads from `equiptable.unity3d`.
 `slot_blocks_are_descending` guards the invariant in both `prepare` functions and in
 both asset inspectors.
 
-Current scope (2.5.75):
+Current scope of `03.20`/`03.22` (2.5.75):
 
 | feature | star 4 | star 5 | star 6 | sets | rows | in `--all` |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -129,3 +129,34 @@ Current scope (2.5.75):
 (Camilla) moved from `03.22` to `03.20` because no shop row sells them and the
 duplicate-pack swap could not be applied (the embedded shop catalog only holds two
 unused seven-digit equipment rows).
+
+
+## 2.5.75 — the ★3 tier (`03.26`)
+
+`equipselectdata` now carries list **`10014`** and `equipselectlist` holds its **47**
+rows: every ★3 group (`equiptable._secretegrade == 0`), all of them with icon art,
+stored in descending slot blocks like the stock ticket lists (V 9, IV 10, III 9, II 9,
+I 10). The list description is added to both `equipselectdata.unity3d`
+(`★3 세트 선택권`) and `equipselectdataenglish.unity3d` (`★3 Set Selection Ticket`,
+the table the `--english` build reads), sharing the ★4 ticket icon
+`15#UI_75_5000_4`. Scope includes the hero-exclusive `4106` Black Dragon's Armament
+III (Thanatos only), which had no acquisition path before.
+
+The ticket is **sold**: the embedded shop catalog has no live ticket product (every
+`item_category` 50 row lives inside a package with all prices `-1`), so the duplicate
+copy of the Slot III Equipment Summon Scroll offer `41302` (idx `267010`, 60 crystals,
+`limit_type`/`limit_max` 255 = unlimited) is rewritten into the ★3 ticket offer
+(`shop_kind` 49, `item_category` 50, `item_code` `"10014"`, English name and
+description, icon `15#UI_75_5000_4`). The identical twin `40302` stays on sale, so the
+scroll does not become unobtainable, and package `100018` (the only pack that listed
+`41302`, used by the inactive Christmas package 3 offer) is repointed to `40302` in
+the same pass.
+
+| feature | list | star 3 | sets | rows | in `--all` |
+| --- | --- | --- | --- | --- | --- |
+| `03.26` | `10014` | 47 | 47 | 47 | yes |
+
+Implementation and the byte budget of the shop row are in
+[PATCH_SPEC.md](PATCH_SPEC.md) §83; tests in `tests/test_three_star_set_ticket.py`.
+Device validation is still pending (shop offer visible, purchase delivers the ticket,
+ticket window lists the 47 sets with working paging).

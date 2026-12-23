@@ -363,6 +363,7 @@ from core.story_skip_button import (
 )
 from core.story_skip_button import inspect_story_skip_button
 from core.surprise_transcendence_package import inspect_surprise_transcendence_package
+from core.three_star_set_ticket import inspect_three_star_set_ticket_shop
 
 MIN_ELF_ALIGN = 16384
 SIGNATURE_V2_ID = 0x7109871A
@@ -876,6 +877,28 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
                  "Both offers and their daily limits verified" if active else "Offers not fully patched")
     except Exception as exc:
         _feature(reports, "mythical_stone_shop", "Mythical Stone Event Shop", False, "Unknown", str(exc))
+
+    try:
+        active = inspect_three_star_set_ticket_shop(so_bytes)
+        _feature(
+            reports,
+            "three_star_set_ticket",
+            "★3 Set Selection Ticket (list 10014 + shop offer)",
+            active,
+            "Active" if active else "Original / Partial",
+            "Offer 41302 sells list 10014; package 100018 repointed to twin 40302"
+            if active
+            else "★3 ticket shop offer not patched",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "three_star_set_ticket",
+            "★3 Set Selection Ticket (list 10014 + shop offer)",
+            False,
+            "Unknown",
+            str(exc),
+        )
 
     try:
         active = inspect_gemstone_shop(so_bytes)
@@ -3927,6 +3950,7 @@ def _inspect_apk_resources(
     from core.sione_awakening_assets import inspect_sione_awakening_assets
     from core.sione_heros_mark import inspect_sione_heros_mark_assets
     from core.sione_rebalance import inspect_sione_rebalance_assets
+    from core.three_star_set_ticket import inspect_three_star_set_ticket_assets
 
     _reconcile_so_and_resource_report(
         features,
@@ -4038,6 +4062,13 @@ def _inspect_apk_resources(
         )
 
     for key, name, status, inspector, missing in (
+        (
+            "three_star_set_ticket",
+            "★3 Set Selection Ticket (list 10014 + shop offer)",
+            "Active (47 ★3 set groups in list 10014; offer 41302 sells the ticket)",
+            inspect_three_star_set_ticket_assets,
+            "assets/fwt_resources_v1.zip is missing; equipselectlist.unity3d unchecked",
+        ),
         (
             "equipment_percent_options",
             "Percent-only Equipment Options",
@@ -4608,6 +4639,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.hero_exclusive_set_tickets:
         expected["hero_exclusive_set_tickets"] = (
             "Hero-Exclusive Set Ticket Completion (issue #19, opt-in)"
+        )
+    if options.three_star_set_ticket:
+        expected["three_star_set_ticket"] = (
+            "★3 Set Selection Ticket (list 10014 + shop offer)"
         )
     if options.equipment_book_all_sets:
         expected["equipment_book_all_sets"] = (

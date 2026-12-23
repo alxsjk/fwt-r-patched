@@ -191,6 +191,7 @@ from core.story_skip_button import (
 )
 from core.story_skip_button import apply_story_skip_button
 from core.surprise_transcendence_package import apply_surprise_transcendence_package
+from core.three_star_set_ticket import apply_three_star_set_ticket_shop
 from core.version import APP_VERSION
 
 REFERENCE_SO_SHA256 = "03ec76a1d50e2406cb1ecd6f8bfdb532a3bc06452873b76fc52878fa56d14fd9"
@@ -516,6 +517,16 @@ EVENT_SHOP_END_DATE_ORIGINAL = b'"end_date":"2026-12-31 23:59:59"'
 EVENT_SHOP_END_DATE_REPLACEMENT = b'"end_date":"2099-12-31 23:59:59"'
 EXPECTED_EVENT_SHOP_START_DATE_ROWS = 4409
 EXPECTED_EVENT_SHOP_END_DATE_ROWS = 4356
+# The same timestamp also lives in ``mail_count_list`` rows (``expire_date``),
+# which the period pass never touched, and in five bare copies (four
+# string-merged catalog fragments plus one NUL-separated list value).  All of
+# them expire on 2026-12-31, so the always-on pass sweeps them too.
+MAIL_EXPIRE_DATE_ORIGINAL = b'"expire_date":"2026-12-31 23:59:59"'
+MAIL_EXPIRE_DATE_REPLACEMENT = b'"expire_date":"2099-12-31 23:59:59"'
+EXPECTED_MAIL_EXPIRE_DATE_ROWS = 35
+BARE_END_DATE_ORIGINAL = b"2026-12-31 23:59:59"
+BARE_END_DATE_REPLACEMENT = b"2099-12-31 23:59:59"
+EXPECTED_BARE_END_DATE_ROWS = 4
 
 # ---------------------------------------------------------------------------
 # Campaign Event Coin 10x Trampoline Hook
@@ -2152,7 +2163,10 @@ EXPECTED_PATCH_COUNTS = {
     ),
     "event_limits_daily": EXPECTED_EVENT_LIMIT_ROWS + 3,
     "event_shop_always_open": (
-        EXPECTED_EVENT_SHOP_START_DATE_ROWS + EXPECTED_EVENT_SHOP_END_DATE_ROWS
+        EXPECTED_EVENT_SHOP_START_DATE_ROWS
+        + EXPECTED_EVENT_SHOP_END_DATE_ROWS
+        + EXPECTED_MAIL_EXPIRE_DATE_ROWS
+        + EXPECTED_BARE_END_DATE_ROWS
     ),
     "friend_delete_limit": 2,
     "mythical_stone_shop": 4,
@@ -2162,6 +2176,9 @@ EXPECTED_PATCH_COUNTS = {
     "premium_shop_rebalance": PREMIUM_SHOP_EXPECTED_EDITS,
     "costume_shop_discount": EXPECTED_COSTUME_SHOP_DISCOUNT_COUNT,
     "surprise_transcendence_package": 6,
+    # ★3 set ticket: the rewritten 41302 offer row plus the two copies of the
+    # Christmas package 100018 that listed it (repointed to the twin 40302).
+    "three_star_set_ticket": 3,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
     "sione_awakening": 1,
@@ -2305,6 +2322,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "max_stamina_999k",
     "story_skip_button",
     "surprise_transcendence_package",
+    "three_star_set_ticket",
     "costume_packages_all",
     "equipment_tier_upgrades",
     "event_coin_x10",
@@ -2570,6 +2588,7 @@ class PatchOptions:
     equipment_mastery_counter_rebalance: bool = False  # Mastery + Counter-attack set rebalance (03.19)
     set_ticket_completion: bool = False  # Standard missing sets added to selection tickets (03.20)
     hero_exclusive_set_tickets: bool = False  # Hero-exclusive missing sets added to tickets, opt-in (03.22)
+    three_star_set_ticket: bool = False  # ★3 set ticket: list 10014 plus the shop offer (03.26)
     equipment_book_all_sets: bool = False  # Clear collection-hide flags so all sets show in the book (03.21)
     hp_percent_buff_caps: bool = False  # HP-percent buff caps: Attack x25, Defense x2 (13.07)
     coocoo_exp_x2: bool = False         # Always apply the x2 EXP bonus with coocoos
@@ -5487,9 +5506,12 @@ def apply_event_shop_always_open(buf: bytearray) -> int:
     """Removes the Event Shop visibility window without resizing the catalog.
 
     Every ``start_date``/``end_date`` pair belonging to the stock event period
-    is replaced with an effectively unbounded range.  Other shop windows (the
-    2017-04-05 .. 2050-05-11 achievement period and the 28 hourly event rows)
-    are deliberately left untouched.  Purchase limits are not changed here.
+    is replaced with an effectively unbounded range.  The ``expire_date`` copies
+    carried by the ``mail_count_list`` rows and the leftover bare copies of the
+    same timestamp are swept in the same pass, because they expire on the same
+    day.  Other shop windows (the 2017-04-05 .. 2050-05-11 achievement period
+    and the 28 hourly event rows) are deliberately left untouched.  Purchase
+    limits are not changed here.
     """
     replacements = (
         (
@@ -5501,6 +5523,16 @@ def apply_event_shop_always_open(buf: bytearray) -> int:
             EVENT_SHOP_END_DATE_ORIGINAL,
             EVENT_SHOP_END_DATE_REPLACEMENT,
             "event shop period end",
+        ),
+        (
+            MAIL_EXPIRE_DATE_ORIGINAL,
+            MAIL_EXPIRE_DATE_REPLACEMENT,
+            "mail expire date",
+        ),
+        (
+            BARE_END_DATE_ORIGINAL,
+            BARE_END_DATE_REPLACEMENT,
+            "bare expiry timestamp",
         ),
     )
     changed = 0
@@ -5519,17 +5551,23 @@ def inspect_event_shop_always_open(so_bytes: bytes | bytearray) -> tuple[bool, s
     """Independently verify the Event Shop period rows in a patched .so."""
     starts = so_bytes.count(EVENT_SHOP_START_DATE_REPLACEMENT)
     ends = so_bytes.count(EVENT_SHOP_END_DATE_REPLACEMENT)
-    stale = so_bytes.count(EVENT_SHOP_START_DATE_ORIGINAL) + so_bytes.count(
-        EVENT_SHOP_END_DATE_ORIGINAL
+    expires = so_bytes.count(MAIL_EXPIRE_DATE_REPLACEMENT)
+    stale = (
+        so_bytes.count(EVENT_SHOP_START_DATE_ORIGINAL)
+        + so_bytes.count(EVENT_SHOP_END_DATE_ORIGINAL)
+        + so_bytes.count(MAIL_EXPIRE_DATE_ORIGINAL)
+        + so_bytes.count(BARE_END_DATE_ORIGINAL)
     )
     active = (
         starts == EXPECTED_EVENT_SHOP_START_DATE_ROWS
         and ends == EXPECTED_EVENT_SHOP_END_DATE_ROWS
+        and expires == EXPECTED_MAIL_EXPIRE_DATE_ROWS
         and stale == 0
     )
     detail = (
         f"{starts}/{EXPECTED_EVENT_SHOP_START_DATE_ROWS} start dates, "
         f"{ends}/{EXPECTED_EVENT_SHOP_END_DATE_ROWS} end dates, "
+        f"{expires}/{EXPECTED_MAIL_EXPIRE_DATE_ROWS} mail expiry dates, "
         f"{stale} stale period rows"
     )
     return active, detail
@@ -8211,6 +8249,9 @@ def apply_all_patches(
     if options.surprise_transcendence_package:
         record("surprise_transcendence_package", apply_surprise_transcendence_package(so_buf, seg_offset))
 
+    if options.three_star_set_ticket:
+        record("three_star_set_ticket", apply_three_star_set_ticket_shop(so_buf))
+
     if options.costume_packages_all:
         record("costume_packages_all", apply_costume_packages(so_buf, seg_offset))
 
@@ -8475,6 +8516,7 @@ def apply_all_patches(
                     options.hero_shop_offers
                     or options.mythical_stone_shop
                     or options.surprise_transcendence_package
+                    or options.three_star_set_ticket
                     or options.gemstone_shop
                     or options.premium_shop_rebalance
                 ),

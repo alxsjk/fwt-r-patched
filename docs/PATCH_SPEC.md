@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **102** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`82` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **103** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`83` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -331,6 +331,7 @@ Status legend:
 | 80 | `equipment_book_all_sets` | Equipment Book Hidden-Set Visibility (issue #19/#26) | assets (`equiphidetable.unity3d`) | Clears `_collection` 1 -> 0 only on the five hidden sets with icon art (Warrior's Mindset 3801, Undaunted Fighter 4009, Essentials of Rest 4108, Peace of Mind 4113, Raboff's Great Strategy 5010); keeps the five icon-less cut sets (`1106`, `2107`, `3119`, `3148`, `4801`) hidden; `_type`, `_loading`, row order and all other rows preserved | Full `--all` (03.21) |
 | 81 | `hero_exclusive_set_tickets` | Hero-Exclusive Set Ticket Completion (issue #26, opt-in) | assets (`equipselectlist.unity3d`) | Adds the nine exposed hero-exclusive icon-bearing sets (1 ★4 `2105`; 6 ★5 `3504`/`3505`/`3507`/`3521`/`3522`/`4107`; 2 ★6 `5141`/`5142`; `_setPreconditionid` 101) to the matching set-selection ticket lists using BCD-hex group codes: 18 new rows on top of 03.20 when both are enabled; existing rows preserved | Opt-in (03.22; not in `--all`) |
 | 82 | `summon_pool_completion` | Server Summon Pool Completion (issue #24) | SO | Hooks `grant_set_equip_summon_json` (`0x9A6A28`/`0x9A6FFC`) into caves `0xB3C220..0xB3C638` (code) and `0xB3D5E0..0xB3D9FC` (data); appends 24 non-hero icon-bearing sets (7 ★4, 17 ★5) to both normal (144 -> 168 rows) and bonus (84 -> 108 rows) pools and replaces the `fwt_six_star_rotation_pairs` PLT stub (`0xB46160`) with a wrapper that extends 58 -> 60 pairs with the 3 remaining non-hero ★6 sets (5505, 5506, 5507); excludes every precondition-101 hero-exclusive set and the Gemstone Shop set 1504 | Full `--all` (03.23) |
+| 83 | `three_star_set_ticket` | ★3 Set Selection Ticket (list 10014 + shop offer) | assets (`equipselectlist.unity3d`, `equipselectdata.unity3d`, `equipselectdataenglish.unity3d`) + SO | Appends the new `equipselectlist` list **10014** with all 47 ★3 set groups (`equiptable._secretegrade` 0) as BCD-hex group codes inserted in descending `_equipGrade` blocks (V 9, IV 10, III 9, II 9, I 10), adds the list description row (`_equipSelectType` 1, icon `15#UI_75_5000_4`, `★3 세트 선택권` / `★3 Set Selection Ticket`) to `equipselectdata.unity3d` and `equipselectdataenglish.unity3d`, and rewrites the duplicate Slot III Equipment Summon Scroll offer `41302` (idx 267010, 60 crystals, 255/255 = unlimited) into the ticket offer (`shop_kind` 49, `item_category` 50, `item_code` `"10014"`, English name/desc, `display_image` 15#UI_75_5000_4, `gacha_weight_no` -1, `frame` 255) with the row padded by 11 spaces to keep the compiled catalog length; package `100018` (idx 18) is repointed from `41302` to the surviving twin `40302` in the same pass | Full `--all` (03.26) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2131,11 +2132,20 @@ handling.
   (the latter already appears in the binary as an unrestricted-period
   sentinel). No code cave or ELF address translation is involved; the strings
   live in `.rodata` within LOAD1 (offset == vaddr).
+- The same timestamp lives in two more places that the period pass never
+  touched: **35** `"expire_date":"2026-12-31 23:59:59"` rows inside the
+  `mail_count_list` payloads (`m_kind` 0/1/2) and **4** bare copies left after
+  the field-specific passes (four string-merged catalog fragments plus the
+  `WORLDBOSS_RESULT_REPAIR` NUL-separated list value). All of them expire on
+  2026-12-31, so the always-on pass rewrites the `expire_date` field and then
+  sweeps whatever bare `2026-12-31 23:59:59` is still in the catalog. Measured
+  on the reference `.so`: 4,409 start + 4,356 end + 35 mail expiry + 4 bare =
+  **8,804** replacements, zero stale copies left and the file length unchanged.
 - Other windows are untouched: the 498 `2017-04-05`/548 `2050-05-11`
   achievement period rows and the 28 hourly `2026-06-30 08:00`/`09:00`
   event rows. Purchase limits are untouched too; `event_limits_daily`
   (`02.05`) keeps the `limit_type` conversions and the daily counter hook.
-- Reference count: 8,765 replaced rows; the patch is idempotent and listed in
+- Reference count: 8,804 replaced rows; the patch is idempotent and listed in
   `IDEMPOTENT_PATCHES`.
 
 #### 73. `endorsi_reflect_duration` — Endorsi Skill 2 Reflect Duration (`12.12`)
@@ -2483,7 +2493,53 @@ handling.
   summons).
 
 
-## 83. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
+#### 83. `three_star_set_ticket` — ★3 Set Selection Ticket (`03.26`)
+
+- Implementation: [`core/three_star_set_ticket.py`](../core/three_star_set_ticket.py);
+  `prepare_three_star_set_ticket_assets()` is dispatched from `core/apk_tooling.py` after the other
+  ticket features (it composes with `03.20`/`03.22` through `existing_replacements`, so the stock and
+  the added rows of lists `10001`-`10013` are preserved), `apply_three_star_set_ticket_shop()` rewrites
+  the embedded shop catalog in `.rodata`, and `inspect_three_star_set_ticket_assets()` /
+  `inspect_three_star_set_ticket_shop()` verify both halves.
+- Missing tier: the stock ticket tiers start at ★4 (`equipselectdata` lists `10001`-`10006`, piece
+  tickets `10007`-`10009`, ToD/Noblesse `10010`-`10013`); the 47 **★3** groups
+  (`equiptable._secretegrade == 0`) had no ticket list at all. Scope is every ★3 group with icon art
+  (all 47 do), including the hero-exclusive `4106` Black Dragon's Armament III (Thanatos only, the
+  last source-less group of the issue #26 audit).
+- Client tables: list **`10014`** gets 47 rows in `equipselectlist.unity3d`, inserted with
+  `_insert_ticket_row` so the list is stored in descending slot blocks (V 9 rows, IV 10, III 9, II 9,
+  I 10) exactly like the stock ticket lists; `equipselectdata.unity3d` and
+  `equipselectdataenglish.unity3d` each gain the list `10014` description row (`_equipSelectType` 1,
+  `_iconImage` `15#UI_75_5000_4`, title/desc in Korean and English respectively). The slot tiers are
+  read from `equiptable.unity3d` at patch time (`load_set_slot_map`), never hardcoded.
+- Shop offer: the catalog contains no live ticket product (every `item_category` 50 row sits inside a
+  package with all prices `-1`), so the duplicate copy of the Slot III Equipment Summon Scroll offer
+  `41302` (idx `267010`, `shop_kind` 4, `item_category` 19, `item_code` `"1111"`, 60 crystals,
+  `limit_type`/`limit_max` 255 = unlimited, `shop_open` `"1"`) is rewritten into the ★3 ticket offer:
+  `shop_kind` 49, `item_category` 50, `item_code` `"10014"`, `shop_name` `★3 Set Selection Ticket` ×5,
+  `shop_desc` `Generates a full set of ★3 equipment of your choice.` ×5, `display_image`
+  `15#UI_75_5000_4`, `gacha_weight_no` -1, `frame` 255. The new record is 1,109 bytes against the
+  1,120-byte stock record, so it is padded with 11 trailing spaces inside the JSON object and the
+  compiled catalog keeps its exact length. The identical twin `40302` (display order 10) stays on
+  sale, so the summon scroll does not become unobtainable.
+- Package repoint: package `100018` (idx `18`, content `["10033","60009","41302","41302","41302"]`,
+  used only by the inactive Christmas package 3 offer `70018`) has its three content slots repointed
+  to `40302` in the same pass, so no pack changes what it grants. `EXPECTED_PATCH_COUNTS` carries
+  `"three_star_set_ticket": 3` (one offer row plus the two copies of the package row in the `.rodata`
+  catalog); the option is listed in `IDEMPOTENT_PATCHES` and added to the
+  `english_localization` `check_expected` exclusion list (the rewritten row has no Hangul, so the
+  English catalog pass skips two arrays it used to translate).
+- The offer keeps the stock sell window (no date field is touched here): the always-on
+  `event_shop_always_open` pass (`08.13`, §72) already moves the catalog period to `2099-12-31`.
+- Tests: `tests/test_three_star_set_ticket.py` (47-group scope, BCD-hex codes, slot-block order,
+  description rows in both locales, byte budget of the shop row, package repoint, idempotence and the
+  reference `.so` stock/patched classification). Status: **Runtime pending** — build and inspector
+  checks pass; device validation still required (the offer must appear in the shop, the purchase must
+  deliver the `★3 세트 선택권` item, and the ticket window must list the 47 ★3 sets with working
+  paging).
+
+
+## 84. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
 
 - `03.20`/`03.22` insert rows with `_insert_ticket_row` so `equipselectlist` keeps its
   descending `_equipGrade` blocks; `load_set_slot_map` reads the slot tier from
@@ -2503,3 +2559,27 @@ handling.
   `IDEMPOTENT_PATCHES`.
 - Scope table changes: `MISSING_SETS_BY_STAR` 24 -> 27 sets (54 rows) and
   `HERO_EXCLUSIVE_SETS_BY_STAR` 9 -> 6 sets.
+
+
+## 85. 2.5.75 — the ★3 set selection ticket (`03.26`)
+
+- New module `core/three_star_set_ticket.py`: `prepare_three_star_set_ticket_assets()` adds list
+  `10014` (47 ★3 set groups, BCD-hex codes, descending slot blocks via `_insert_ticket_row`) and
+  the two description rows; `apply_three_star_set_ticket_shop()` rewrites offer `41302` and repoints
+  package `100018` to `40302`; `inspect_three_star_set_ticket_assets()` /
+  `inspect_three_star_set_ticket_shop()` verify both halves.
+- Wiring: `PatchOptions.three_star_set_ticket`, CLI `--set-three-star-ticket`,
+  `--all` includes it, `EXPECTED_PATCH_COUNTS["three_star_set_ticket"] = 3`,
+  `IDEMPOTENT_PATCHES`, the `english_localization` `check_expected` exclusion list,
+  `expected_datatables` (three bundles), `needs_resource_archive_patch`, the mixed
+  `.so`+assets inspector entry and the GUI catalog row `03.26`.
+- Version files: `core/version.py`, `pyproject.toml`, the README version line and the
+  `FEATURE_CATALOG.md` header were all brought to `2.5.75` (the first 2.5.75 build left
+  `pyproject.toml` and the README on 2.5.74).
+- Shop expiry: an earlier note in this release claimed the catalog expires after 2026. That was
+  wrong — the always-on `event_shop_always_open` (`08.13`, §72) already rewrites the 4,409
+  `start_date` and 4,356 `end_date` copies of the stock period to `2000-01-01` / `2099-12-31`. The
+  audit that found the mistake also found **39 copies it did not cover** (35 `expire_date` rows in
+  the `mail_count_list` payloads and 4 bare timestamp copies); the same always-on pass now sweeps
+  them, 8,765 -> 8,804 replacements. The ★3 ticket offer therefore does not need a sell-window
+  patch of its own.
