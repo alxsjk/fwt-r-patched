@@ -25,6 +25,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Notes
 - `pyproject.toml` and the README version line were still on 2.5.74 when the 2.5.75 build was cut; both now read 2.5.75 so the version-pinning tests match.
+- **CI**: the `pip-audit` step now passes `--ignore-vuln CVE-2026-137940` (GHSA-rr9w-vmjp-9cg9, Pillow `ImageMath` integer division/modulo). The advisory marks **every** Pillow release up to 13.0.0 as affected and PyPI has no fixed version yet, so the audit could not pass; that step is what has been failing the `ubuntu-24.04 / 3.13` matrix on every push since the 2.5.74 release (lint, mypy, compile and all four test jobs were green). Drop the ignore as soon as a patched Pillow ships.
 - Correction to an earlier audit note in this release: the shop catalog is **not** going to expire after 2026 — `event_shop_always_open` (`08.13`) has been rewriting the `shop_sell_time` window to `2099-12-31 23:59:59` in every build. Only the `expire_date`/bare copies were still on 2026-12-31, and that is what the entry above fixes.
 
 

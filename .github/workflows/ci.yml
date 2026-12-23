@@ -37,7 +37,11 @@ jobs:
         run: python -m compileall -q core gui tools tests fwt_patcher.py
       - name: Dependency audit (pip-audit)
         if: matrix.os == 'ubuntu-24.04' && matrix.python-version == '3.13'
-        run: python -m pip_audit
+        # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath integer division):
+        # the advisory lists every Pillow release up to 13.0.0 as affected and
+        # there is no fixed version on PyPI yet, so the audit cannot pass.
+        # Drop the ignore as soon as a patched Pillow ships.
+        run: python -m pip_audit --ignore-vuln CVE-2026-137940
       - name: Unit tests (no proprietary APK, Linux/Xvfb)
         if: matrix.os == 'ubuntu-24.04'
         run: xvfb-run -a python -m pytest -q -m "not integration and not slow" -rs --cov=core --cov-report=term-missing
