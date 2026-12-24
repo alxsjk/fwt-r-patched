@@ -15,15 +15,13 @@ This feature adds the missing tier end to end:
   the base table) **and** ``equipselectdataenglish.unity3d`` (the English
   variant used by the ``--english`` build), with the ★4 ticket icon
   ``15#UI_75_5000_4``;
-* a way to buy it: the second, duplicate copy of the Slot III Equipment Summon
-  Scroll shop row (``41302``, 60 crystals, unlimited) is rewritten into the ★3
-  ticket offer.  ``40302`` is the identical twin and stays on sale, so the
-  scroll does not become unobtainable; the only package that used ``41302``
-  (inactive Christmas pack ``100018``) is repointed to the surviving ``40302``.
-  The rewritten row is also moved into the **Conversion Ticket Shop** tab
-  (``tab_id`` 1204, ``shop_kind`` 6, ``display_order`` "6"): the stock scroll
-  rows carry ``tab_id`` ``-1``, and a row without a tab is never listed, which
-  is why the first 2.5.75 build sold the ticket to nobody.
+* a way to buy it: the **Friendship Point** shop row that used to sell 200 Soul
+  Stones for 100 friendship points (``69960``, ``tab_id`` 1305, unlimited) is
+  rewritten into the ★3 ticket offer — same price, same tab, same display
+  order.  The catalog is a compiled string literal, so rows cannot be added or
+  resized; hijacking a listed row is the only way to add an offer, and the
+  stock scroll row used by the first 2.5.75 build was never listed at all
+  because it carries ``tab_id`` ``-1``.
 
 The ★3 scope is every group with icon art (all 47 do), including the
 hero-exclusive ``4106`` Black Dragon's Armament III (Thanatos only) that the
@@ -82,30 +80,29 @@ THREE_STAR_SETS: tuple[int, ...] = tuple(
     for group in THREE_STAR_SETS_BY_SLOT[slot]
 )
 
-# --- shop catalog (embedded ``GET_SHOP_LIST`` JSON, in-place rewrite) --------
+# --- Friendship Point shop offer (embedded ``GET_SHOP_LIST`` JSON) ----------
 
-#: Duplicate copy of the Slot III Equipment Summon Scroll offer.  Its twin
-#: ``40302`` stays on sale; this product row becomes the ★3 ticket offer.
-SHOP_ROW_ID = 267010
-SHOP_ROW_CODE = "41302"
-SHOP_ROW_TWIN_CODE = "40302"
-SHOP_ROW_STOCK_NAME = "Ⅲ슬롯 장비 소환서"
-SHOP_ROW_STOCK_DESC = "장비를 하나 획득 할 수 있는 소환서 이다."
-SHOP_ROW_PRICE_JEWELRY = 60
-#: Tab the ticket offer is listed in: the Conversion Ticket Shop (``shoplisttable``
-#: id 1204, ``tab_pos`` "4"), the tab that already sells crystal-priced tickets.
-TICKET_TAB_ID = 1204
-TICKET_SHOP_KIND = 6
-TICKET_DISPLAY_ORDER = "6"
+#: The **Friendship Point** shop row that used to sell 200 Soul Stones for 100
+#: friendship points (``price_friendship_point`` 1000 is shown divided by ten).
+#: Rewriting an already-listed row is the only way to add an offer: the catalog
+#: is a compiled string literal, so rows cannot be added or resized, and the
+#: stock scroll row used by the first 2.5.75 build carried ``tab_id`` ``-1`` —
+#: rows without a tab id are never listed (1 859 stock rows share that state).
+SHOP_ROW_ID = 432480
+SHOP_ROW_CODE = "69960"
+SHOP_ROW_TAB_ID = 1305
+SHOP_ROW_STOCK_NAME = "소울스톤"
+SHOP_ROW_STOCK_DESC = "-1"
+SHOP_ROW_STOCK_ITEM_CODE = "150001"
+SHOP_ROW_STOCK_ITEM_COUNT = 200
+SHOP_ROW_STOCK_DISPLAY_ORDER = "11"
 
-#: The only package that listed ``41302`` as content (inactive Christmas pack).
-#: Its three content slots are repointed to the surviving twin ``40302`` so the
-#: pack keeps granting the summon scrolls.
-SHOP_PACKAGE_CODE = "100018"
-SHOP_PACKAGE_PATTERN = re.compile(
-    rb'\{"idx":18,"package_code":"100018","shop_code":'
-    rb'\["10033","60009","(41302|40302)","(41302|40302)","(41302|40302)"\]'
-)
+#: Shop label for the offer.  The row's stock name is only 12 bytes per language
+#: slot and the ticket icon costs 15 bytes, so ``★3 Set Selection Ticket`` does
+#: not fit: the label reads ``★3 Set`` (8 bytes) and the description stays
+#: ``-1``, exactly like every other row in that tab.
+TICKET_SHOP_NAME = "★3 Set"
+SHOP_ROW_PATTERN = re.compile(rb'\{[^{}\x00]*?"idx":432480,[^{}\x00]*?\}')
 
 
 def required_three_star_rows() -> set[tuple[int, int]]:
@@ -312,42 +309,37 @@ def inspect_three_star_set_ticket_assets(
 
 # --- embedded shop catalog ---------------------------------------------------
 
-_SHOP_ROW_PATTERN = re.compile(rb'\{[^{}\x00]*?"idx":267010,[^{}\x00]*?\}')
-
 
 def _patched_row(row: dict[str, Any]) -> dict[str, Any]:
     patched = dict(row)
     patched.update(
-        shop_kind=TICKET_SHOP_KIND,
         item_category=50,
         item_code=str(THREE_STAR_LIST_ID),
-        shop_name=[TICKET_NAME_EN] * 5,
-        shop_desc=[TICKET_DESC_EN] * 5,
+        item_count=1,
+        shop_name=[TICKET_SHOP_NAME] * 5,
         display_image=TICKET_ICON,
-        gacha_weight_no=-1,
-        frame=255,
-        tab_id=TICKET_TAB_ID,
-        display_order=TICKET_DISPLAY_ORDER,
     )
     return patched
 
 
 def _classify_shop_row(row: dict[str, Any]) -> str:
-    """Returns ``stock``/``patched`` for the ``41302`` offer row, else raises."""
+    """Returns ``stock``/``patched`` for the ``69960`` offer row, else raises."""
     if str(row.get("shop_code")) != SHOP_ROW_CODE or row.get("idx") != SHOP_ROW_ID:
         raise ValueError(f"Unexpected ★3 ticket shop row: {row!r}")
     stock = (
-        row.get("shop_kind") == 4
-        and row.get("item_category") == 19
-        and row.get("item_code") == "1111"
+        row.get("shop_kind") == 6
+        and row.get("item_category") == 17
+        and row.get("item_code") == SHOP_ROW_STOCK_ITEM_CODE
+        and row.get("item_count") == SHOP_ROW_STOCK_ITEM_COUNT
         and row.get("shop_name") == [SHOP_ROW_STOCK_NAME] * 5
         and row.get("shop_desc") == [SHOP_ROW_STOCK_DESC] * 5
-        and row.get("price_jewelry") == SHOP_ROW_PRICE_JEWELRY
+        and row.get("display_image") == "-1"
+        and row.get("price_friendship_point") == 1000
+        and row.get("tab_id") == SHOP_ROW_TAB_ID
+        and row.get("display_order") == SHOP_ROW_STOCK_DISPLAY_ORDER
         and row.get("limit_type") == 255
         and row.get("limit_max") == 255
-        and row.get("frame") == 7
-        and row.get("gacha_weight_no") == 37
-        and row.get("display_image") == "15#UI_75_4100_1"
+        and row.get("shop_open") == "1"
     )
     if stock:
         return "stock"
@@ -360,7 +352,7 @@ def _read_shop_rows(
     data: bytes | bytearray,
 ) -> list[tuple[re.Match[bytes], dict[str, Any], str]]:
     found: list[tuple[re.Match[bytes], dict[str, Any], str]] = []
-    for match in _SHOP_ROW_PATTERN.finditer(data):
+    for match in SHOP_ROW_PATTERN.finditer(data):
         try:
             row = json.loads(match.group(0))
             state = _classify_shop_row(row)
@@ -369,85 +361,40 @@ def _read_shop_rows(
         found.append((match, row, state))
     if len(found) != 1:
         raise ValueError(
-            f"Expected one copy of the 41302 shop row, found {len(found)}"
+            f"Expected one copy of the 69960 shop row, found {len(found)}"
         )
-    if len({state for _, _, state in found}) != 1:
-        raise ValueError("Mixed stock and patched ★3 ticket shop rows")
-    return found
-
-
-def _read_package_rows(
-    data: bytes | bytearray,
-) -> list[tuple[re.Match[bytes], str]]:
-    """Returns the two package rows and whether they already point at 40302."""
-    found: list[tuple[re.Match[bytes], str]] = []
-    for match in SHOP_PACKAGE_PATTERN.finditer(data):
-        codes = {match.group(index) for index in (1, 2, 3)}
-        if codes == {b"41302"}:
-            state = "stock"
-        elif codes == {b"40302"}:
-            state = "patched"
-        else:
-            raise ValueError("Package 100018 mixes 41302 and 40302 content rows")
-        found.append((match, state))
-    if len(found) != 2:
-        raise ValueError(
-            f"Expected two copies of package 100018, found {len(found)}"
-        )
-    if len({state for _, state in found}) != 1:
-        raise ValueError("Mixed stock and repointed package 100018 rows")
     return found
 
 
 def inspect_three_star_set_ticket_shop(data: bytes | bytearray) -> bool:
-    """Returns whether the shop catalog already sells list ``10014``."""
+    """Returns whether the Friendship Point shop already sells list ``10014``."""
     try:
         rows = _read_shop_rows(data)
-        packages = _read_package_rows(data)
-        return rows[0][2] == "patched" and packages[0][1] == "patched"
+        return rows[0][2] == "patched"
     except ValueError:
         return False
 
 
 def apply_three_star_set_ticket_shop(buf: bytearray) -> int:
-    """Rewrites the duplicate scroll offer into the ★3 ticket offer.
+    """Turns the Friendship Point Soul Stone row into the ★3 ticket offer.
 
-    Every edit keeps the exact byte length of the record it replaces (the
-    catalog is a compiled string literal), so the new row is padded with
-    trailing spaces inside its JSON object.  The package that listed ``41302``
-    as content is repointed to the surviving twin ``40302`` in the same pass.
+    The edit keeps the exact byte length of the record it replaces (the catalog
+    is a compiled string literal), so the new row is padded with trailing spaces
+    inside its JSON object.  Price (100 friendship points), the unlimited
+    255/255 limit, the tab (1305) and the display order are untouched.
     """
     rows = _read_shop_rows(buf)
-    packages = _read_package_rows(buf)
-    row_state = rows[0][2]
-    package_state = packages[0][1]
-    if row_state == "patched" and package_state == "patched":
+    match, row, state = rows[0]
+    if state == "patched":
         return 0
-
-    edits: list[tuple[int, int, bytes]] = []
-    if row_state == "stock":
-        for match, row, _state in rows:
-            encoded = json.dumps(
-                _patched_row(row), ensure_ascii=False, separators=(",", ":")
-            ).encode("utf-8")
-            available = match.end() - match.start() - len(encoded)
-            if available < 0:
-                raise ValueError(
-                    "★3 ticket shop row exceeds its original binary length by "
-                    f"{-available} byte(s)"
-                )
-            edits.append(
-                (match.start(), match.end(), encoded[:-1] + b" " * available + b"}")
-            )
-    if package_state == "stock":
-        for match, _state in packages:
-            edits.append(
-                (
-                    match.start(),
-                    match.end(),
-                    match.group(0).replace(b'"41302"', b'"40302"'),
-                )
-            )
-    for start, end, replacement in edits:
-        buf[start:end] = replacement
-    return len(edits)
+    encoded = json.dumps(
+        _patched_row(row), ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+    available = match.end() - match.start() - len(encoded)
+    if available < 0:
+        raise ValueError(
+            "★3 ticket shop row exceeds its original binary length by "
+            f"{-available} byte(s)"
+        )
+    buf[match.start() : match.end()] = encoded[:-1] + b" " * available + b"}"
+    return 1

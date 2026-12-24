@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 
 from core.apk_tooling import (
+    SACRED_LANDS_LEGACY_TICKET_LISTS,
     SACRED_LANDS_SELECT_CODE,
     SACRED_LANDS_SET_GROUP,
+    SACRED_LANDS_TICKET_LISTS,
     AdbHelper,
     ToolPaths,
     _patch_equip_success_10_rows,
@@ -141,10 +143,10 @@ def test_restore_sacred_lands_set_rows_rejects_unknown_grade() -> None:
         _restore_sacred_lands_set_rows(tree)
 
 
-def test_restore_sacred_lands_select_rows_adds_both_tickets() -> None:
+def test_restore_sacred_lands_select_rows_goes_to_the_six_star_tickets() -> None:
     from core.set_ticket_completion import _decode_select_code
 
-    tree = {"_data": [{"_equipListId": 10001, "_equipCode": 4101}]}
+    tree = {"_data": [{"_equipListId": 10003, "_equipCode": 4118}, {"_equipListId": 10001, "_equipCode": 4101}]}
     assert _restore_sacred_lands_select_rows(tree) == 2
     added = {
         (row["_equipListId"], row["_equipCode"])
@@ -153,47 +155,52 @@ def test_restore_sacred_lands_select_rows_adds_both_tickets() -> None:
     }
     # The ticket lists store the group id as BCD-hex: 4028 -> 0x4028 = 16424.
     assert SACRED_LANDS_SELECT_CODE == 16424
-    assert added == {(10001, SACRED_LANDS_SELECT_CODE), (10004, SACRED_LANDS_SELECT_CODE)}
+    # Sacred Lands' pieces are _secretegrade 3 (★6), so the rows belong to the
+    # ★6 Event/Set selection tickets (10003/10006), never to the ★4 lists.
+    assert added == {(10003, SACRED_LANDS_SELECT_CODE), (10006, SACRED_LANDS_SELECT_CODE)}
+    assert SACRED_LANDS_TICKET_LISTS == (10003, 10006)
     assert _decode_select_code(SACRED_LANDS_SELECT_CODE) == SACRED_LANDS_SET_GROUP
     assert _restore_sacred_lands_select_rows(tree) == 0
 
 
-def test_restore_sacred_lands_select_rows_migrates_the_decimal_code_row() -> None:
-    """A table written by the first build (decimal code) is repaired, not duplicated."""
+def test_restore_sacred_lands_select_rows_repairs_the_earlier_build() -> None:
+    """Rows left in the ★4 lists (decimal or BCD code) are removed, not kept."""
     tree = {
         "_data": [
             {"_equipListId": 10001, "_equipCode": 4101},
             {"_equipListId": 10001, "_equipCode": SACRED_LANDS_SET_GROUP},
-            {"_equipListId": 10004, "_equipCode": SACRED_LANDS_SET_GROUP},
+            {"_equipListId": 10004, "_equipCode": SACRED_LANDS_SELECT_CODE},
+            {"_equipListId": 10003, "_equipCode": 4118},
         ]
     }
-    assert _restore_sacred_lands_select_rows(tree) == 2
+    assert _restore_sacred_lands_select_rows(tree) == 4
     codes = [(row["_equipListId"], row["_equipCode"]) for row in tree["_data"]]
-    assert (10001, SACRED_LANDS_SET_GROUP) not in codes
-    assert (10004, SACRED_LANDS_SET_GROUP) not in codes
-    assert (10001, SACRED_LANDS_SELECT_CODE) in codes
-    assert (10004, SACRED_LANDS_SELECT_CODE) in codes
-    assert len(codes) == 3
+    for list_id in SACRED_LANDS_LEGACY_TICKET_LISTS:
+        assert (list_id, SACRED_LANDS_SET_GROUP) not in codes
+        assert (list_id, SACRED_LANDS_SELECT_CODE) not in codes
+    assert (10003, SACRED_LANDS_SELECT_CODE) in codes
+    assert (10006, SACRED_LANDS_SELECT_CODE) in codes
+    assert len(codes) == 4
     assert _restore_sacred_lands_select_rows(tree) == 0
 
 
 def test_restore_sacred_lands_select_rows_blocks_are_normalised() -> None:
-    """With a slot map the new row lands inside the slot-IV block."""
+    """With a slot map the new row lands inside its own slot block."""
     from core.set_ticket_completion import _decode_select_code, encode_select_code
 
-    slot_by_group = {4028: 4, 4101: 5, 1005: 1, 1006: 1}
+    slot_by_group = {4028: 4, 4118: 5, 4101: 1, 4102: 1}
     tree = {
         "_data": [
-            {"_equipListId": 10001, "_equipCode": encode_select_code(4101)},  # slot 5
-            {"_equipListId": 10001, "_equipCode": encode_select_code(1005)},  # slot 1
-            {"_equipListId": 10001, "_equipCode": encode_select_code(1006)},  # slot 1
+            {"_equipListId": 10003, "_equipCode": encode_select_code(4118)},  # slot 5
+            {"_equipListId": 10003, "_equipCode": encode_select_code(4101)},  # slot 1
+            {"_equipListId": 10003, "_equipCode": encode_select_code(4102)},  # slot 1
         ]
     }
     assert _restore_sacred_lands_select_rows(tree, slot_by_group) == 2
     seq = [
         slot_by_group.get(_decode_select_code(row["_equipCode"]), 0)
         for row in tree["_data"]
-        if row["_equipListId"] == 10001
+        if row["_equipListId"] == 10003
     ]
     assert seq == sorted(seq, reverse=True)
     assert seq == [5, 4, 1, 1]

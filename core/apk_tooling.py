@@ -102,7 +102,12 @@ SACRED_LANDS_ITEM_GRADE = 4
 #: feature wrote the decimal id, which the client cannot resolve and renders as
 #: a blank, scrollable row at the end of both ★4 lists.
 SACRED_LANDS_SELECT_CODE = int(str(SACRED_LANDS_SET_GROUP), 16)
-SACRED_LANDS_TICKET_LISTS = (10001, 10004)
+#: The set's pieces are ``_secretegrade`` 3 (★6), so the row belongs to the ★6
+#: Event/Set selection tickets.  The first version put it in the ★4 lists
+#: (``10001``/``10004``), which left a 6★ set inside the ★4 ticket window.
+SACRED_LANDS_TICKET_LISTS = (10003, 10006)
+#: Lists the earlier build wrote the row into; it is removed from them.
+SACRED_LANDS_LEGACY_TICKET_LISTS = (10001, 10004)
 
 # Unknown Paradise crystal skills (Core Processing Plant) cost 50 Kraken Scales
 # per level in crystalskillcost.unity3d.  The 90% discount shows 5 in the UI.
@@ -737,6 +742,22 @@ def _restore_sacred_lands_select_rows(
     }
     changed = 0
     touched: list[int] = []
+    for list_id in SACRED_LANDS_LEGACY_TICKET_LISTS:
+        for code in (SACRED_LANDS_SELECT_CODE, SACRED_LANDS_SET_GROUP):
+            key = (list_id, code)
+            if key in existing:
+                rows[:] = [
+                    row
+                    for row in rows
+                    if (
+                        int(row.get("_equipListId", -1)),
+                        int(row.get("_equipCode", -1)),
+                    )
+                    != key
+                ]
+                existing.discard(key)
+                changed += 1
+        touched.append(list_id)
     for list_id in SACRED_LANDS_TICKET_LISTS:
         key = (list_id, SACRED_LANDS_SELECT_CODE)
         legacy = (list_id, SACRED_LANDS_SET_GROUP)
@@ -832,13 +853,20 @@ def inspect_sacred_lands_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
             clear, _key, _iv = _decrypt_datatable(archive.read(list_name))
             env = UnityPy.load(clear)
             present = set()
+            stale = set()
             for obj in env.objects:
                 if obj.type.name != "MonoBehaviour":
                     continue
                 rows = obj.read_typetree().get("_data") or []
                 for row in rows:
-                    if int(row.get("_equipCode", -1)) == SACRED_LANDS_SELECT_CODE:
-                        present.add(int(row.get("_equipListId", -1)))
+                    list_id = int(row.get("_equipListId", -1))
+                    code = int(row.get("_equipCode", -1))
+                    if code not in (SACRED_LANDS_SELECT_CODE, SACRED_LANDS_SET_GROUP):
+                        continue
+                    if list_id in SACRED_LANDS_LEGACY_TICKET_LISTS:
+                        stale.add(list_id)
+                    else:
+                        present.add(list_id)
             lists_found = sum(
                 1 for list_id in SACRED_LANDS_TICKET_LISTS if list_id in present
             )
@@ -849,11 +877,12 @@ def inspect_sacred_lands_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
         total_rows > 0
         and graded_rows == total_rows
         and lists_found == len(SACRED_LANDS_TICKET_LISTS)
+        and not stale
     )
     details = (
         f"{graded_rows}/{total_rows} set row(s) at grade {SACRED_LANDS_ITEM_GRADE}; "
-        f"{lists_found}/{len(SACRED_LANDS_TICKET_LISTS)} ticket list(s) include "
-        f"group {SACRED_LANDS_SET_GROUP}"
+        f"{lists_found}/{len(SACRED_LANDS_TICKET_LISTS)} ★6 ticket list(s) include "
+        f"group {SACRED_LANDS_SET_GROUP}; {len(stale)} stale ★4 row(s)"
     )
     return active, details
 

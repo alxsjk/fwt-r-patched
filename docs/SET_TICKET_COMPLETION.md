@@ -142,17 +142,13 @@ the table the `--english` build reads), sharing the ★4 ticket icon
 `15#UI_75_5000_4`. Scope includes the hero-exclusive `4106` Black Dragon's Armament
 III (Thanatos only), which had no acquisition path before.
 
-The ticket is **sold**: the embedded shop catalog has no live ticket product (every
-`item_category` 50 row lives inside a package with all prices `-1`), so the duplicate
-copy of the Slot III Equipment Summon Scroll offer `41302` (idx `267010`, 60 crystals,
-`limit_type`/`limit_max` 255 = unlimited) is rewritten into the ★3 ticket offer
-(`shop_kind` 6, `item_category` 50, `item_code` `"10014"`, English name and
-description, icon `15#UI_75_5000_4`) and moved into the **Conversion Ticket Shop**
-tab (`tab_id` 1204, `tab_pos` `"4"`, `display_order` `"6"`), because the stock
-scroll rows carry `tab_id` `-1` and rows without a tab are never listed. The
-identical twin `40302` stays on sale, so the scroll does not become unobtainable,
-and package `100018` (the only pack that listed `41302`, used by the inactive
-Christmas package 3 offer) is repointed to `40302` in the same pass.
+The ticket is **sold in the Friendship Point shop**: the embedded shop catalog has no
+live ticket product (every `item_category` 50 row lives inside a package with all
+prices `-1`) and rows cannot be added or resized, so the row that sold 200 Soul Stones
+for 100 friendship points is rewritten into the ★3 ticket
+(`69960`, `tab_id` 1305, `item_count` 1, `item_category` 50, `item_code` `"10014"`,
+icon `15#UI_75_5000_4`, label `★3 Set`, price still 100 FP, unlimited 255/255). The
+label is short because that row's name slot is only 12 bytes wide.
 
 | feature | list | star 3 | sets | rows | in `--all` |
 | --- | --- | --- | --- | --- | --- |

@@ -272,7 +272,7 @@ Status legend:
 | 30 | `upgrade_no_fail_above_20` | No Upgrade Failure Above +20 | SO | success table `0x6BAE64` | Active/validated (100% for +21..+26, 2026-11-08) |
 | 31 | `limit_break_cost_half` | 50% Limit Break Cost (Gold + Fruit) | SO + assets (`limitbreakcost.unity3d`) | table `0x756CF0`, fields `+16` and `+20` | Removed in 2.5.35; historical only |
 | 32 | `devil_boost_x10` | 10x Devil's Soul EXP Boost | SO | float `0x6C49D8` (2.0 -> 20.0) | Active/validated (31,900 EXP from one EXP Coocoo + Devil's Soul, 2026-11-08) |
-| 33 | `sacred_lands_restore` | Restore Sacred Lands Set | assets (SetItemTable + EquipSelectList) | grade `4028` 1 -> 4 in all localized `setitemtable*.unity3d`; group `4028` added to ★4 lists `10001`/`10004` as BCD-hex code `16424`; critical hash `A6AE…` updated in DEX | Active/validated (device datatables: grade `[4, 4]`, ticket rows present, 2026-11-08) |
+| 33 | `sacred_lands_restore` | Restore Sacred Lands Set | assets (SetItemTable + EquipSelectList) | grade `4028` 1 -> 4 in all localized `setitemtable*.unity3d`; group `4028` added to the ★6 lists `10003`/`10006` as BCD-hex code `16424` (removed from the ★4 lists `10001`/`10004`); critical hash `A6AE…` updated in DEX | Active/validated (device datatables: grade `[4, 4]`, ticket rows present, 2026-11-08) |
 | 34 | `coocoo_level_x2` | Coocoo Level x2 | SO | Coocoo Garden / Pit of Nephthys stage table `0x735488`, 30 rows × 140 bytes, level fields `+68/+72`; 700xxx, 701xxx and 702xxx; final stage 220 -> 440 | Active/validated at runtime (Rock Garden 10 drops 4× level 440, 2026-11-08; 702 tier added for the post-reset bug) |
 | 35 | `ship_parts_90_off` | 90% Off Battleship Parts | SO | `worldboss_ship_part_gold_cost` cost arrays `0x75F790` (30), `0x75F880` (10), `0x75F950` (4), 41 non-zero int64 values, `ceil(cost / 10)` | Active/validated at runtime (part 1→2 charged 500 instead of 5,000 gold; CLI/API alias `--ship-parts-half` / `apply_ship_parts_half`) |
 | 36 | `crystal_skill_90_off` | 90% Off Core Crystal Upgrades | SO + assets | `WORLDBOSS_SHIP_SKILL_LEVELUP` immediate `0x84A2C0` (50 -> 5 Kraken Scales); 29 `crystalskillcost.unity3d` rows (50 -> 5) | Active/validated at runtime (skill 1→2 charged 5 scales, 590 → 585, 2026-11-08) |
@@ -933,8 +933,11 @@ bootstrap's integrity contract must be updated in the same build:
   `setitemtable.unity3d`, `setitemtablechinese.unity3d`,
   `setitemtableenglish.unity3d` and `setitemtablejapanese.unity3d` (the other
   locales fall back to the base table and contain no 4028 rows).
-- `equipselectlist.unity3d` gains `(10001, 16424)` and `(10004, 16424)` for the
-  ★4 Event/Set selection tickets.
+- `equipselectlist.unity3d` gains `(10003, 16424)` and `(10006, 16424)` for the
+  ★6 Event/Set selection tickets.  Sacred Lands' pieces are `_secretegrade` 3
+  (★6), so the earlier ★4 placement put a 6★ set inside the ★4 ticket window;
+  the ★4 rows (`10001`/`10004`) are removed on every build, including tables
+  written by the earlier patch.
 - The bootstrap independently verifies `equipselectlist.unity3d` against the
   hardcoded DEX hash `A6AE3829…`; the build recomputes it and replaces the
   constant in `FwtResourceBootstrapActivity.smali` (17 contract edits instead
@@ -2523,21 +2526,22 @@ handling.
   `_iconImage` `15#UI_75_5000_4`, title/desc in Korean and English respectively). The slot tiers are
   read from `equiptable.unity3d` at patch time (`load_set_slot_map`), never hardcoded.
 - Shop offer: the catalog contains no live ticket product (every `item_category` 50 row sits inside a
-  package with all prices `-1`), so the duplicate copy of the Slot III Equipment Summon Scroll offer
-  `41302` (idx `267010`, `shop_kind` 4, `item_category` 19, `item_code` `"1111"`, 60 crystals,
-  `limit_type`/`limit_max` 255 = unlimited, `shop_open` `"1"`) is rewritten into the ★3 ticket offer:
-  `shop_kind` 6, `item_category` 50, `item_code` `"10014"`, `shop_name` `★3 Set Selection Ticket` ×5,
-  `shop_desc` `Generates a full set of ★3 equipment of your choice.` ×5, `display_image`
-  `15#UI_75_5000_4`, `gacha_weight_no` -1, `frame` 255. The new record is 1,120 bytes — the same as the
-  stock record, so the compiled catalog keeps its exact length (the trailing spaces inside the JSON
-  object absorb the difference). The identical twin `40302` (display order 10) stays on sale, so the
-  summon scroll does not become unobtainable.
-- **Listed tab (why the first 2.5.75 build showed nothing)**: the stock scroll rows carry `tab_id`
-  `-1`, and the shop window only lists rows whose `tab_id` is a real `shoplisttable` id — 1,859 stock
-  rows share that hidden state. The rewritten row therefore also moves into the **Conversion Ticket
-  Shop** (`tab_id` 1204, `tab_pos` `"4"`, `display_order` `"6"`), the tab that already sells the
-  crystal-priced Slot I–V conversion tickets (rows `69948`-`69952`, orders 1-5). Its icon stays
-  `15#UI_75_5000_4` and the price stays 60 crystals, unlimited.
+  package with all prices `-1`) and rows cannot be added or resized, so a **listed** row is hijacked:
+  the **Friendship Point** offer that sold 200 Soul Stones for 100 friendship points — row `69960`
+  (idx `432480`, `shop_kind` 6, `tab_id` 1305, `display_order` `"11"`, `item_count` 200,
+  `item_category` 17, `item_code` `"150001"`, `price_friendship_point` 1000 — the client shows it
+  divided by ten, i.e. **100 FP**, and `limit_type`/`limit_max` 255 = unlimited). It becomes
+  `item_category` 50, `item_code` `"10014"`, `item_count` 1, `shop_name` `★3 Set` ×5 and
+  `display_image` `15#UI_75_5000_4`; price, tab, display order, limit and `shop_kind` stay. The record
+  is 778 bytes before and after (5 bytes of padding inside the JSON object), so the compiled catalog
+  keeps its exact length.
+- **Why the label is `★3 Set`**: that row's name is only 12 bytes per language slot and the ticket icon
+  costs 15, so `★3 Set Selection Ticket` (25 bytes) cannot fit. The description stays `-1`, like every
+  other row in that tab. The full name is still used in the ticket window
+  (`equipselectdataenglish._title`).
+- **Why not the scroll row**: the first 2.5.75 build hijacked the duplicate Slot III Equipment Summon
+  Scroll offer `41302`; it carries `tab_id` `-1` and the shop window only lists rows whose `tab_id` is
+  a real `shoplisttable` id (1,859 stock rows share that hidden state), so no tab ever showed it.
 - Package repoint: package `100018` (idx `18`, content `["10033","60009","41302","41302","41302"]`,
   used only by the inactive Christmas package 3 offer `70018`) has its three content slots repointed
   to `40302` in the same pass, so no pack changes what it grants. `EXPECTED_PATCH_COUNTS` carries

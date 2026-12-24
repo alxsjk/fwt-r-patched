@@ -2176,9 +2176,9 @@ EXPECTED_PATCH_COUNTS = {
     "premium_shop_rebalance": PREMIUM_SHOP_EXPECTED_EDITS,
     "costume_shop_discount": EXPECTED_COSTUME_SHOP_DISCOUNT_COUNT,
     "surprise_transcendence_package": 6,
-    # ★3 set ticket: the rewritten 41302 offer row plus the two copies of the
-    # Christmas package 100018 that listed it (repointed to the twin 40302).
-    "three_star_set_ticket": 3,
+    # ★3 set ticket: the Friendship Point Soul Stone row (69960) rewritten into
+    # the ticket offer.
+    "three_star_set_ticket": 1,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
     "sione_awakening": 1,
