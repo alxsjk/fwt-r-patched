@@ -3064,7 +3064,9 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         fragment = re.findall(
             rb'"shop_code":"6A102"[^{}\x00]*?"price_coin":(20| 2)\x00', so_bytes
         )
-        active = total == 94 and priced and sentinel_ok and coin_ok and fragment == [b" 2"]
+        # 93 = the stock 94 minus row 69960, which feature 03.26 rewrote into the
+        # ★3 set ticket offer with the undiscounted 1000 (shown as 100 points).
+        active = total == 93 and priced and sentinel_ok and coin_ok and fragment == [b" 2"]
         _feature(
             reports,
             "campaign_shop_discount",
