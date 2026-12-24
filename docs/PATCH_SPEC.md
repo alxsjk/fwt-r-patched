@@ -266,7 +266,7 @@ Status legend:
 | 25b | `battle_arena_save_fix` | Battle Arena Save (client hook) | SO installs client patch | late site `0xAB337C` (covault finalization epilogue) -> cave `0xB33634`; base from global `0xBE3798`; client RVA `0x1AA6FCC` `88029f9a` -> `e80314aa` (`mov x8, x20`) | Active/validated at runtime (client memory patched, no covault abort, 2026-11-10) |
 | 26 | `guild_raid_mercenary` | Guild Raid Self-Mercenary | SO | hook `0x930100` -> cave `0xB34860`; reads the weekday hero and filters owned equipment, runes, costume and soulgears; when absent or invalid, resumes the selected stock hire | Active; no-costume and missing-weekday cases validated on emulator |
 | 27 | `event_limits_daily` | Daily Event Shop Limits | SO + assets | JSON `limit_type=3` and `limit_type=4` -> `1`; client `shopdata*.unity3d` and `shopcontentsdata*.unity3d` type 3/4 -> 1 | Active (2.5.36; 1,423 server rows + event-shop counter hook + every localized client table) |
-| 28 | `no_equip_drops` | Remove Equipment Drops | SO | stage table `0x71D900`, `equip_chance` at `+40` | Active/validated (431 stages, 2026-11-08) |
+| 28 | `no_equip_drops` | Remove Equipment Drops | SO | stage table `0x71D900`, `equip_chance` at `+40` (421 rows; the 10 Equipment Maze rows 786-795 keep theirs) | Active/validated (431 stages, 2026-11-08) |
 | 29 | `recycle_hammer_rewards` | Recycling Capsules Give Transcendence Tickets | SO | grade `0x89CCD0` -> `0xAC8240`; pick `0x9A3240` -> `0xAC8290`; completion `0x89D150` -> `0xB333A0`; selector `0x89CEF8` -> `0xB33820` | Removed in 2.5.35; historical only |
 | 29b | `recycle_six_star` | Recycling Grants 6★ Equipment | SO + assets | `kFwtEquipRewardRows` `0x639760` rows in groups 102-111 -> 6★ set pieces with balanced set and piece weights; client `equipreward.unity3d`/`equiprewardjapan.unity3d` | Active (873 rows, `--all` default, 2026-11-09) |
 | 30 | `upgrade_no_fail_above_20` | No Upgrade Failure Above +20 | SO | success table `0x6BAE64` | Active/validated (100% for +21..+26, 2026-11-08) |
@@ -816,8 +816,11 @@ bootstrap's integrity contract must be updated in the same build:
 
 - The 35-int stage row stores `_rewardEquipChance` at index 10 and
   `_rewardEquipTable` at index 11.
-- For every one of the **431** stages with a positive equipment chance, the
-  equipment chance is set to `0`.
+- For every one of the **421** stages with a positive equipment chance, the
+  equipment chance is set to `0`. The **10 Equipment Maze** rows (stage table
+  rows 786-795 = `dungeonreward` rows of *Equipment Maze 1-10*, region 1809,
+  `_rewardEquipChance` 150 each) are exempt: that dungeon exists to drop gear, so
+  it keeps its 150 equipment weight and its 750 item weight.
 - Its weight is distributed proportionally (largest-remainder integer
   apportionment) across the other eligible categories in the same row:
   gold (4), item (26, requires table 28 > 0), monster (14, requires table 16),

@@ -46,6 +46,7 @@ from core.core_patches import (
     ENERGY_FLASK_STAMINA_ORIGINAL,
     ENERGY_FLASK_STAMINA_REPLACEMENT,
     ENERGY_FLASK_STAMINA_SITE,
+    EQUIP_DROP_EXEMPT_STAGES,
     EQUIPMENT_UPGRADE_10_FAIL_ORIGINAL,
     EQUIPMENT_UPGRADE_10_FAIL_REPLACEMENT,
     EQUIPMENT_UPGRADE_10_FAIL_SITE,
@@ -345,13 +346,18 @@ def test_no_equip_drops_removes_and_redistributes(reference_buffers):
         if row[STAGE_EQUIP_WEIGHT] > 0:
             before[index] = sum(row[field] for field in weight_fields if row[field] > 0)
 
-    assert apply_no_equip_drops(buf) == 431
+    assert apply_no_equip_drops(buf) == 421
     for index in range(STAGE_ROW_COUNT):
         at = STAGE_TABLE_OFFSET + index * STAGE_ROW_SIZE
         row = struct.unpack_from("<35i", buf, at)
+        if index in EQUIP_DROP_EXEMPT_STAGES:
+            # The ten Equipment Maze dungeons keep their equipment drop weight.
+            assert row[STAGE_EQUIP_WEIGHT] == 150
+            continue
         assert row[STAGE_EQUIP_WEIGHT] <= 0
         if index in before:
             assert sum(row[field] for field in weight_fields if row[field] > 0) == before[index]
+    assert len(EQUIP_DROP_EXEMPT_STAGES) == 10
     assert apply_no_equip_drops(buf) == 0
 
 
@@ -1291,7 +1297,7 @@ def test_reference_all_patch_counts_and_egl_integrity(reference_buffers):
         "summon_rates_50_30_20": 228,
         "expedition_bonus": 24,
         "gene_priority": 141,
-        "no_equip_drops": 431,
+        "no_equip_drops": 421,
         "campaign_xp": 381,
         "campaign_gold": 381,
         "event_discount": 123,

@@ -12,7 +12,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 |---|---|---|---|---|---|
 | 01.01 | Campaign gold and drops x10 | `--campaign-gold` | `campaign_gold` | `var_gold` | Yes |
 | 01.02 | Campaign experience x10 | `--campaign-xp` | `campaign_xp` | `var_xp` | Yes |
-| 01.03 | Remove equipment drops | `--no-equip-drops` | `no_equip_drops` | `var_no_equip_drops` | Yes |
+| 01.03 | Remove equipment drops (Equipment Maze 1-10 keep theirs) | `--no-equip-drops` | `no_equip_drops` | `var_no_equip_drops` | Yes |
 | 01.04 | Hero gene drop priority | `--gene-priority` | `gene_priority` | `var_gene` | Yes |
 | 01.05 | Expedition rewards x10 | `--expeditions` | `expedition_bonus` | `var_expedition` | Yes |
 | 01.06 | Six game mode drops x10 | `--mode-drops-x10` | `mode_drops_x10` | `var_mode_drops_x10` | Yes |

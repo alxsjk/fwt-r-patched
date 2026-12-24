@@ -67,6 +67,7 @@ from core.core_patches import (
     ENGLISH_SO_GATES,
     ENGLISH_SO_QTY_OFFSET,
     ENGLISH_SO_QTY_REPLACEMENT,
+    EQUIP_DROP_EXEMPT_STAGES,
     EQUIPMENT_LOCK_FIX_NOP,
     EQUIPMENT_LOCK_FIX_ORIGINAL,
     EQUIPMENT_LOCK_FIX_SITE,
@@ -659,19 +660,24 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     # 3b. Equipment-free stage drops
     try:
         equipment_stages = 0
+        kept_maze_rows = 0
         for index in range(STAGE_ROW_COUNT):
             at = STAGE_TABLE_OFFSET + index * STAGE_ROW_SIZE
             row = struct.unpack_from("<35i", so_bytes, at)
             if row[STAGE_EQUIP_WEIGHT] > 0:
-                equipment_stages += 1
-        active = equipment_stages == 0
+                if index in EQUIP_DROP_EXEMPT_STAGES:
+                    kept_maze_rows += 1
+                else:
+                    equipment_stages += 1
+        active = equipment_stages == 0 and kept_maze_rows == len(EQUIP_DROP_EXEMPT_STAGES)
         _feature(
             reports,
             "no_equip_drops",
             "Remove Equipment Drops",
             active,
             "Active (No Equipment)" if active else "Original / Partial",
-            f"{equipment_stages} stage(s) still have equipment drop weight",
+            f"{equipment_stages} stage(s) still have equipment drop weight; "
+            f"{kept_maze_rows}/{len(EQUIP_DROP_EXEMPT_STAGES)} Equipment Maze row(s) kept",
         )
     except Exception as exc:
         _feature(

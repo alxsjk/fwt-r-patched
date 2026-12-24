@@ -2145,7 +2145,7 @@ EXPECTED_PATCH_COUNTS = {
     "tod_hell_six_star_sets": 1,
     "expedition_bonus": len(EXPEDITION_REGIONS) + len(EXPEDITION_CALL_SITES),
     "gene_priority": 141,
-    "no_equip_drops": 431,
+    "no_equip_drops": 421,
     "campaign_xp": 381,
     "campaign_gold": 381,
     "campaign_shop_discount": 104,
@@ -4596,6 +4596,12 @@ def apply_gene_priority(buf: bytearray) -> int:
     return changed
 
 
+#: Rows of the stage table that keep their equipment drop: the ten **Equipment
+#: Maze** dungeons (dungeonreward rows 786-795, ``_rewardEquipChance`` 150 each),
+#: the one dungeon whose purpose is dropping gear.  Every other row loses it.
+EQUIP_DROP_EXEMPT_STAGES = frozenset(range(786, 796))
+
+
 def apply_no_equip_drops(buf: bytearray) -> int:
     """Removes equipment from stage drop pools and redistributes its weight.
 
@@ -4603,10 +4609,13 @@ def apply_no_equip_drops(buf: bytearray) -> int:
     pool.  Setting the equipment chance to zero would remove those rolls
     entirely; instead its weight is apportioned across the other eligible
     categories (gold, items, monsters, manastone, genes and energy) in
-    proportion to their current weights.
+    proportion to their current weights.  The Equipment Maze rows are left
+    alone — see ``EQUIP_DROP_EXEMPT_STAGES``.
     """
     changed = 0
     for index in range(STAGE_ROW_COUNT):
+        if index in EQUIP_DROP_EXEMPT_STAGES:
+            continue
         at = STAGE_TABLE_OFFSET + index * STAGE_ROW_SIZE
         row = list(struct.unpack_from("<35i", buf, at))
         equip_weight = row[STAGE_EQUIP_WEIGHT]
