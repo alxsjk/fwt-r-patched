@@ -123,6 +123,9 @@ CONTENT_ROW_ID = 4784132
 CONTENT_ROW_CODE = "490004"
 CONTENT_STOCK_NAME = "★4 세트 선택권"
 CONTENT_TICKET_NAME = "★3 세트 선택권"
+#: The English catalog pass (`08.01`) rewrites the name array in place after this
+#: patch runs, so both spellings are the patched state.
+CONTENT_TICKET_NAME_EN = "★3 Set Selection Ticket"
 CONTENT_ROW_PATTERN = re.compile(rb'\{[^{}\x00]*?"idx":4784132,[^{}\x00]*?\}')
 #: The reference catalog carries the component row in both shop payloads.
 CONTENT_ROW_COPIES = 2
@@ -401,7 +404,20 @@ def _classify_content_row(row: dict[str, Any]) -> str:
     )
     if stock:
         return "stock"
-    if row == _patched_content_row(row):
+    name = row.get("shop_name")
+    english_name = (
+        isinstance(name, list)
+        and len(name) == 5
+        and name[0] == name[1] == CONTENT_TICKET_NAME_EN
+        # _encode_array_in_place shortens the tail slots to fit the byte budget.
+        and all(entry in ("Item", "I") for entry in name[2:])
+    )
+    if (
+        row.get("item_category") == 50
+        and row.get("item_code") == str(THREE_STAR_LIST_ID)
+        and row.get("item_count") == 1
+        and (name == [CONTENT_TICKET_NAME] * 5 or english_name)
+    ):
         return "patched"
     raise ValueError(f"Unexpected ★3 ticket package content state: {row!r}")
 
