@@ -69,7 +69,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.22 | Hero-exclusive set ticket completion (6 sets left, issue #26, opt-in) | `--hero-exclusive-set-tickets` | `hero_exclusive_set_tickets` | `var_hero_exclusive_set_tickets` | No (opt-in; not in `--all`) |
 | 03.23 | Server summon pool completion: 24 non-hero 4★/5★ sets (issue #24) | `--summon-pool-completion` | `summon_pool_completion` | `var_summon_pool_completion` | Yes |
 | 03.24 | Tower-of-Dawn 6★ rotation pairs (5505/5506/5507), opt-in, outside --all | `--tod-hell-six-star-sets` | `tod_hell_six_star_sets` | `var_tod_hell_six_star_sets` | No (opt-in; not in `--all`) |
-| 03.26 | ★3 set selection ticket: new list 10014 with all 47 ★3 sets plus the 41302 shop offer | `--set-three-star-ticket` | `three_star_set_ticket` | `var_three_star_set_ticket` | Yes |
+| 03.26 | ★3 set selection ticket: new list 10014 with all 47 ★3 sets, sold in the Friendship Point shop (package 100511) | `--set-three-star-ticket` | `three_star_set_ticket` | `var_three_star_set_ticket` | Yes |
 | 03.27 | Equipment Maze 1-10: equipment only, full star-tier pool | `--equipment-maze-drops` | `equipment_maze_drops` | `var_equipment_maze_drops` | Yes |
 
 ## 04 — Runes

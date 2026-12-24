@@ -81,7 +81,7 @@ FEATURE_GROUPS = (
         Feature("03.22", "hero_exclusive_set_tickets", "var_hero_exclusive_set_tickets", "--hero-exclusive-set-tickets", "Hero-exclusive set ticket completion (6 sets left, issue #26, opt-in)"),
         Feature("03.23", "summon_pool_completion", "var_summon_pool_completion", "--summon-pool-completion", "Server summon pool completion: 24 non-hero 4★/5★ sets (issue #24)"),
         Feature("03.24", "tod_hell_six_star_sets", "var_tod_hell_six_star_sets", "--tod-hell-six-star-sets", "Tower-of-Dawn 6★ rotation pairs (5505/5506/5507), opt-in, outside --all"),
-        Feature("03.26", "three_star_set_ticket", "var_three_star_set_ticket", "--set-three-star-ticket", "★3 set selection ticket: new list 10014 with all 47 ★3 sets plus the 41302 shop offer"),
+        Feature("03.26", "three_star_set_ticket", "var_three_star_set_ticket", "--set-three-star-ticket", "★3 set selection ticket: new list 10014 with all 47 ★3 sets, sold in the Friendship Point shop (package 100511)"),
         Feature("03.27", "equipment_maze_drops", "var_equipment_maze_drops", "--equipment-maze-drops", "Equipment Maze 1-10: equipment only, full star-tier pool"),
     )),
     FeatureGroup("04", "Runes", (
