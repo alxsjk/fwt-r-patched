@@ -334,6 +334,7 @@ from core.english_localization import (
     inspect_english_localization_assets,
     inspect_english_server_catalog,
 )
+from core.equipment_maze_drops import inspect_equipment_maze_drops
 from core.equipment_tier_upgrades import inspect_equipment_tiers
 from core.expedition_resend_fix import (
     EXPEDITION_RESEND_HOOK_VADDR,
@@ -682,6 +683,29 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     except Exception as exc:
         _feature(
             reports, "no_equip_drops", "Remove Equipment Drops", False, "Unknown", str(exc)
+        )
+
+    # 3c. Equipment Maze drops (equipment only, full tier pool)
+    try:
+        active = inspect_equipment_maze_drops(so_bytes)
+        _feature(
+            reports,
+            "equipment_maze_drops",
+            "Equipment Maze: Equipment Only (full tier pool)",
+            active,
+            "Active (equipment only)" if active else "Original / Partial",
+            "Maze 1-10 stage rows roll equipment only and every tier pool is in place"
+            if active
+            else "Maze stage rows or equipreward pool not fully patched",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "equipment_maze_drops",
+            "Equipment Maze: Equipment Only (full tier pool)",
+            False,
+            "Unknown",
+            str(exc),
         )
 
     # 4. Campaign 10x XP Check (all 381 campaign stage rows + FXP1 flag)
@@ -4578,6 +4602,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["campaign_xp"] = "10x Campaign XP"
     if options.no_equip_drops:
         expected["no_equip_drops"] = "Remove Equipment Drops"
+    if options.equipment_maze_drops:
+        expected["equipment_maze_drops"] = (
+            "Equipment Maze: Equipment Only (full tier pool)"
+        )
     if options.gene_priority:
         expected["gene_priority"] = "Hero Gene Drop Priority"
     if options.summon_rates:

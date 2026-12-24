@@ -2146,6 +2146,9 @@ EXPECTED_PATCH_COUNTS = {
     "expedition_bonus": len(EXPEDITION_REGIONS) + len(EXPEDITION_CALL_SITES),
     "gene_priority": 141,
     "no_equip_drops": 421,
+    # 10 Equipment Maze stage rows + 5,610 equipreward rows for the five tier
+    # pools (core.equipment_maze_drops.EXPECTED_MAZE_DROPS_CHANGES).
+    "equipment_maze_drops": 5620,
     "campaign_xp": 381,
     "campaign_gold": 381,
     "campaign_shop_discount": 104,
@@ -2306,6 +2309,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "expedition_bonus",
     "gene_priority",
     "no_equip_drops",
+    "equipment_maze_drops",
     "campaign_xp",
     "campaign_gold",
     "campaign_shop_discount",
@@ -2530,6 +2534,7 @@ class PatchOptions:
     campaign_gold: bool = False      # 10x Campaign Gold & Drops
     campaign_xp: bool = False        # 10x Campaign XP
     no_equip_drops: bool = False     # Remove equipment from stage drop pools
+    equipment_maze_drops: bool = False  # Equipment Maze 1-10 drops only equipment (full tier pool, 03.27)
     gene_priority: bool = False      # Hero Gene Priority
     summon_rates: bool = False       # 70/20/10 Equipment Summon Rates (70% 4★, 20% 5★, 10% 6★)
     summon_rates_50_30_20: bool = False  # 50/30/20 Equipment Summon Rates (50% 4★, 30% 5★, 20% 6★)
@@ -8205,6 +8210,11 @@ def apply_all_patches(
 
     if options.no_equip_drops:
         record("no_equip_drops", apply_no_equip_drops(so_buf))
+
+    if options.equipment_maze_drops:
+        from core.equipment_maze_drops import apply_equipment_maze_drops
+
+        record("equipment_maze_drops", apply_equipment_maze_drops(so_buf))
 
     if options.gene_priority:
         record("gene_priority", apply_gene_priority(so_buf))

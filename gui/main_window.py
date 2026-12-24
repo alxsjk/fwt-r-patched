@@ -625,6 +625,7 @@ class MainWindow(tk.Tk):
         self.var_gold = tk.BooleanVar(value=True)
         self.var_xp = tk.BooleanVar(value=True)
         self.var_no_equip_drops = tk.BooleanVar(value=True)
+        self.var_equipment_maze_drops = tk.BooleanVar(value=True)
         self.var_gene = tk.BooleanVar(value=True)
         self.var_summon = tk.BooleanVar(value=False)
         self.var_summon_50_30_20 = tk.BooleanVar(value=True)
@@ -745,6 +746,11 @@ class MainWindow(tk.Tk):
             (self.var_gold, "10x Campaign Gold & Drops", "Multiplies gold, stamina, items, mana, and gene drop quantities by 10x"),
             (self.var_xp, "10x Campaign XP", "Multiplies campaign hero XP and Lord XP by 10x for faster character growth"),
             (self.var_no_equip_drops, "Remove Equipment Drops", "Removes equipment from stage drop pools and redistributes their weight to other drops in the stage"),
+            (
+                self.var_equipment_maze_drops,
+                "Equipment Maze: Equipment Only (full tier pool)",
+                "The ten Equipment Maze dungeons (1-10) roll equipment on every reward slot instead of one slot in six, and draw from the tier's whole pool (every piece of the tier in all 5 qualities, hero-exclusive sets excluded) through the embedded equipreward tables; the number of reward slots stays as the clear rank gives it (03.27)",
+            ),
             (self.var_gene, "Hero Gene Drop Priority", "Prioritizes hero genes over regular items across all map stages"),
             (self.var_summon, "Equipment Summon Rates (70/20/10)", "Rebalances equipment pools to 70% 4★, 20% 5★, and 10% 6★ (0% 1★-3★)"),
             (self.var_summon_50_30_20, "Equipment Summon Rates (50/30/20)", "Rebalances equipment pools to 50% 4★, 30% 5★, and 20% 6★ (alternative profile)"),
@@ -1835,6 +1841,7 @@ class MainWindow(tk.Tk):
             campaign_gold=self.var_gold.get(),
             campaign_xp=self.var_xp.get(),
             no_equip_drops=self.var_no_equip_drops.get(),
+            equipment_maze_drops=self.var_equipment_maze_drops.get(),
             gene_priority=self.var_gene.get(),
             summon_rates=self.var_summon.get(),
             summon_rates_50_30_20=self.var_summon_50_30_20.get(),

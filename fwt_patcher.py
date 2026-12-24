@@ -330,6 +330,7 @@ def run_cli(args: argparse.Namespace) -> int:
         campaign_gold=(args.all or args.campaign_gold),
         campaign_xp=(args.all or args.campaign_xp),
         no_equip_drops=(args.all or args.no_equip_drops),
+        equipment_maze_drops=(args.all or args.equipment_maze_drops),
         gene_priority=(args.all or args.gene_priority),
         summon_rates=summon_70_20_10,
         summon_rates_50_30_20=summon_50_30_20,
@@ -688,6 +689,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--campaign-gold", action="store_true", help="Enable 10x Campaign Gold & Drops")
     parser.add_argument("--campaign-xp", action="store_true", help="Enable 10x Campaign XP")
     parser.add_argument("--no-equip-drops", action="store_true", help="Remove equipment from stage drops and redistribute their weight to other drops")
+    parser.add_argument(
+        "--equipment-maze-drops",
+        action="store_true",
+        help="Equipment Maze 1-10 drops only equipment, from the full star-tier pool (every piece of the tier, hero-exclusive sets excluded) via the embedded equipreward table (03.27)",
+    )
     parser.add_argument("--gene-priority", action="store_true", help="Enable Hero Gene Drop Priority")
     summon = parser.add_mutually_exclusive_group()
     summon.add_argument("--summon-rates", action="store_true", help="Enable 70/20/10 Summon Rates (70%% 4*, 20%% 5*, 10%% 6*)")

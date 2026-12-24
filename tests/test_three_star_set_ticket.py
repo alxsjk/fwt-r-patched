@@ -385,7 +385,8 @@ def test_reference_so_shop_catalog_patch(
     so_bytes, _dex = reference_buffers
     assert inspect_three_star_set_ticket_shop(so_bytes) is False
     buf = bytearray(so_bytes)
-    assert apply_three_star_set_ticket_shop(buf) == 2
+    # The offer row 69960 plus the two copies of package 100511's component row.
+    assert apply_three_star_set_ticket_shop(buf) == 3
     assert len(buf) == len(so_bytes)
     assert inspect_three_star_set_ticket_shop(buf) is True
     assert apply_three_star_set_ticket_shop(buf) == 0

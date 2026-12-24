@@ -1,6 +1,6 @@
 # FWT Reborn Patch — Technical Specification of Patches & Tooling
 
-> Living document. Last updated: 2026-12-22.
+> Living document. Last updated: 2026-12-24.
 >
 > Scope: Korean offline APK of Fantasy War Tactics **0.682 v1574**, embedded local
 > server (`libfwt_local_server.so`), IL2CPP client (`libil2cpp.so`), and DEX
@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **103** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`83` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **104** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`84` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -332,6 +332,7 @@ Status legend:
 | 81 | `hero_exclusive_set_tickets` | Hero-Exclusive Set Ticket Completion (issue #26, opt-in) | assets (`equipselectlist.unity3d`) | Adds the nine exposed hero-exclusive icon-bearing sets (1 ★4 `2105`; 6 ★5 `3504`/`3505`/`3507`/`3521`/`3522`/`4107`; 2 ★6 `5141`/`5142`; `_setPreconditionid` 101) to the matching set-selection ticket lists using BCD-hex group codes: 18 new rows on top of 03.20 when both are enabled; existing rows preserved | Opt-in (03.22; not in `--all`) |
 | 82 | `summon_pool_completion` | Server Summon Pool Completion (issue #24) | SO | Hooks `grant_set_equip_summon_json` (`0x9A6A28`/`0x9A6FFC`) into caves `0xB3C220..0xB3C638` (code) and `0xB3D5E0..0xB3D9FC` (data); appends 24 non-hero icon-bearing sets (7 ★4, 17 ★5) to both normal (144 -> 168 rows) and bonus (84 -> 108 rows) pools and replaces the `fwt_six_star_rotation_pairs` PLT stub (`0xB46160`) with a wrapper that extends 58 -> 60 pairs with the 3 remaining non-hero ★6 sets (5505, 5506, 5507); excludes every precondition-101 hero-exclusive set and the Gemstone Shop set 1504 | Full `--all` (03.23) |
 | 83 | `three_star_set_ticket` | ★3 Set Selection Ticket (list 10014 + shop offer) | assets (`equipselectlist.unity3d`, `equipselectdata.unity3d`, `equipselectdataenglish.unity3d`) + SO | Appends the new `equipselectlist` list **10014** with all 47 ★3 set groups (`equiptable._secretegrade` 0) as BCD-hex group codes inserted in descending `_equipGrade` blocks (V 9, IV 10, III 9, II 9, I 10), adds the list description row (`_equipSelectType` 1, icon `15#UI_75_5000_4`, `★3 세트 선택권` / `★3 Set Selection Ticket`) to `equipselectdata.unity3d` and `equipselectdataenglish.unity3d`, and rewrites the duplicate Slot III Equipment Summon Scroll offer `41302` (idx 267010, 60 crystals, 255/255 = unlimited) into the ticket offer (`shop_kind` 49, `item_category` 50, `item_code` `"10014"`, English name/desc, `display_image` 15#UI_75_5000_4, `gacha_weight_no` -1, `frame` 255) with the row padded by 11 spaces to keep the compiled catalog length; package `100018` (idx 18) is repointed from `41302` to the surviving twin `40302` in the same pass | Full `--all` (03.26) |
+| 84 | `equipment_maze_drops` | Equipment Maze Drops: Equipment Only (full tier pool) | SO | Stage table `0x71D900` rows 786-795 (`_rewardItemChance` 750 -> -1, `_rewardEquipChance` 150 -> 1000); embedded `equipreward` table `0x639760` (13,011 rows, 12-byte `(weight_no, weight_value, equip_code)`) weight tables 47-56 rewritten to the floor's star tier pool (★1 90, ★2 90, ★3 780, ★4 855, ★5 990 pieces; qualities 46303/1933/97/13/7; hero-exclusive `_setPreconditionid` 101 groups excluded): 5,610 rows taken from the 12,201 rows no `dungeonreward` row references | Full `--all` (03.27) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -1521,6 +1522,7 @@ bootstrap's integrity contract must be updated in the same build:
 | `ShopStaminaRechargeStateAccess::recharge_pvp` | `0x888C00` | Shop PVP stamina recharge |
 | `kFwtCreatureLimitBreakCosts` | `0x756CF0` | Creature limit-break cost table |
 | `kFwtRandomRewardRows` | `0x719F10` | 618-row reward table (alchemy capsules = tables 102–111) |
+| `kFwtEquipRewardRows` | `0x639760` | 13,011 equipment reward rows `(weight_no, weight_value, equip_code)`, byte-identical to the client `equipreward` datatable (weight tables 47–56 = Equipment Maze 1–10) |
 | `EquipmentDisassembleStateAccess::disassemble` | `0x89C1C8` | Equipment recycling/alchemy handler |
 | `equipment_infinite_transcend_success_percent` | `0x6BAE64` | +21..+26 success table (100/90/80/70/60/50) |
 | `patch_offline_convenience_flow` | `0xAAFDF8` | Installs runtime client hooks via `patch_words` |
@@ -2572,8 +2574,43 @@ handling.
   deliver the `★3 세트 선택권` item, and the ticket window must list the 47 ★3 sets with working
   paging).
 
+#### 84. `equipment_maze_drops` — Equipment Maze Drops: Equipment Only (`03.27`)
 
-## 84. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
+- Implementation: [`core/equipment_maze_drops.py`](../core/equipment_maze_drops.py);
+  `apply_equipment_maze_drops()` rewrites the ten **Equipment Maze** stage rows (786-795) and the
+  embedded `equipreward` weight tables 47-56, `inspect_equipment_maze_drops()` verifies both halves,
+  and `tools/gen_equipment_maze_pool.py` renders/re-checks the baked pool from the client datatables.
+- Scope: the ten **Equipment Maze** dungeons 1-10 (`dungeonreward` rows 786-795, room ids
+  7409680..7409920, `_rewardEquipTable` 47..56, `_rewardItemChance` 750, `_rewardEquipChance` 150).
+  The stage row is 35 ints at `0x71D900` (140 bytes): item weight at index 26, equip weight at
+  index 10, equip table at index 11. The ten rows get `-1` / `1000`; the number of reward slots
+  (`5 - score_type`) is untouched.
+- Tier pools: floor pairs share a star tier (47/48 ★1, 49/50 ★2, 51/52 ★3, 53/54 ★4, 55/56 ★5) and
+  each of the two tables of a tier carries the whole tier: ★1 90 pieces (45 common + 45 Platinum),
+  ★2 90, ★3 780, ★4 855, ★5 990 — 2,805 pieces, 5,610 `equipreward` rows. Common gear
+  (`_secretegrade` 255, `_setgroupid` -1) is starred by `_equipGrade`; the Platinum line and set
+  pieces are starred `_secretegrade + 3`. Excluded: the 85 hero-exclusive set groups
+  (`setitemtable._setPreconditionid == 101`), the rule 03.20/03.22 use.
+- Quality weights: 46,303 / 1,933 / 97 / 13 / 7 (the proportions the stock maze tables use for
+  qualities 1-3, extended to all five). `_quality` is bits 8..11 of `_equipId` on all 5,865
+  `equiptable` rows (`quality_from_code()`), so `MAZE_POOL_CODES` stores bare codes.
+- Row budget: `dungeonreward` points at 25 weight tables (810 rows) of the 13,011, so 12,201 rows are
+  free; the pool takes 5,610, keeps the maze tables' own rows first and leaves every other
+  referenced table byte-identical. Measured on the reference library: 5,620 changes (10 stage rows +
+  5,610 pool rows), second pass 0, `inspect_equipment_maze_drops()` True, 0 rows changed outside the
+  maze tables.
+- Wiring: `PatchOptions.equipment_maze_drops`, `--equipment-maze-drops`, `--all` includes it,
+  `EXPECTED_PATCH_COUNTS["equipment_maze_drops"] = 5620`, `IDEMPOTENT_PATCHES`, the `inspect_native_so`
+  block and `expected_feature_keys` entry, GUI catalog row `03.27`. `no_equip_drops` keeps its
+  `EQUIP_DROP_EXEMPT_STAGES` exemption for these ten rows, so both options combine.
+- Tests: `tests/test_equipment_maze_drops.py` (tier mapping, hero-exclusive exclusion, baked pool
+  shape and digest against the client datatables, reference-library apply/idempotence, options +
+  inspector + expected keys, and the `01.03` + `03.27` combination). Status: **Runtime pending** —
+  build and inspector checks pass; device validation still required (a clear of Equipment Maze 1-1
+  and of a ★5 floor must drop equipment only, and the drops must cover the tier's full pool).
+
+
+## 85. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
 
 - `03.20`/`03.22` insert rows with `_insert_ticket_row` so `equipselectlist` keeps its
   descending `_equipGrade` blocks; `load_set_slot_map` reads the slot tier from
@@ -2595,7 +2632,7 @@ handling.
   `HERO_EXCLUSIVE_SETS_BY_STAR` 9 -> 6 sets.
 
 
-## 85. 2.5.75 — the ★3 set selection ticket (`03.26`)
+## 86. 2.5.75 — the ★3 set selection ticket (`03.26`)
 
 - New module `core/three_star_set_ticket.py`: `prepare_three_star_set_ticket_assets()` adds list
   `10014` (47 ★3 set groups, BCD-hex codes, descending slot blocks via `_insert_ticket_row`) and
@@ -2617,3 +2654,45 @@ handling.
   the `mail_count_list` payloads and 4 bare timestamp copies); the same always-on pass now sweeps
   them, 8,765 -> 8,804 replacements. The ★3 ticket offer therefore does not need a sell-window
   patch of its own.
+
+
+## 87. 2.5.75 — Equipment Maze drops: equipment only, full star-tier pools (`03.27`)
+
+- New module `core/equipment_maze_drops.py`. The ten **Equipment Maze** dungeons (1-10, `dungeonreward`
+  rows 786-795, room ids 7409680..7409920) are the game's equipment source, yet the stock stage rows
+  carry `_rewardItemChance` 750 against `_rewardEquipChance` 150 — five reward slots in six hand out an
+  upgrade item. `apply_equipment_maze_drops()` sets `_rewardItemChance` -> `-1` and
+  `_rewardEquipChance` -> `1000` on those ten rows (stage table `0x71D900`, 35-int rows, item weight at
+  index 26, equip weight at index 10) and rewrites the `_rewardEquipTable` weight tables 47..56 to the
+  floor's full star-tier pool. The number of reward slots (`5 - score_type`) is untouched.
+- Tier mapping: common gear (`_secretegrade` 255 with `_setgroupid` -1) is starred by `_equipGrade`
+  (★1..★5); the Platinum line (`_secretegrade` 255 inside a set group) and set pieces are starred
+  `_secretegrade + 3`, so only ★3..★5 set tiers exist. Tables 47/48 carry ★1, 49/50 ★2, 51/52 ★3,
+  53/54 ★4 and 55/56 ★5.
+- Pool per tier — every piece in all five qualities: ★1 90 pieces (45 common + 45 Platinum), ★2 90,
+  ★3 780, ★4 855, ★5 990 = 2,805 pieces, written into two weight tables per tier = **5,610** rows of
+  the embedded `equipreward` table at `0x639760` (13,011 rows of 12-byte
+  `(weight_no, weight_value, equip_code)`, byte-identical to the client `equipreward.unity3d`). The only
+  exclusion is the **hero-exclusive** set groups (`setitemtable._setPreconditionid == 101`, 85 groups)
+  — the same rule 03.20/03.22 use.
+- Quality weights keep the proportions the stock maze tables already use for qualities 1-3
+  (46,303 / 1,933 / 97 of 48,333) extended to all five: **46,303 · 1,933 · 97 · 13 · 7**.
+  `_quality` is carried in bits 8..11 of `_equipId` on every one of the 5,865 `equiptable` rows, so
+  `MAZE_POOL_CODES` stores bare codes and `quality_from_code()` derives the weight.
+- Row budget: the pool needs no extra slot. `dungeonreward` points at 25 weight tables (810 rows) of
+  the 13,011, so 12,201 rows belong to weight tables no dungeon references; the pool takes 5,610 of
+  them, keeps the maze tables' own rows first and leaves every other referenced table byte-identical.
+  Measured on the reference library: 5,620 changes (10 stage rows + 5,610 pool rows), second pass 0,
+  `inspect_equipment_maze_drops()` True, 0 rows changed outside the maze tables.
+- The pool is **baked**: the reference library carries no equipment table, and the 12,201 free rows
+  mention only 2,145 of the 2,805 pool codes (1,314 are absent from every `equipreward` row). The
+  constant comes from the client `equiptable`/`setitemtable` through
+  `tools/gen_equipment_maze_pool.py --apk <base.apk>` (`--check` re-verifies it against the archive);
+  `build_maze_pool()` keeps the derivation path the tests compare against
+  (`maze_pool_digest()` = `100ef58712b8681f7fc70fe43991fc1b4f67d72b1fcb4da7407e5bf0f7013be6`).
+- Wiring: `PatchOptions.equipment_maze_drops`, CLI `--equipment-maze-drops`, `--all` includes it,
+  `EXPECTED_PATCH_COUNTS["equipment_maze_drops"] = 5620`, `IDEMPOTENT_PATCHES`, the `inspect_native_so`
+  block plus `expected_feature_keys` entry and the GUI catalog row `03.27`.
+- Interaction with `01.03`: `no_equip_drops` skips the ten maze rows (`EQUIP_DROP_EXEMPT_STAGES`), so
+  both can be on — 421 redistributed rows plus the maze's 10 stage rows and 5,610 pool rows — and the
+  maze keeps its equipment drop either way. Tests: `tests/test_equipment_maze_drops.py`.

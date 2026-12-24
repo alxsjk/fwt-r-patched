@@ -468,14 +468,15 @@ def _replace(buf: bytearray, match: re.Match[bytes], row: dict[str, Any], label:
 def apply_three_star_set_ticket_shop(buf: bytearray) -> int:
     """Sells the ★3 ticket in the Friendship Point shop through a package.
 
-    Two records are rewritten in place, both keeping their exact byte length (the
-    catalog is a compiled string literal, so the new rows are padded with trailing
-    spaces inside their JSON objects): the Friendship Point offer ``69960`` (Soul
-    Stone row) becomes a ``shop_kind`` 7 package offer with the ``★3`` label, the
-    ticket icon and a 100 friendship-point price, and package ``100511``'s single
-    component row ``490004`` changes from the ★4 ticket to the ★3 ticket
-    (``item_code`` ``"10014"``).  A package purchase is delivered by mail, which
-    is the path the game already uses for every pack.
+    Three records are rewritten in place, all keeping their exact byte length
+    (the catalog is a compiled string literal, so the new rows are padded with
+    trailing spaces inside their JSON objects): the Friendship Point offer
+    ``69960`` (Soul Stone row) becomes a ``shop_kind`` 7 package offer with the
+    ``★3`` label, the ticket icon and a 100 friendship-point price, and the
+    **two** copies of package ``100511``'s component row ``490004`` change from
+    the ★4 ticket to the ★3 ticket (``item_code`` ``"10014"``).  A package
+    purchase is delivered by mail, which is the path the game already uses for
+    every pack.
     """
     offers = _read_row(buf, SHOP_ROW_PATTERN, _classify_row, "69960 shop row")
     contents = _read_row(
