@@ -363,6 +363,7 @@ def run_cli(args: argparse.Namespace) -> int:
         set_ticket_completion=(args.all or args.set_ticket_completion),
         hero_exclusive_set_tickets=bool(args.hero_exclusive_set_tickets),
         set_ticket_whitelist=(args.all or args.set_ticket_whitelist),
+        alchemy_points_half=(args.all or args.alchemy_points_half),
         equipment_book_all_sets=(args.all or args.equipment_book_all_sets),
         costume_packages_all=(args.all or args.costume_packages_all),
         recycle_six_star=(args.all or args.recycle_six_star),
@@ -730,6 +731,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--equipment-flat-rebalance", action="store_true", help="Rebalance every equipment set flat bonus with the issue #21 multipliers and the star factor (Attack x25, HP x28, Defense/Crit/Dodge x2, Hit x1.5, MP and MP regen x3, Final Power x50; 3/4-star 0.60, 5-star 0.75, 6-star 1.00), rounded up to the next multiple of 50 (Flat MP and MP regen: next multiple of 10) (03.18)")
     parser.add_argument("--equipment-mastery-counter-rebalance", action="store_true", help="Rebalance the remaining flat set bonuses (Mastery, Counter-attack rate and Counter-attack damage x2 times the star factor), rounded up to the next multiple of 50: 27 rows in 19 sets and 1 cap (03.19)")
     parser.add_argument("--set-ticket-completion", action="store_true", help="Add the 19 standard icon-bearing sets with no shop or other acquisition source (7 x 4-star, 12 x 5-star) to the matching Event and Set Selection Ticket lists 10001-10006; hero-exclusive sets are opt-in via --hero-exclusive-set-tickets (03.20)")
+    parser.add_argument("--alchemy-points-half", action="store_true", help="Halve the alchemy points a recycled equipment gives (kBase/kBonus tables at 0x674E48/0x674F68): with recycle_six_star the loop returned ~5 six-star pieces per 8 recycled, this cuts it to ~2 (03.29)")
     parser.add_argument("--set-ticket-whitelist", action="store_true", help="Set selection tickets redeem every set their client list shows: forces the server helper fwt_equip_select_entry_enabled (0xA3FB60) to accept the pair, since its compiled whitelist only knew the stock ticket rows and refused the sets added by 03.20/03.22 (and the ★3 list 10014) with invalid_selection (03.28)")
     parser.add_argument("--hero-exclusive-set-tickets", action="store_true", help="Add the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 x 4-star, 6 x 5-star, 2 x 6-star) to the matching Event and Set Selection Ticket lists; opt-in and NOT included in --all (03.22)")
     parser.add_argument("--equipment-book-all-sets", action="store_true", help="Clear the collection-hide flag in equiphidetable for the 5 icon-bearing sets (leaving the 5 icon-less cut-content sets hidden) so they are listed in the Equipment Book (03.21)")

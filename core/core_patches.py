@@ -20,6 +20,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from core.alchemy_points_half import (
+    ALCHEMY_HALF_SLOTS,
+    apply_alchemy_points_half,
+)
 from core.alex_heros_mark import (
     ALEX_MARK_CLIENT_CAVE_MAX_SIZE,
     ALEX_MARK_CLIENT_CAVE_VADDR,
@@ -2198,6 +2202,7 @@ EXPECTED_PATCH_COUNTS = {
     "costume_shop_discount": EXPECTED_COSTUME_SHOP_DISCOUNT_COUNT,
     "surprise_transcendence_package": 6,
     "set_ticket_whitelist": 1,
+    "alchemy_points_half": ALCHEMY_HALF_SLOTS,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
     "sione_awakening": 1,
@@ -2343,6 +2348,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "story_skip_button",
     "surprise_transcendence_package",
     "set_ticket_whitelist",
+    "alchemy_points_half",
     "costume_packages_all",
     "equipment_tier_upgrades",
     "event_coin_x10",
@@ -2610,6 +2616,7 @@ class PatchOptions:
     set_ticket_completion: bool = False  # Standard missing sets added to selection tickets (03.20)
     hero_exclusive_set_tickets: bool = False  # Hero-exclusive missing sets added to tickets, opt-in (03.22)
     set_ticket_whitelist: bool = False   # set tickets redeem every set the client list shows (03.28)
+    alchemy_points_half: bool = False    # recycling yields half the alchemy points (03.29)
     equipment_book_all_sets: bool = False  # Clear collection-hide flags so all sets show in the book (03.21)
     hp_percent_buff_caps: bool = False  # HP-percent buff caps: Attack x25, Defense x2 (13.07)
     coocoo_exp_x2: bool = False         # Always apply the x2 EXP bonus with coocoos
@@ -8297,6 +8304,9 @@ def apply_all_patches(
 
     if options.set_ticket_whitelist:
         record("set_ticket_whitelist", apply_set_ticket_whitelist(so_buf))
+
+    if options.alchemy_points_half:
+        record("alchemy_points_half", apply_alchemy_points_half(so_buf))
 
     if options.costume_packages_all:
         record("costume_packages_all", apply_costume_packages(so_buf, seg_offset))

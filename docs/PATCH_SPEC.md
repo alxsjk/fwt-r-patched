@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **104** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`85` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **105** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`86` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -334,6 +334,7 @@ Status legend:
 | 83 | — | ~~★3 Set Selection Ticket (list 10014 + Friendship Point shop offer)~~ | — | Withdrawn in 2.5.75: the Equipment Maze (`03.27`) drops ★1-★5 gear, so the ticket lost its Friendship Point offer and the 200 Soul Stone row came back; the ★3 list `10014` left the client tables with it (history in `#### 83` and §86) | — |
 | 84 | `equipment_maze_drops` | Equipment Maze Drops: Equipment Only (full tier pool) | SO | Stage table `0x71D900` rows 786-795 (`_rewardItemChance` 750 -> -1, `_rewardEquipChance` 150 -> 1000); embedded `equipreward` table `0x639760` (13,011 rows, 12-byte `(weight_no, weight_value, equip_code)`) weight tables 47-56 rewritten to the floor's star tier pool (★1 90, ★2 90, ★3 780, ★4 855, ★5 990 pieces; qualities 46303/1933/97/13/7; hero-exclusive `_setPreconditionid` 101 groups excluded): 5,610 rows taken from the 12,201 rows no `dungeonreward` row references | Full `--all` (03.27) |
 | 85 | `set_ticket_whitelist` | Set Tickets Redeem Every Listed Set | SO | Site `0xA3FB60` (`fwt_equip_select_entry_enabled`, called from the mail claim at `0x9046D4` via PLT `0xB46D30`): prologue `stp x29, x30, [sp, #-0x20]! ; stp x20, x19, [sp, #0x10]` → `mov w0, #1 ; ret`, so the compiled stock whitelist stops refusing the sets `03.20`/`03.22` add to the ticket lists (`invalid_selection` on claim); the group still has to expand through `selector_group_equipment_codes` (every `equiptable` group, five qualities) | Full `--all` (03.28) |
+| 86 | `alchemy_points_half` | Alchemy Recycle Points Halved | SO | `kBase` at `0x674E48` (36 int64) and the set-piece `kBonus` at `0x674F68` (144 int64) floor-halved in place (125 of 180 slots); `kMaxPoint` (`0x675558`) and the reward weights stay stock | Full `--all` (03.29) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2646,8 +2647,32 @@ handling.
   Status: **Runtime pending** — build and inspector checks pass; device validation still required
   (claim a ★4 ticket set that has no other source, e.g. `2501`, and a ★5 one, e.g. `3504`).
 
+#### 86. `alchemy_points_half` — Alchemy Recycle Points Halved (`03.29`)
 
-## 86. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
+- Implementation: [`core/alchemy_points_half.py`](../core/alchemy_points_half.py);
+  `apply_alchemy_points_half()` halve both point tables, `inspect_alchemy_points_half()` verifies
+  them.
+- Why: recycling (`EQUIPMENT_DISASSEMBLE`) turns each item into alchemy points of item
+  `1114112 + grade` — `kBase[grade][quality]` plus the set-piece `kBonus` — and `03.01`
+  (`recycle_six_star`) makes every reward a 6★ piece, so eight recycled 6★ pieces came back as
+  about five.  Nothing had touched the points: `kBase` gives a ★6 quality-5 piece 1,463 points
+  against a `kMaxPoint[5]` threshold of 2,362 (one reward per 1.6 pieces), the badge bar
+  `kMaxCount[5]` = 12 adds a set reward every twelfth, and `kAlchemyPresentationRewardLimit` = 5
+  caps one request at five rewards.
+- Patch: both tables are `static constexpr` data in `.rodata`, floor-halved in place — `kBase`
+  `0x674E48` (36 int64) and `kBonus` `0x674F68` (144 int64); 125 of the 180 slots change, zeros
+  stay zero.  A ★6 quality-5 piece now gives 731 points → the same 8× 6★ batch yields ~2 rewards
+  instead of ~5.  `kMaxPoint` `0x675558`, `kMaxCount` `0x675588` and the reward weights are
+  untouched.
+- Wiring: `PatchOptions.alchemy_points_half`, CLI `--alchemy-points-half`, `--all` includes it,
+  `EXPECTED_PATCH_COUNTS["alchemy_points_half"] = 125`, `IDEMPOTENT_PATCHES`, an `inspect_native_so`
+  block plus `expected_feature_keys` entry and the GUI catalog row `03.29`.
+- Tests: `tests/test_alchemy_points_half.py` (table shape, halved values, thresholds untouched,
+  reference-library apply/idempotence, options + inspector + expected keys).  Status: **Runtime
+  pending** — recycling a batch of 6★ pieces on device must return about half the pieces.
+
+
+## 87. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
 
 - `03.20`/`03.22` insert rows with `_insert_ticket_row` so `equipselectlist` keeps its
   descending `_equipGrade` blocks; `load_set_slot_map` reads the slot tier from
@@ -2669,7 +2694,7 @@ handling.
   `HERO_EXCLUSIVE_SETS_BY_STAR` 9 -> 6 sets.
 
 
-## 87. 2.5.75 — the ★3 set selection ticket (`03.26`)
+## 88. 2.5.75 — the ★3 set selection ticket (`03.26`)
 
 - New module `core/three_star_set_ticket.py`: `prepare_three_star_set_ticket_assets()` adds list
   `10014` (47 ★3 set groups, BCD-hex codes, descending slot blocks via `_insert_ticket_row`) and
@@ -2698,7 +2723,7 @@ handling.
   patch of its own.
 
 
-## 88. 2.5.75 — Equipment Maze drops: equipment only, full star-tier pools (`03.27`)
+## 89. 2.5.75 — Equipment Maze drops: equipment only, full star-tier pools (`03.27`)
 
 - New module `core/equipment_maze_drops.py`. The ten **Equipment Maze** dungeons (1-10, `dungeonreward`
   rows 786-795, room ids 7409680..7409920) are the game's equipment source, yet the stock stage rows
@@ -2740,7 +2765,7 @@ handling.
   maze keeps its equipment drop either way. Tests: `tests/test_equipment_maze_drops.py`.
 
 
-## 89. 2.5.75 — set tickets redeem every listed set (`03.28`) and the ★3 ticket withdrawal
+## 90. 2.5.75 — set tickets redeem every listed set (`03.28`) and the ★3 ticket withdrawal
 
 - **Withdrawn: the ★3 set selection ticket (`03.26`).** The Equipment Maze (`03.27`) now drops ★1-★5
   gear, so the ★3 tier needs no ticket: the Friendship Point row `69960` is the stock 200 Soul Stones
@@ -2762,3 +2787,16 @@ handling.
   into real equipment.  Details in `#### 85`.
 - Both were found by playing the 2.5.75 re-cut: the Equipment Maze drop tested correct (every reward
   slot rolled gear from the tier pool), which is what retired the ★3 ticket.
+
+
+## 91. 2.5.75 — alchemy recycle points halved (`03.29`)
+
+- Device report: recycling fed itself.  With `03.01` (`recycle_six_star`) every alchemy reward is a
+  6★ piece, and a recycled ★6 quality-5 item gave 1,463 alchemy points against a 2,362 threshold, so
+  eight recycled 6★ pieces returned about five.
+- `core/alchemy_points_half.py` floor-halves the two `static constexpr` point tables in place —
+  `kBase` (`0x674E48`, 36 int64) and the set-piece `kBonus` (`0x674F68`, 144 int64), 125 of 180
+  slots.  Thresholds (`kMaxPoint` `0x675558`, `kMaxCount` `0x675588`) and the reward weights are
+  untouched, so the same batch now yields ~2 rewards.
+- Wiring: `03.29`, `--alchemy-points-half`, in `--all`, `EXPECTED_PATCH_COUNTS` 125, idempotent,
+  inspector block, GUI row.  Details in `#### 86`.

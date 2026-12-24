@@ -71,6 +71,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.24 | Tower-of-Dawn 6★ rotation pairs (5505/5506/5507), opt-in, outside --all | `--tod-hell-six-star-sets` | `tod_hell_six_star_sets` | `var_tod_hell_six_star_sets` | No (opt-in; not in `--all`) |
 | 03.27 | Equipment Maze 1-10: equipment only, full star-tier pool | `--equipment-maze-drops` | `equipment_maze_drops` | `var_equipment_maze_drops` | Yes |
 | 03.28 | Set tickets redeem every set their client list shows | `--set-ticket-whitelist` | `set_ticket_whitelist` | `var_set_ticket_whitelist` | Yes |
+| 03.29 | Alchemy recycle points halved (kBase/kBonus) | `--alchemy-points-half` | `alchemy_points_half` | `var_alchemy_points_half` | Yes |
 
 ## 04 — Runes
 

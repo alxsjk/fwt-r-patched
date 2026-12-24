@@ -83,6 +83,7 @@ FEATURE_GROUPS = (
         Feature("03.24", "tod_hell_six_star_sets", "var_tod_hell_six_star_sets", "--tod-hell-six-star-sets", "Tower-of-Dawn 6★ rotation pairs (5505/5506/5507), opt-in, outside --all"),
         Feature("03.27", "equipment_maze_drops", "var_equipment_maze_drops", "--equipment-maze-drops", "Equipment Maze 1-10: equipment only, full star-tier pool"),
         Feature("03.28", "set_ticket_whitelist", "var_set_ticket_whitelist", "--set-ticket-whitelist", "Set tickets redeem every set their client list shows"),
+        Feature("03.29", "alchemy_points_half", "var_alchemy_points_half", "--alchemy-points-half", "Alchemy recycle points halved (kBase/kBonus)"),
     )),
     FeatureGroup("04", "Runes", (
         Feature("04.01", "rune_box_random_type", "var_rune_box_random_type", "--rune-box-random-type", "Rune box random type"),

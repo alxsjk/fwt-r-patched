@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from core.alchemy_points_half import inspect_alchemy_points_half
 from core.convert_hex_guard import (
     CAVE_VADDR as CONVERT_HEX_GUARD_CAVE_VADDR,
 )
@@ -2816,6 +2817,28 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             str(exc),
         )
 
+    # 12a6. Alchemy recycle points halved (03.29)
+    try:
+        active = inspect_alchemy_points_half(so_bytes)
+        _feature(
+            reports,
+            "alchemy_points_half",
+            "Alchemy Recycle Points Halved",
+            active,
+            "Active (half points)" if active else "Original",
+            "kBase/kBonus point tables halved (0x674E48/0x674F68)" if active
+            else "alchemy point tables are stock",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "alchemy_points_half",
+            "Alchemy Recycle Points Halved",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
     # 12b1. Battle Arena Team Save Fix Check (client runtime installer)
     try:
         cave_off = seg_offset(BATTLE_ARENA_SAVE_CAVE_VADDR)
@@ -4673,6 +4696,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         )
     if options.set_ticket_whitelist:
         expected["set_ticket_whitelist"] = "Set Tickets Redeem Every Listed Set"
+    if options.alchemy_points_half:
+        expected["alchemy_points_half"] = "Alchemy Recycle Points Halved"
     if options.equipment_book_all_sets:
         expected["equipment_book_all_sets"] = (
             "Equipment Book Hidden-Set Visibility (issue #19)"
