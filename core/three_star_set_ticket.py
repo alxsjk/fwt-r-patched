@@ -98,6 +98,9 @@ SHOP_ROW_STOCK_ITEM_COUNT = 200
 SHOP_ROW_STOCK_DISPLAY_ORDER = "11"
 #: 1 000 before and 100 after the always-on 90% campaign-shop discount (`02.04`).
 SHOP_ROW_STOCK_PRICES = (1000, 100)
+#: Price written back by the patch: the client shows this field divided by ten,
+#: so 1 000 is the 100 friendship points the Soul Stone used to cost.
+SHOP_ROW_TICKET_PRICE = 1000
 
 #: Shop label for the offer.  The row's stock name is only 12 bytes per language
 #: slot and the ticket icon costs 15 bytes, so ``★3 Set Selection Ticket`` does
@@ -320,6 +323,11 @@ def _patched_row(row: dict[str, Any]) -> dict[str, Any]:
         item_count=1,
         shop_name=[TICKET_SHOP_NAME] * 5,
         display_image=TICKET_ICON,
+        # The offer costs the same 100 friendship points the Soul Stone cost: the
+        # client shows this field divided by ten, and the always-on 90%
+        # campaign-shop discount (`02.04`) has already cut the stock 1000 to 100
+        # before this patch runs, so the value is restored to 1000 here.
+        price_friendship_point=SHOP_ROW_TICKET_PRICE,
     )
     return patched
 
@@ -384,8 +392,10 @@ def apply_three_star_set_ticket_shop(buf: bytearray) -> int:
 
     The edit keeps the exact byte length of the record it replaces (the catalog
     is a compiled string literal), so the new row is padded with trailing spaces
-    inside its JSON object.  Price (100 friendship points), the unlimited
-    255/255 limit, the tab (1305) and the display order are untouched.
+    inside its JSON object.  The unlimited 255/255 limit, the tab (1305) and the
+    display order are untouched; the price is restored to 1 000 so the offer
+    keeps costing the 100 friendship points the Soul Stone cost (see
+    ``SHOP_ROW_TICKET_PRICE``).
     """
     rows = _read_shop_rows(buf)
     match, row, state = rows[0]

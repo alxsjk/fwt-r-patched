@@ -2532,9 +2532,12 @@ handling.
   `item_category` 17, `item_code` `"150001"`, `price_friendship_point` 1000 — the client shows it
   divided by ten, i.e. **100 FP**, and `limit_type`/`limit_max` 255 = unlimited). It becomes
   `item_category` 50, `item_code` `"10014"`, `item_count` 1, `shop_name` `★3 Set` ×5 and
-  `display_image` `15#UI_75_5000_4`; price, tab, display order, limit and `shop_kind` stay. The record
-  is 778 bytes before and after (5 bytes of padding inside the JSON object), so the compiled catalog
-  keeps its exact length.
+  `display_image` `15#UI_75_5000_4`; tab, display order, limit and `shop_kind` stay, and
+  `price_friendship_point` is restored to 1000 because the always-on 90% campaign-shop discount
+  (`02.04`) has already cut the stock 1000 to 100 by the time this patch runs — the offer keeps
+  costing the **100 friendship points** the Soul Stone cost (the client shows the field divided by
+  ten). The record is 778 bytes before and after (5 bytes of padding inside the JSON object), so the
+  compiled catalog keeps its exact length.
 - **Why the label is `★3 Set`**: that row's name is only 12 bytes per language slot and the ticket icon
   costs 15, so `★3 Set Selection Ticket` (25 bytes) cannot fit. The description stays `-1`, like every
   other row in that tab. The full name is still used in the ticket window
