@@ -2531,15 +2531,24 @@ handling.
   (idx `432480`, `shop_kind` 6, `tab_id` 1305, `display_order` `"11"`, `item_count` 200,
   `item_category` 17, `item_code` `"150001"`, `price_friendship_point` 1000 — the client shows it
   divided by ten, i.e. **100 FP**, and `limit_type`/`limit_max` 255 = unlimited). It becomes
-  `item_category` 50, `item_code` `"10014"`, `item_count` 1, `shop_name` `★3 Set` ×5 and
-  `display_image` `15#UI_75_5000_4`; tab, display order, limit and `shop_kind` stay, and
+  a `shop_kind` 7 **package** offer: `package_code` `"100511"`, `item_category` 255, `item_code` `"-1"`,
+  `item_count` 1, `shop_name` `★3` ×5 and `display_image` `15#UI_75_5000_4`; tab, display order and limit
+  stay, and
   `price_friendship_point` is pinned to 100 (the always-on 90% campaign-shop discount
   (`02.04`) cuts the stock 1000 to 100 before this patch runs; the client renders the field as it
   is, so 100 is what the Soul Stone cost on screen. The record is 778 bytes before and after (5 bytes of padding inside the JSON object), so the
   compiled catalog keeps its exact length.
-- **Why the label is `★3 Set`**: that row's name is only 12 bytes per language slot and the ticket icon
-  costs 15, so `★3 Set Selection Ticket` (25 bytes) cannot fit. The description stays `-1`, like every
-  other row in that tab. The full name is still used in the ticket window
+- **Why a package**: a direct (`shop_kind` 6) row with `item_category` 50 was accepted by the client
+  and charged the currency ("ticket acquired") but granted **nothing** — no mail, no inventory item. The
+  proven delivery path is the package one (`append_named_package_reward_mails_json`, used by every
+  pack), so the offer becomes a package pointing at `100511`, whose single component row `490004`
+  (only product: the inactive pre-registration reward `71123`) is rewritten from the ★4 set ticket into
+  the ★3 one: `item_code` `"10004"` -> `"10014"` and `shop_name` `★4 세트 선택권` -> `★3 세트 선택권`
+  (both 21 bytes). The component row exists in both shop payloads, so three records are rewritten in
+  total (`EXPECTED_PATCH_COUNTS["three_star_set_ticket"] = 3`).
+- **Why the label is `★3`**: that row's name is only 12 bytes per language slot, the ticket icon costs
+  15 and the `package_code` 6, so `★3 Set Selection Ticket` (25 bytes) cannot fit. The description
+  stays `-1`, like every other row in that tab; the full name is still used in the ticket window
   (`equipselectdataenglish._title`).
 - **Why not the scroll row**: the first 2.5.75 build hijacked the duplicate Slot III Equipment Summon
   Scroll offer `41302`; it carries `tab_id` `-1` and the shop window only lists rows whose `tab_id` is

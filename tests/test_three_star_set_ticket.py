@@ -27,7 +27,8 @@ from core.three_star_set_ticket import (
     TICKET_ICON,
     TICKET_NAME,
     TICKET_NAME_EN,
-    _classify_shop_row,
+    _classify_content_row,
+    _classify_row,
     _mutate_description_rows,
     _mutate_three_star_rows,
     apply_three_star_set_ticket_shop,
@@ -40,6 +41,7 @@ from core.three_star_set_ticket import (
 
 #: The Friendship Point shop row (69960) that used to sell 200 Soul Stones.
 SHOP_ROW_STOCK_BYTES = 778
+CONTENT_ROW_STOCK_BYTES = 1148
 
 
 def _stock_shop_row() -> dict[str, Any]:
@@ -85,12 +87,59 @@ def _stock_shop_row() -> dict[str, Any]:
     }
 
 
+def _stock_content_row() -> dict[str, Any]:
+    """Reference package component row 490004 (the ★4 set ticket)."""
+    return {
+        "idx": 4784132,
+        "shop_code": "490004",
+        "shop_kind": 49,
+        "numbering": "",
+        "item_count": 1,
+        "item_count_bonus": -1,
+        "package_code": "",
+        "package_group_code": "",
+        "item_category": 50,
+        "item_code": "10004",
+        "first_bonus": -1,
+        "gacha_weight_no": -1,
+        "gacha_weight_10": -1,
+        "price_cash": -1,
+        "price_cash_sale": -1,
+        "price_jewelry": -1,
+        "price_friendship_point": -1,
+        "price_coin": -1,
+        "price_gold": -1,
+        "tab_pos": "4",
+        "display_image": "15#UI_75_5000_4",
+        "display_order": "255",
+        "shop_open": "1",
+        "discount_rate": -1.0,
+        "frame": 255,
+        "icon_tag": 255,
+        "sell_country": -1,
+        "limit_type": 255,
+        "limit_max": 255,
+        "limit_hide": 255,
+        "tab_id": -1,
+        "shop_name": ["★4 세트 선택권"] * 5,
+        "shop_desc": ["완성된 세트 하나를 획득 할 수 있는 선택권이다."] * 5,
+        "reg_date": "2026-06-22 12:00:00",
+        "price_item_code": -1,
+        "price_item_count": -1,
+        "point": -1,
+    }
+
+
 def _stock_catalog() -> bytearray:
-    row = json.dumps(
+    offer = json.dumps(
         _stock_shop_row(), ensure_ascii=False, separators=(",", ":")
     ).encode("utf-8")
-    assert len(row) == SHOP_ROW_STOCK_BYTES
-    return bytearray(b"\x00PAD\x00" + row + b"\x00")
+    content = json.dumps(
+        _stock_content_row(), ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+    assert len(offer) == SHOP_ROW_STOCK_BYTES
+    assert len(content) == CONTENT_ROW_STOCK_BYTES
+    return bytearray(b"\x00PAD\x00" + offer + b"\x00" + content + b"\x00" + content + b"\x00")
 
 
 def _slot_map() -> dict[int, int]:
@@ -172,52 +221,63 @@ def test_description_rows_are_localized_and_idempotent() -> None:
     assert rows[1] == korean
 
 
-def test_shop_row_rewrite_keeps_the_record_length() -> None:
+def test_shop_offer_becomes_a_ticket_package() -> None:
     buf = _stock_catalog()
     before = bytes(buf)
     assert inspect_three_star_set_ticket_shop(buf) is False
-    assert apply_three_star_set_ticket_shop(buf) == 1
+    assert apply_three_star_set_ticket_shop(buf) == 3
     assert len(buf) == len(before)
     assert inspect_three_star_set_ticket_shop(buf) is True
-    # Idempotent second pass.
     assert apply_three_star_set_ticket_shop(buf) == 0
 
     start = buf.index(b'{"idx":432480,')
     end = buf.index(b"}", start) + 1
-    row = json.loads(buf[start:end])
+    offer = json.loads(buf[start:end])
     assert end - start == SHOP_ROW_STOCK_BYTES
-    assert row["item_category"] == 50
-    assert row["item_code"] == "10014"
-    assert row["item_count"] == 1
-    assert row["shop_name"] == ["★3 Set"] * 5
-    assert row["display_image"] == TICKET_ICON
-    # The offer keeps its place, its price and the unlimited limit.
-    assert row["tab_id"] == 1305
-    assert row["display_order"] == "11"
-    assert row["price_friendship_point"] == 100
-    assert (row["limit_type"], row["limit_max"]) == (255, 255)
-    assert row["shop_kind"] == 6
-    assert row["shop_desc"] == ["-1"] * 5
-    assert row["shop_open"] == "1"
+    assert offer["shop_kind"] == 7
+    assert offer["package_code"] == "100511"
+    assert offer["item_category"] == 255
+    assert offer["item_code"] == "-1"
+    assert offer["item_count"] == 1
+    assert offer["shop_name"] == ["★3"] * 5
+    assert offer["display_image"] == TICKET_ICON
+    assert offer["price_friendship_point"] == 100
+    assert offer["tab_id"] == 1305
+    assert offer["display_order"] == "11"
+    assert (offer["limit_type"], offer["limit_max"]) == (255, 255)
+
+    start = buf.index(b'{"idx":4784132,')
+    end = buf.index(b"}", start) + 1
+    content = json.loads(buf[start:end])
+    assert end - start == CONTENT_ROW_STOCK_BYTES
+    assert content["item_category"] == 50
+    assert content["item_code"] == "10014"
+    assert content["item_count"] == 1
+    assert content["shop_name"] == ["★3 세트 선택권"] * 5
+    assert content["display_image"] == TICKET_ICON
 
 
 def test_shop_row_classification_rejects_unknown_state() -> None:
     row = _stock_shop_row()
-    assert _classify_shop_row(row) == "stock"
+    assert _classify_row(row) == "stock"
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row state"):
-        _classify_shop_row({**row, "shop_kind": 22})
+        _classify_row({**row, "shop_kind": 22})
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row state"):
-        _classify_shop_row({**row, "item_code": "150002"})
+        _classify_row({**row, "item_code": "150002"})
     # The 90% campaign-shop discount rewrites 1 000 -> 100 before this patch.
-    assert _classify_shop_row({**row, "price_friendship_point": 100}) == "stock"
+    assert _classify_row({**row, "price_friendship_point": 100}) == "stock"
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row state"):
-        _classify_shop_row({**row, "price_friendship_point": 999})
+        _classify_row({**row, "price_friendship_point": 999})
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row"):
-        _classify_shop_row({**row, "shop_code": "69961"})
+        _classify_row({**row, "shop_code": "69961"})
+    content = _stock_content_row()
+    assert _classify_content_row(content) == "stock"
+    with pytest.raises(ValueError, match="Unexpected ★3 ticket package content state"):
+        _classify_content_row({**content, "item_code": "10006"})
 
 
-def test_shop_rewrite_rejects_a_catalog_without_the_row() -> None:
-    with pytest.raises(ValueError, match="Expected one copy of the 69960 shop row"):
+def test_shop_rewrite_rejects_a_catalog_without_the_rows() -> None:
+    with pytest.raises(ValueError, match=r"Expected 1 copy\(ies\) of the 69960 shop row"):
         apply_three_star_set_ticket_shop(bytearray(b"\x00nothing\x00"))
 
 
@@ -232,7 +292,7 @@ def test_wiring_and_counts() -> None:
         "★3 Set Selection Ticket (list 10014 + shop offer)"
     )
     assert "set_ticket_completion" not in keys
-    assert EXPECTED_PATCH_COUNTS["three_star_set_ticket"] == 1
+    assert EXPECTED_PATCH_COUNTS["three_star_set_ticket"] == 3
     assert "three_star_set_ticket" in IDEMPOTENT_PATCHES
     assert needs_resource_archive_patch(PatchOptions()) is False
 
@@ -325,7 +385,7 @@ def test_reference_so_shop_catalog_patch(
     so_bytes, _dex = reference_buffers
     assert inspect_three_star_set_ticket_shop(so_bytes) is False
     buf = bytearray(so_bytes)
-    assert apply_three_star_set_ticket_shop(buf) == 3
+    assert apply_three_star_set_ticket_shop(buf) == 2
     assert len(buf) == len(so_bytes)
     assert inspect_three_star_set_ticket_shop(buf) is True
     assert apply_three_star_set_ticket_shop(buf) == 0

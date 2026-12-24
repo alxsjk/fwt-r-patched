@@ -886,7 +886,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             "★3 Set Selection Ticket (list 10014 + shop offer)",
             active,
             "Active" if active else "Original / Partial",
-            "Friendship Point row 69960 sells list 10014 (100 FP, unlimited)"
+            "Friendship Point row 69960 sells package 100511 → list 10014 (100 FP, unlimited)"
             if active
             else "★3 ticket shop offer not patched",
         )

@@ -17,11 +17,18 @@ This feature adds the missing tier end to end:
   ``15#UI_75_5000_4``;
 * a way to buy it: the **Friendship Point** shop row that used to sell 200 Soul
   Stones for 100 friendship points (``69960``, ``tab_id`` 1305, unlimited) is
-  rewritten into the ★3 ticket offer — same price, same tab, same display
-  order.  The catalog is a compiled string literal, so rows cannot be added or
-  resized; hijacking a listed row is the only way to add an offer, and the
-  stock scroll row used by the first 2.5.75 build was never listed at all
+  rewritten into a ``shop_kind`` 7 package offer labelled ``★3``, priced at 100
+  friendship points.  The catalog is a compiled string literal, so rows cannot be
+  added or resized; hijacking a listed row is the only way to add an offer, and
+  the stock scroll row used by the first 2.5.75 build was never listed at all
   because it carries ``tab_id`` ``-1``.
+* the **delivery**: package purchases are delivered by mail
+  (``append_named_package_reward_mails_json``), which is the path every pack in
+  the game uses; a direct ``shop_kind`` 6 row with ``item_category`` 50 was
+  accepted (currency charged, success reply) but granted nothing.  Package
+  ``100511`` — used only by the inactive pre-registration reward product — has a
+  single component row ``490004`` that is rewritten from the ★4 set ticket into
+  the ★3 set ticket (``item_code`` ``"10014"``).
 
 The ★3 scope is every group with icon art (all 47 do), including the
 hero-exclusive ``4106`` Black Dragon's Armament III (Thanatos only) that the
@@ -103,10 +110,22 @@ SHOP_ROW_STOCK_PRICES = (1000, 100)
 SHOP_ROW_TICKET_PRICE = 100
 
 #: Shop label for the offer.  The row's stock name is only 12 bytes per language
-#: slot and the ticket icon costs 15 bytes, so ``★3 Set Selection Ticket`` does
-#: not fit: the label reads ``★3 Set`` (8 bytes) and the description stays
-#: ``-1``, exactly like every other row in that tab.
-TICKET_SHOP_NAME = "★3 Set"
+#: slot, the ticket icon costs 15 and the ``package_code`` 6, so the label is the
+#: 4-byte ``★3``; the description stays ``-1``, like every other row in that tab.
+TICKET_SHOP_NAME = "★3"
+
+#: Delivery is by mail, and the proven mail path is the **package** one, so the
+#: Friendship Point row becomes a package offer pointing at package ``100511``
+#: (used only by the inactive pre-registration reward product ``71123``).  Its
+#: single content row ``490004`` is rewritten from the ★4 ticket into the ★3 one.
+SHOP_PACKAGE_CODE = "100511"
+CONTENT_ROW_ID = 4784132
+CONTENT_ROW_CODE = "490004"
+CONTENT_STOCK_NAME = "★4 세트 선택권"
+CONTENT_TICKET_NAME = "★3 세트 선택권"
+CONTENT_ROW_PATTERN = re.compile(rb'\{[^{}\x00]*?"idx":4784132,[^{}\x00]*?\}')
+#: The reference catalog carries the component row in both shop payloads.
+CONTENT_ROW_COPIES = 2
 SHOP_ROW_PATTERN = re.compile(rb'\{[^{}\x00]*?"idx":432480,[^{}\x00]*?\}')
 
 
@@ -316,28 +335,38 @@ def inspect_three_star_set_ticket_assets(
 
 
 def _patched_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Rewrites the Friendship Point offer into the ★3 ticket package."""
     patched = dict(row)
     patched.update(
-        item_category=50,
-        item_code=str(THREE_STAR_LIST_ID),
+        shop_kind=7,
+        package_code=SHOP_PACKAGE_CODE,
+        item_category=255,
+        item_code="-1",
         item_count=1,
         shop_name=[TICKET_SHOP_NAME] * 5,
         display_image=TICKET_ICON,
-        # The ticket costs the 100 friendship points the Soul Stone showed after
-        # the always-on 90% campaign-shop discount (`02.04`), which cuts the stock
-        # 1000 to 100 before this patch runs.  The client renders the field as-is
-        # (no division), so the value is pinned to 100 here either way.
         price_friendship_point=SHOP_ROW_TICKET_PRICE,
     )
     return patched
 
 
-def _classify_shop_row(row: dict[str, Any]) -> str:
+def _patched_content_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Rewrites the package component from the ★4 ticket into the ★3 ticket."""
+    patched = dict(row)
+    patched.update(
+        item_code=str(THREE_STAR_LIST_ID),
+        shop_name=[CONTENT_TICKET_NAME] * 5,
+    )
+    return patched
+
+
+def _classify_row(row: dict[str, Any]) -> str:
     """Returns ``stock``/``patched`` for the ``69960`` offer row, else raises."""
     if str(row.get("shop_code")) != SHOP_ROW_CODE or row.get("idx") != SHOP_ROW_ID:
         raise ValueError(f"Unexpected ★3 ticket shop row: {row!r}")
     stock = (
         row.get("shop_kind") == 6
+        and row.get("package_code") == ""
         and row.get("item_category") == 17
         and row.get("item_code") == SHOP_ROW_STOCK_ITEM_CODE
         and row.get("item_count") == SHOP_ROW_STOCK_ITEM_COUNT
@@ -360,55 +389,92 @@ def _classify_shop_row(row: dict[str, Any]) -> str:
     raise ValueError(f"Unexpected ★3 ticket shop row state: {row!r}")
 
 
-def _read_shop_rows(
+def _classify_content_row(row: dict[str, Any]) -> str:
+    """Returns ``stock``/``patched`` for package ``100511``'s component row."""
+    if str(row.get("shop_code")) != CONTENT_ROW_CODE or row.get("idx") != CONTENT_ROW_ID:
+        raise ValueError(f"Unexpected ★3 ticket package content row: {row!r}")
+    stock = (
+        row.get("item_category") == 50
+        and row.get("item_code") == "10004"
+        and row.get("item_count") == 1
+        and row.get("shop_name") == [CONTENT_STOCK_NAME] * 5
+    )
+    if stock:
+        return "stock"
+    if row == _patched_content_row(row):
+        return "patched"
+    raise ValueError(f"Unexpected ★3 ticket package content state: {row!r}")
+
+
+def _read_row(
     data: bytes | bytearray,
+    pattern: re.Pattern[bytes],
+    classify: Any,
+    label: str,
+    expected: int = 1,
 ) -> list[tuple[re.Match[bytes], dict[str, Any], str]]:
     found: list[tuple[re.Match[bytes], dict[str, Any], str]] = []
-    for match in SHOP_ROW_PATTERN.finditer(data):
+    for match in pattern.finditer(data):
         try:
             row = json.loads(match.group(0))
-            state = _classify_shop_row(row)
+            state = classify(row)
         except (TypeError, ValueError, UnicodeError) as exc:
-            raise ValueError("Invalid ★3 ticket shop row") from exc
+            raise ValueError(f"Invalid ★3 ticket {label}") from exc
         found.append((match, row, state))
-    if len(found) != 1:
-        raise ValueError(
-            f"Expected one copy of the 69960 shop row, found {len(found)}"
-        )
+    if len(found) != expected:
+        raise ValueError(f"Expected {expected} copy(ies) of the {label}, found {len(found)}")
     return found
 
 
 def inspect_three_star_set_ticket_shop(data: bytes | bytearray) -> bool:
     """Returns whether the Friendship Point shop already sells list ``10014``."""
     try:
-        rows = _read_shop_rows(data)
-        return rows[0][2] == "patched"
+        offer = _read_row(data, SHOP_ROW_PATTERN, _classify_row, "69960 shop row")
+        content = _read_row(
+            data, CONTENT_ROW_PATTERN, _classify_content_row, "490004 package row",
+            expected=CONTENT_ROW_COPIES,
+        )
+        return all(state == "patched" for _, _, state in offer + content)
     except ValueError:
         return False
 
 
-def apply_three_star_set_ticket_shop(buf: bytearray) -> int:
-    """Turns the Friendship Point Soul Stone row into the ★3 ticket offer.
-
-    The edit keeps the exact byte length of the record it replaces (the catalog
-    is a compiled string literal), so the new row is padded with trailing spaces
-    inside its JSON object.  The unlimited 255/255 limit, the tab (1305) and the
-    display order are untouched; the price is restored to 1 000 so the offer
-    keeps costing the 100 friendship points the Soul Stone cost (see
-    ``SHOP_ROW_TICKET_PRICE``).
-    """
-    rows = _read_shop_rows(buf)
-    match, row, state = rows[0]
-    if state == "patched":
-        return 0
-    encoded = json.dumps(
-        _patched_row(row), ensure_ascii=False, separators=(",", ":")
-    ).encode("utf-8")
+def _replace(buf: bytearray, match: re.Match[bytes], row: dict[str, Any], label: str) -> None:
+    encoded = json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     available = match.end() - match.start() - len(encoded)
     if available < 0:
         raise ValueError(
-            "★3 ticket shop row exceeds its original binary length by "
-            f"{-available} byte(s)"
+            f"★3 ticket {label} exceeds its original binary length by {-available} byte(s)"
         )
     buf[match.start() : match.end()] = encoded[:-1] + b" " * available + b"}"
-    return 1
+
+
+def apply_three_star_set_ticket_shop(buf: bytearray) -> int:
+    """Sells the ★3 ticket in the Friendship Point shop through a package.
+
+    Two records are rewritten in place, both keeping their exact byte length (the
+    catalog is a compiled string literal, so the new rows are padded with trailing
+    spaces inside their JSON objects): the Friendship Point offer ``69960`` (Soul
+    Stone row) becomes a ``shop_kind`` 7 package offer with the ``★3`` label, the
+    ticket icon and a 100 friendship-point price, and package ``100511``'s single
+    component row ``490004`` changes from the ★4 ticket to the ★3 ticket
+    (``item_code`` ``"10014"``).  A package purchase is delivered by mail, which
+    is the path the game already uses for every pack.
+    """
+    offers = _read_row(buf, SHOP_ROW_PATTERN, _classify_row, "69960 shop row")
+    contents = _read_row(
+        buf, CONTENT_ROW_PATTERN, _classify_content_row, "490004 package row",
+        expected=CONTENT_ROW_COPIES,
+    )
+    changed = 0
+    for match, row, state in offers:
+        if state == "patched":
+            continue
+        _replace(buf, match, _patched_row(row), "69960 shop row")
+        changed += 1
+    for match, row, state in contents:
+        if state == "patched":
+            continue
+        _replace(buf, match, _patched_content_row(row), "490004 package row")
+        changed += 1
+    return changed

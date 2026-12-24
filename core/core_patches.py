@@ -2177,8 +2177,9 @@ EXPECTED_PATCH_COUNTS = {
     "costume_shop_discount": EXPECTED_COSTUME_SHOP_DISCOUNT_COUNT,
     "surprise_transcendence_package": 6,
     # ★3 set ticket: the Friendship Point Soul Stone row (69960) rewritten into
-    # the ticket offer.
-    "three_star_set_ticket": 1,
+    # the ticket package offer plus the two copies of package 100511's component
+    # row (490004) in the two shop payloads.
+    "three_star_set_ticket": 3,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
     "sione_awakening": 1,
