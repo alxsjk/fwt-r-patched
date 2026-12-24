@@ -659,7 +659,7 @@ class MainWindow(tk.Tk):
         self.var_equipment_book_all_sets = tk.BooleanVar(value=True)
         self.var_summon_pool_completion = tk.BooleanVar(value=True)
         self.var_tod_hell_six_star_sets = tk.BooleanVar(value=False)
-        self.var_three_star_set_ticket = tk.BooleanVar(value=True)
+        self.var_set_ticket_whitelist = tk.BooleanVar(value=True)
         self.var_mp_gem_bonus = tk.BooleanVar(value=False)
         self.var_awake_animation_clips = tk.BooleanVar(value=True)
         self.var_basic_skill_max = tk.BooleanVar(value=True)
@@ -785,8 +785,12 @@ class MainWindow(tk.Tk):
             (self.var_summon_pool_completion, "Server Summon Pool Completion (issue #24)", "Appends the 24 missing non-hero-exclusive, icon-bearing sets (7 ★4 + 17 ★5) to both the normal and bonus server summon pools, and adds the 3 remaining non-hero ★6 sets to the rotation (58 -> 60 pairs), preserving each category's weight total and keeping every hero-exclusive set out; 1504 is sold in the Gemstone Shop and stays out (03.23)"),
 
             (self.var_tod_hell_six_star_sets, "Tower-of-Dawn 6★ Rotation Sets (opt-in)", "Adds the three Tower-of-Dawn-exclusive ★★6 sets (5505 Oblivious Past, 5506 Progressive Present, 5507 Changing Future) to the six-star rotation catalogue (58 -> 60 pairs). These sets belong to the Tower-of-Dawn selection ticket and are not meant to be summonable, so this option is off by default, requires Server Summon Pool Completion and is NOT included in --all (03.24)"),
-            (self.var_three_star_set_ticket, "★3 Set Selection Ticket (list 10014 + Friendship Point shop offer)", "Adds the new ★3 selection ticket list 10014 with all 47 ★3 set groups in descending slot blocks (V..I) and the list description in equipselectdata and equipselectdataenglish (★4 ticket icon); the ticket is sold in the Friendship Point shop: the row that sold 200 Soul Stones (69960, tab 1305) becomes a shop_kind 7 package offer (package 100511, 100 friendship points, unlimited) and the two copies of the package component row 490004 change from the ★4 ticket to the ★3 one (item_code 10014), so the purchase arrives by mail (03.26)"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
+            (
+                self.var_set_ticket_whitelist,
+                "Set Tickets Redeem Every Listed Set",
+                "Forces the server helper fwt_equip_select_entry_enabled (0xA3FB60) to accept the chosen ticket/set pair, so the selection tickets redeem every set their client list shows. Its compiled whitelist only knew the stock rows of the stock lists 10001-10013, which is why claiming a set that 03.20/03.22 added to a ticket (the sets with no other source in the game) answered invalid_selection and only sets the player already owned went through; a selection that does not expand into equipment is still refused (03.28)",
+            ),
             (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
             (self.var_rune_reveal, "Rune Attribute Reveal (+12)", "4★ runes arrive at Pink +12 with all 4 attributes revealed and +% Boss Damage guaranteed once in slots 1–3 (1★–3★ stay stock)"),
@@ -1874,7 +1878,7 @@ class MainWindow(tk.Tk):
             equipment_book_all_sets=self.var_equipment_book_all_sets.get(),
             summon_pool_completion=self.var_summon_pool_completion.get(),
             tod_hell_six_star_sets=self.var_tod_hell_six_star_sets.get(),
-            three_star_set_ticket=self.var_three_star_set_ticket.get(),
+            set_ticket_whitelist=self.var_set_ticket_whitelist.get(),
             kitty_heros_mark=self.var_kitty_heros_mark.get(),
             mp_gem_bonus=self.var_mp_gem_bonus.get(),
             awake_animation_clips=self.var_awake_animation_clips.get(),

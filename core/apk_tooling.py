@@ -2802,21 +2802,6 @@ def _patch_resources_zip_file(
                 r"files/Resources/datatable/equipselectlist\.unity3d$",
             ),
             (
-                options.three_star_set_ticket,
-                "equipselectlist (★3 set ticket)",
-                r"files/Resources/datatable/equipselectlist\.unity3d$",
-            ),
-            (
-                options.three_star_set_ticket,
-                "equipselectdata (★3 set ticket)",
-                r"files/Resources/datatable/equipselectdata\.unity3d$",
-            ),
-            (
-                options.three_star_set_ticket,
-                "equipselectdataenglish (★3 set ticket)",
-                r"files/Resources/datatable/equipselectdataenglish\.unity3d$",
-            ),
-            (
                 options.equipment_book_all_sets,
                 "equiphidetable (Equipment Book hidden sets)",
                 r"files/Resources/datatable/equiphidetable\.unity3d$",
@@ -3191,31 +3176,6 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Hero-exclusive set ticket completion resources: {exc}")
 
-        if options.three_star_set_ticket:
-            from core.three_star_set_ticket import (
-                prepare_three_star_set_ticket_assets,
-            )
-
-            try:
-                three_star_assets = prepare_three_star_set_ticket_assets(
-                    archive,
-                    existing_replacements=replacements,
-                )
-                if three_star_assets:
-                    replacements.update(three_star_assets)
-                    if log_fn:
-                        log_fn(
-                            "Prepared ★3 set selection ticket in "
-                            "equipselectlist.unity3d, equipselectdata.unity3d "
-                            "and equipselectdataenglish.unity3d"
-                        )
-                elif log_fn:
-                    log_fn(
-                        "Skipped ★3 set selection ticket: target tables already updated"
-                    )
-            except Exception as exc:
-                failures.append(f"★3 set selection ticket resources: {exc}")
-
         if options.equipment_book_all_sets:
             from core.equipment_book_visibility import (
                 prepare_equipment_book_visibility_assets,
@@ -3336,7 +3296,6 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.equipment_mastery_counter_rebalance
         or options.set_ticket_completion
         or options.hero_exclusive_set_tickets
-        or options.three_star_set_ticket
         or options.equipment_book_all_sets
         or options.hp_percent_buff_caps
     )

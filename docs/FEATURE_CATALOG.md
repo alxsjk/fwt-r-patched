@@ -69,8 +69,8 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.22 | Hero-exclusive set ticket completion (6 sets left, issue #26, opt-in) | `--hero-exclusive-set-tickets` | `hero_exclusive_set_tickets` | `var_hero_exclusive_set_tickets` | No (opt-in; not in `--all`) |
 | 03.23 | Server summon pool completion: 24 non-hero 4★/5★ sets (issue #24) | `--summon-pool-completion` | `summon_pool_completion` | `var_summon_pool_completion` | Yes |
 | 03.24 | Tower-of-Dawn 6★ rotation pairs (5505/5506/5507), opt-in, outside --all | `--tod-hell-six-star-sets` | `tod_hell_six_star_sets` | `var_tod_hell_six_star_sets` | No (opt-in; not in `--all`) |
-| 03.26 | ★3 set selection ticket: new list 10014 with all 47 ★3 sets, sold in the Friendship Point shop (package 100511) | `--set-three-star-ticket` | `three_star_set_ticket` | `var_three_star_set_ticket` | Yes |
 | 03.27 | Equipment Maze 1-10: equipment only, full star-tier pool | `--equipment-maze-drops` | `equipment_maze_drops` | `var_equipment_maze_drops` | Yes |
+| 03.28 | Set tickets redeem every set their client list shows | `--set-ticket-whitelist` | `set_ticket_whitelist` | `var_set_ticket_whitelist` | Yes |
 
 ## 04 — Runes
 
@@ -217,7 +217,7 @@ Groups 09–11 are for development builds and are not enabled by `--all`. The de
 | 10.04 | Response body logging | `--dev-log-response` | `dev.log_responses` | `var_dev_log_response` | Available |
 | 10.05 | DEV_DUMP endpoint | `--dev-endpoint` | `dev.dev_endpoint` | `var_dev_endpoint` | Available |
 
-*Note: Historical IDs `10.01` (`--dev-debuggable`, blocked by AppSealing at runtime), `11.01` (`--dev-snapshots`, unimplemented placeholder), and `11.02` (`--lab-traps`, unimplemented placeholder) are retired and reserved against reuse.*
+*Note: Historical IDs `10.01` (`--dev-debuggable`, blocked by AppSealing at runtime), `11.01` (`--dev-snapshots`, unimplemented placeholder), `11.02` (`--lab-traps`, unimplemented placeholder) and `03.26` (★3 set selection ticket, withdrawn in 2.5.75 once the Equipment Maze `03.27` became the ★1-★5 equipment source: the ticket lost its shop offer and the ★3 list `10014` was not redeemable) are retired and reserved against reuse.*
 
 ## Selection notes
 

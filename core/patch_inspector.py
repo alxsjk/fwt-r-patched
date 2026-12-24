@@ -242,6 +242,8 @@ from core.core_patches import (
     RUNE_UPGRADE_ROW_SIZE,
     RUNE_UPGRADE_TABLE_PATCHED_SHA256,
     RUNE_UPGRADE_TABLE_VADDR,
+    SET_TICKET_WHITELIST_REPLACEMENT,
+    SET_TICKET_WHITELIST_SITE,
     SHIM_MAGIC,
     SHIM_VADDR,
     SHIP_PART_COST_FIELD_SIZE,
@@ -365,7 +367,6 @@ from core.story_skip_button import (
 )
 from core.story_skip_button import inspect_story_skip_button
 from core.surprise_transcendence_package import inspect_surprise_transcendence_package
-from core.three_star_set_ticket import inspect_three_star_set_ticket_shop
 
 MIN_ELF_ALIGN = 16384
 SIGNATURE_V2_ID = 0x7109871A
@@ -907,28 +908,6 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
                  "Both offers and their daily limits verified" if active else "Offers not fully patched")
     except Exception as exc:
         _feature(reports, "mythical_stone_shop", "Mythical Stone Event Shop", False, "Unknown", str(exc))
-
-    try:
-        active = inspect_three_star_set_ticket_shop(so_bytes)
-        _feature(
-            reports,
-            "three_star_set_ticket",
-            "★3 Set Selection Ticket (list 10014 + shop offer)",
-            active,
-            "Active" if active else "Original / Partial",
-            "Friendship Point row 69960 sells package 100511 → list 10014 (100 FP, unlimited)"
-            if active
-            else "★3 ticket shop offer not patched",
-        )
-    except Exception as exc:
-        _feature(
-            reports,
-            "three_star_set_ticket",
-            "★3 Set Selection Ticket (list 10014 + shop offer)",
-            False,
-            "Unknown",
-            str(exc),
-        )
 
     try:
         active = inspect_gemstone_shop(so_bytes)
@@ -2811,6 +2790,32 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             str(exc),
         )
 
+    # 12a5. Set ticket whitelist bypass (03.28)
+    try:
+        off = seg_offset(SET_TICKET_WHITELIST_SITE)
+        active = (
+            bytes(so_bytes[off:off + len(SET_TICKET_WHITELIST_REPLACEMENT)])
+            == SET_TICKET_WHITELIST_REPLACEMENT
+        )
+        _feature(
+            reports,
+            "set_ticket_whitelist",
+            "Set Tickets Redeem Every Listed Set",
+            active,
+            "Active (client list is authoritative)" if active else "Original",
+            f"site 0x{SET_TICKET_WHITELIST_SITE:x}: "
+            f"{'patched' if active else 'original'}",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "set_ticket_whitelist",
+            "Set Tickets Redeem Every Listed Set",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
     # 12b1. Battle Arena Team Save Fix Check (client runtime installer)
     try:
         cave_off = seg_offset(BATTLE_ARENA_SAVE_CAVE_VADDR)
@@ -3047,11 +3052,8 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
 
     # 12h. Campaign Shop 90% Discount Check
     try:
-        pat_c = re.compile(rb'\{(?![^{}]*?"shop_code":"69960")[^{}]*?"shop_content":\s*([1356])[^{}]*?"price_count":(\s*\d+)[^{}]*?\}')
-        # Row 69960 is the ★3 set ticket offer (feature 03.26): it replaced the
-        # 200 Soul Stone row and deliberately keeps the undiscounted 1000, which
-        # the client shows as 100 friendship points.
-        pat_f = re.compile(rb'\{(?![^{}]*?"shop_code":"69960")[^{}]*?"price_friendship_point":(\s*[1-9]\d*)[^{}]*?\}')
+        pat_c = re.compile(rb'\{[^{}]*?"shop_content":\s*([1356])[^{}]*?"price_count":(\s*\d+)[^{}]*?\}')
+        pat_f = re.compile(rb'\{[^{}]*?"price_friendship_point":(\s*[1-9]\d*)[^{}]*?\}')
         mc = list(pat_c.finditer(so_bytes))
         mf = list(pat_f.finditer(so_bytes))
         total = len(mc) + len(mf)
@@ -3094,9 +3096,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         fragment = re.findall(
             rb'"shop_code":"6A102"[^{}\x00]*?"price_coin":(20| 2)\x00', so_bytes
         )
-        # 93 = the stock 94 minus row 69960, which feature 03.26 rewrote into the
-        # ★3 set ticket offer with the undiscounted 1000 (shown as 100 points).
-        active = total == 93 and priced and sentinel_ok and coin_ok and fragment == [b" 2"]
+        active = total == 94 and priced and sentinel_ok and coin_ok and fragment == [b" 2"]
         _feature(
             reports,
             "campaign_shop_discount",
@@ -3985,7 +3985,6 @@ def _inspect_apk_resources(
     from core.sione_awakening_assets import inspect_sione_awakening_assets
     from core.sione_heros_mark import inspect_sione_heros_mark_assets
     from core.sione_rebalance import inspect_sione_rebalance_assets
-    from core.three_star_set_ticket import inspect_three_star_set_ticket_assets
 
     _reconcile_so_and_resource_report(
         features,
@@ -4097,13 +4096,6 @@ def _inspect_apk_resources(
         )
 
     for key, name, status, inspector, missing in (
-        (
-            "three_star_set_ticket",
-            "★3 Set Selection Ticket (list 10014 + shop offer)",
-            "Active (47 ★3 set groups in list 10014; offer 41302 sells the ticket)",
-            inspect_three_star_set_ticket_assets,
-            "assets/fwt_resources_v1.zip is missing; equipselectlist.unity3d unchecked",
-        ),
         (
             "equipment_percent_options",
             "Percent-only Equipment Options",
@@ -4679,10 +4671,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["hero_exclusive_set_tickets"] = (
             "Hero-Exclusive Set Ticket Completion (issue #19, opt-in)"
         )
-    if options.three_star_set_ticket:
-        expected["three_star_set_ticket"] = (
-            "★3 Set Selection Ticket (list 10014 + shop offer)"
-        )
+    if options.set_ticket_whitelist:
+        expected["set_ticket_whitelist"] = "Set Tickets Redeem Every Listed Set"
     if options.equipment_book_all_sets:
         expected["equipment_book_all_sets"] = (
             "Equipment Book Hidden-Set Visibility (issue #19)"

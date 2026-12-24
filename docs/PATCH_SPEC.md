@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **104** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`84` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **104** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`85` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -331,8 +331,9 @@ Status legend:
 | 80 | `equipment_book_all_sets` | Equipment Book Hidden-Set Visibility (issue #19/#26) | assets (`equiphidetable.unity3d`) | Clears `_collection` 1 -> 0 only on the five hidden sets with icon art (Warrior's Mindset 3801, Undaunted Fighter 4009, Essentials of Rest 4108, Peace of Mind 4113, Raboff's Great Strategy 5010); keeps the five icon-less cut sets (`1106`, `2107`, `3119`, `3148`, `4801`) hidden; `_type`, `_loading`, row order and all other rows preserved | Full `--all` (03.21) |
 | 81 | `hero_exclusive_set_tickets` | Hero-Exclusive Set Ticket Completion (issue #26, opt-in) | assets (`equipselectlist.unity3d`) | Adds the nine exposed hero-exclusive icon-bearing sets (1 ★4 `2105`; 6 ★5 `3504`/`3505`/`3507`/`3521`/`3522`/`4107`; 2 ★6 `5141`/`5142`; `_setPreconditionid` 101) to the matching set-selection ticket lists using BCD-hex group codes: 18 new rows on top of 03.20 when both are enabled; existing rows preserved | Opt-in (03.22; not in `--all`) |
 | 82 | `summon_pool_completion` | Server Summon Pool Completion (issue #24) | SO | Hooks `grant_set_equip_summon_json` (`0x9A6A28`/`0x9A6FFC`) into caves `0xB3C220..0xB3C638` (code) and `0xB3D5E0..0xB3D9FC` (data); appends 24 non-hero icon-bearing sets (7 ★4, 17 ★5) to both normal (144 -> 168 rows) and bonus (84 -> 108 rows) pools and replaces the `fwt_six_star_rotation_pairs` PLT stub (`0xB46160`) with a wrapper that extends 58 -> 60 pairs with the 3 remaining non-hero ★6 sets (5505, 5506, 5507); excludes every precondition-101 hero-exclusive set and the Gemstone Shop set 1504 | Full `--all` (03.23) |
-| 83 | `three_star_set_ticket` | ★3 Set Selection Ticket (list 10014 + Friendship Point shop offer) | assets (`equipselectlist.unity3d`, `equipselectdata.unity3d`, `equipselectdataenglish.unity3d`) + SO | Appends the new `equipselectlist` list **10014** with all 47 ★3 set groups (`equiptable._secretegrade` 0) as BCD-hex group codes inserted in descending `_equipGrade` blocks (V 9, IV 10, III 9, II 9, I 10) and adds the list description row (`_equipSelectType` 1, icon `15#UI_75_5000_4`, `★3 세트 선택권` / `★3 Set Selection Ticket`) to `equipselectdata.unity3d` and `equipselectdataenglish.unity3d`; sells the ticket in the **Friendship Point** shop by turning the 200 Soul Stone row `69960` (idx 432480, tab 1305, unlimited) into a `shop_kind` 7 package offer (`package_code` `"100511"`, `price_friendship_point` 100, label `★3`, ticket icon, 12-byte name slot) and rewriting the two copies of package `100511`'s component row `490004` from the ★4 set ticket to the ★3 one (`item_code` `"10014"`, `★3 세트 선택권`): three records in place, byte length preserved, purchase delivered by mail | Full `--all` (03.26) |
+| 83 | — | ~~★3 Set Selection Ticket (list 10014 + Friendship Point shop offer)~~ | — | Withdrawn in 2.5.75: the Equipment Maze (`03.27`) drops ★1-★5 gear, so the ticket lost its Friendship Point offer and the 200 Soul Stone row came back; the ★3 list `10014` left the client tables with it (history in `#### 83` and §86) | — |
 | 84 | `equipment_maze_drops` | Equipment Maze Drops: Equipment Only (full tier pool) | SO | Stage table `0x71D900` rows 786-795 (`_rewardItemChance` 750 -> -1, `_rewardEquipChance` 150 -> 1000); embedded `equipreward` table `0x639760` (13,011 rows, 12-byte `(weight_no, weight_value, equip_code)`) weight tables 47-56 rewritten to the floor's star tier pool (★1 90, ★2 90, ★3 780, ★4 855, ★5 990 pieces; qualities 46303/1933/97/13/7; hero-exclusive `_setPreconditionid` 101 groups excluded): 5,610 rows taken from the 12,201 rows no `dungeonreward` row references | Full `--all` (03.27) |
+| 85 | `set_ticket_whitelist` | Set Tickets Redeem Every Listed Set | SO | Site `0xA3FB60` (`fwt_equip_select_entry_enabled`, called from the mail claim at `0x9046D4` via PLT `0xB46D30`): prologue `stp x29, x30, [sp, #-0x20]! ; stp x20, x19, [sp, #0x10]` → `mov w0, #1 ; ret`, so the compiled stock whitelist stops refusing the sets `03.20`/`03.22` add to the ticket lists (`invalid_selection` on claim); the group still has to expand through `selector_group_equipment_codes` (every `equiptable` group, five qualities) | Full `--all` (03.28) |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2513,6 +2514,14 @@ handling.
 
 #### 83. `three_star_set_ticket` — ★3 Set Selection Ticket (`03.26`)
 
+> **Withdrawn in 2.5.75.** Feature `03.27` (Equipment Maze: equipment only, full tier pools) made
+> the ★3 tier obtainable, so the ticket was taken out of `--all` and then out of the build
+> entirely: the Friendship Point row `69960` keeps its stock 200 Soul Stones, package
+> `100511`'s component row `490004` keeps the ★4 ticket (`10004`) and the ★3 list `10014`
+> plus its description rows are no longer written.  Two facts killed it: the server
+> whitelist never listed `10014` (every claim failed, see `#### 85`), and
+> `selector_quality("10014")` falls through to quality 1 instead of the ★3 quality 2.
+
 - Implementation: [`core/three_star_set_ticket.py`](../core/three_star_set_ticket.py);
   `prepare_three_star_set_ticket_assets()` is dispatched from `core/apk_tooling.py` after the other
   ticket features (it composes with `03.20`/`03.22` through `existing_replacements`, so the stock and
@@ -2609,8 +2618,36 @@ handling.
   build and inspector checks pass; device validation still required (a clear of Equipment Maze 1-1
   and of a ★5 floor must drop equipment only, and the drops must cover the tier's full pool).
 
+#### 85. `set_ticket_whitelist` — Set Tickets Redeem Every Listed Set (`03.28`)
 
-## 85. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
+- Implementation: `apply_set_ticket_whitelist()` in `core/core_patches.py` (single-site patch,
+  `SET_TICKET_WHITELIST_SITE = 0xA3FB60`).
+- Root cause found on device: claiming a select-type mail (`item_type` 50) calls
+  `fwt_equip_select_entry_enabled(ticket_id, selection)` (`0xA3FB60`, reached through the PLT stub
+  `0xB46D30` → GOT `0xBDDC50`) before granting anything.  The helper is a **compiled whitelist**: an
+  `if (ticket_id == "10001") return selection == "1005" || ...` chain per stock ticket
+  (`10001`..`10013`) generated in `fwt_equip_select_rules.generated.hpp` from the stock ticket rows.
+  Every set `03.20`/`03.22` add to a list is absent from it, so the claim of exactly those sets
+  answered `ReadMailFailure::invalid_selection` while sets the player already owned passed.  The ★3
+  list `10014` was absent from the whitelist altogether (and `selector_quality` would have granted
+  quality 1 instead of 2: `10001`/`10004`/`10007` → 3, `10002`/`10005`/`10008` → 4,
+  `10003`/`10006`/`10009`-`10013` → 5, everything else → 1).
+- Patch: replace the prologue `stp x29, x30, [sp, #-0x20]! ; stp x20, x19, [sp, #0x10]`
+  (`fd7bbea9f44f01a9`) with `mov w0, #1 ; ret` (`20008052c0035fd6`).  The client list becomes
+  authoritative; the grant side is unchanged — `selector_group_equipment_codes` still expands the
+  group (every `equiptable` group, five qualities, `fwt_selector_groups.generated.hpp`) and a
+  selection that does not expand still ends in `invalid_selection`, so no item can be invented.
+- Wiring: `PatchOptions.set_ticket_whitelist`, CLI `--set-ticket-whitelist`, `--all` includes it,
+  `EXPECTED_PATCH_COUNTS["set_ticket_whitelist"] = 1`, `IDEMPOTENT_PATCHES`, an `inspect_native_so`
+  block plus `expected_feature_keys` entry and the GUI catalog row `03.28`.
+- Tests: `tests/test_set_ticket_whitelist.py` (site constants, the stock whitelist checked against
+  `source/libfwt_local_server_v1574_source.zip` proving the added groups are missing while the stock
+  rows are present, reference-library apply/idempotence, options + inspector + expected keys).
+  Status: **Runtime pending** — build and inspector checks pass; device validation still required
+  (claim a ★4 ticket set that has no other source, e.g. `2501`, and a ★5 one, e.g. `3504`).
+
+
+## 86. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
 
 - `03.20`/`03.22` insert rows with `_insert_ticket_row` so `equipselectlist` keeps its
   descending `_equipGrade` blocks; `load_set_slot_map` reads the slot tier from
@@ -2632,7 +2669,7 @@ handling.
   `HERO_EXCLUSIVE_SETS_BY_STAR` 9 -> 6 sets.
 
 
-## 86. 2.5.75 — the ★3 set selection ticket (`03.26`)
+## 87. 2.5.75 — the ★3 set selection ticket (`03.26`)
 
 - New module `core/three_star_set_ticket.py`: `prepare_three_star_set_ticket_assets()` adds list
   `10014` (47 ★3 set groups, BCD-hex codes, descending slot blocks via `_insert_ticket_row`) and
@@ -2661,7 +2698,7 @@ handling.
   patch of its own.
 
 
-## 87. 2.5.75 — Equipment Maze drops: equipment only, full star-tier pools (`03.27`)
+## 88. 2.5.75 — Equipment Maze drops: equipment only, full star-tier pools (`03.27`)
 
 - New module `core/equipment_maze_drops.py`. The ten **Equipment Maze** dungeons (1-10, `dungeonreward`
   rows 786-795, room ids 7409680..7409920) are the game's equipment source, yet the stock stage rows
@@ -2701,3 +2738,27 @@ handling.
 - Interaction with `01.03`: `no_equip_drops` skips the ten maze rows (`EQUIP_DROP_EXEMPT_STAGES`), so
   both can be on — 421 redistributed rows plus the maze's 10 stage rows and 5,610 pool rows — and the
   maze keeps its equipment drop either way. Tests: `tests/test_equipment_maze_drops.py`.
+
+
+## 89. 2.5.75 — set tickets redeem every listed set (`03.28`) and the ★3 ticket withdrawal
+
+- **Withdrawn: the ★3 set selection ticket (`03.26`).** The Equipment Maze (`03.27`) now drops ★1-★5
+  gear, so the ★3 tier needs no ticket: the Friendship Point row `69960` is the stock 200 Soul Stones
+  again (`shop_kind` 6, `item_category` 17, `item_code` `150001`, `item_count` 200,
+  `price_friendship_point` 1000, which the client shows as 100 under the 90% campaign-shop discount),
+  package `100511`'s component row `490004` keeps the ★4 ticket (`item_code` `10004`,
+  `★4 세트 선택권`) and the ★3 list `10014` plus its two description rows are no longer written.  The
+  campaign-shop discount inspector is back to its stock 94-row count (it had been excluding `69960`),
+  the ★3 content-row translation left the English map, and `EXPECTED_PATCH_COUNTS`,
+  `IDEMPOTENT_PATCHES`, the GUI/CLI entries, `expected_datatables` and the inspector all dropped the
+  feature.  The retired ID `03.26` is reserved against reuse.
+- **New: `03.28` — set tickets redeem every set their client list shows.** Device report: a ★4 ticket
+  (and a ★5 one) refused a set the player did not own, and worked for sets already owned; the ★3
+  ticket refused every set.  Cause: `fwt_equip_select_entry_enabled` (`0xA3FB60`) is a **compiled
+  whitelist** generated from the stock ticket rows (`fwt_equip_select_rules.generated.hpp`), so the
+  rows `03.20`/`03.22` add were never in it (and `10014` did not exist there at all).  `02.28`-style
+  table edits cannot fix code, so the helper's prologue is replaced with `mov w0, #1 ; ret`: the
+  client list becomes authoritative and the grant path still validates that the selection expands
+  into real equipment.  Details in `#### 85`.
+- Both were found by playing the 2.5.75 re-cut: the Equipment Maze drop tested correct (every reward
+  slot rolled gear from the tier pool), which is what retired the ★3 ticket.

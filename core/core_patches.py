@@ -191,7 +191,6 @@ from core.story_skip_button import (
 )
 from core.story_skip_button import apply_story_skip_button
 from core.surprise_transcendence_package import apply_surprise_transcendence_package
-from core.three_star_set_ticket import apply_three_star_set_ticket_shop
 from core.version import APP_VERSION
 
 REFERENCE_SO_SHA256 = "03ec76a1d50e2406cb1ecd6f8bfdb532a3bc06452873b76fc52878fa56d14fd9"
@@ -2093,6 +2092,25 @@ COOCOO_EXP_X2_ORIGINAL = bytes.fromhex("e8179f1a")  # cset w8, eq
 COOCOO_EXP_X2_REPLACEMENT = bytes.fromhex("28008052")  # mov w8, #1
 
 # ---------------------------------------------------------------------------
+# Set Selection Tickets: every set the client list shows is redeemable (03.28)
+# ---------------------------------------------------------------------------
+# Claiming a select-type mail (item_type 50) runs the chosen pair through
+# fwt_equip_select_entry_enabled(ticket_id, selection) at 0xA3FB60 -- a compiled
+# whitelist that only knows the stock rows of the stock ticket lists
+# (10001..10013).  The rows the set-ticket features add (03.20, 03.22) are not
+# in it, so the server answered invalid_selection for exactly the sets the
+# tickets were extended with; the brand-new ★3 list 10014 was rejected for
+# every set.  Forcing the helper to return true makes the client list
+# authoritative: after the check the server still expands the group through
+# selector_group_equipment_codes (every equiptable group, five qualities) and a
+# selection that does not expand ends in the same invalid_selection as before.
+SET_TICKET_WHITELIST_SITE = 0xA3FB60
+# stp x29, x30, [sp, #-0x20]! ; stp x20, x19, [sp, #0x10]
+SET_TICKET_WHITELIST_ORIGINAL = bytes.fromhex("fd7bbea9f44f01a9")
+# mov w0, #1 ; ret
+SET_TICKET_WHITELIST_REPLACEMENT = bytes.fromhex("20008052c0035fd6")
+
+# ---------------------------------------------------------------------------
 # 50% Dungeon Stamina Cost
 # ---------------------------------------------------------------------------
 # BattleSecondStartStateAccess::charge subtracts the client-validated stamina
@@ -2179,10 +2197,7 @@ EXPECTED_PATCH_COUNTS = {
     "premium_shop_rebalance": PREMIUM_SHOP_EXPECTED_EDITS,
     "costume_shop_discount": EXPECTED_COSTUME_SHOP_DISCOUNT_COUNT,
     "surprise_transcendence_package": 6,
-    # ★3 set ticket: the Friendship Point Soul Stone row (69960) rewritten into
-    # the ticket package offer plus the two copies of package 100511's component
-    # row (490004) in the two shop payloads.
-    "three_star_set_ticket": 3,
+    "set_ticket_whitelist": 1,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
     "sione_awakening": 1,
@@ -2327,7 +2342,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "max_stamina_999k",
     "story_skip_button",
     "surprise_transcendence_package",
-    "three_star_set_ticket",
+    "set_ticket_whitelist",
     "costume_packages_all",
     "equipment_tier_upgrades",
     "event_coin_x10",
@@ -2594,7 +2609,7 @@ class PatchOptions:
     equipment_mastery_counter_rebalance: bool = False  # Mastery + Counter-attack set rebalance (03.19)
     set_ticket_completion: bool = False  # Standard missing sets added to selection tickets (03.20)
     hero_exclusive_set_tickets: bool = False  # Hero-exclusive missing sets added to tickets, opt-in (03.22)
-    three_star_set_ticket: bool = False  # ★3 set ticket: list 10014 plus the shop offer (03.26)
+    set_ticket_whitelist: bool = False   # set tickets redeem every set the client list shows (03.28)
     equipment_book_all_sets: bool = False  # Clear collection-hide flags so all sets show in the book (03.21)
     hp_percent_buff_caps: bool = False  # HP-percent buff caps: Attack x25, Defense x2 (13.07)
     coocoo_exp_x2: bool = False         # Always apply the x2 EXP bonus with coocoos
@@ -5826,6 +5841,17 @@ def apply_gem_upgrade_gold_half(buf: bytearray) -> int:
     )
 
 
+def apply_set_ticket_whitelist(buf: bytearray) -> int:
+    """Makes the set-ticket whitelist accept every set the client list shows."""
+    return _apply_single_site(
+        buf,
+        SET_TICKET_WHITELIST_SITE,
+        SET_TICKET_WHITELIST_ORIGINAL,
+        SET_TICKET_WHITELIST_REPLACEMENT,
+        "set ticket whitelist",
+    )
+
+
 def _single_gem_fang_cave_bytes() -> bytes:
     """Builds the startup hook that relaxes the client-side Dragon Fang gate."""
     cave = SINGLE_GEM_FANG_CAVE_VADDR
@@ -8269,8 +8295,8 @@ def apply_all_patches(
     if options.surprise_transcendence_package:
         record("surprise_transcendence_package", apply_surprise_transcendence_package(so_buf, seg_offset))
 
-    if options.three_star_set_ticket:
-        record("three_star_set_ticket", apply_three_star_set_ticket_shop(so_buf))
+    if options.set_ticket_whitelist:
+        record("set_ticket_whitelist", apply_set_ticket_whitelist(so_buf))
 
     if options.costume_packages_all:
         record("costume_packages_all", apply_costume_packages(so_buf, seg_offset))
@@ -8536,7 +8562,6 @@ def apply_all_patches(
                     options.hero_shop_offers
                     or options.mythical_stone_shop
                     or options.surprise_transcendence_package
-                    or options.three_star_set_ticket
                     or options.gemstone_shop
                     or options.premium_shop_rebalance
                 ),

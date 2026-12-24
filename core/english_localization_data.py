@@ -158,8 +158,6 @@ JSON_KR_TO_EN: dict[str, str] = {
     '★3 프리미엄 환생권': '★3 Premium Rebirth Ticket',
     '★4 등급 보장': 'Guarantees ★4',
     '★4 세트 선택권': '★4 Set Selection Ticket',
-    # Feature 03.26: the ★3 set selection ticket content row (package 100511).
-    '★3 세트 선택권': '★3 Set Selection Ticket',
     '★4~★6 세트 장비 소환서': '★4-6 Set Equipment Summon Scroll',
     '★4~★6 전설 장비 소환권': '★4-6 Legend Gear Summon Ticket',
     '★4~★6 피스 장비 소환서': '★4 to ★6 Piece Equipment Summon Scroll',
