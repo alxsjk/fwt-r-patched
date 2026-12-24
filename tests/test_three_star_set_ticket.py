@@ -194,7 +194,7 @@ def test_shop_row_rewrite_keeps_the_record_length() -> None:
     # The offer keeps its place, its price and the unlimited limit.
     assert row["tab_id"] == 1305
     assert row["display_order"] == "11"
-    assert row["price_friendship_point"] == 1000
+    assert row["price_friendship_point"] == 100
     assert (row["limit_type"], row["limit_max"]) == (255, 255)
     assert row["shop_kind"] == 6
     assert row["shop_desc"] == ["-1"] * 5

@@ -98,9 +98,9 @@ SHOP_ROW_STOCK_ITEM_COUNT = 200
 SHOP_ROW_STOCK_DISPLAY_ORDER = "11"
 #: 1 000 before and 100 after the always-on 90% campaign-shop discount (`02.04`).
 SHOP_ROW_STOCK_PRICES = (1000, 100)
-#: Price written back by the patch: the client shows this field divided by ten,
-#: so 1 000 is the 100 friendship points the Soul Stone used to cost.
-SHOP_ROW_TICKET_PRICE = 1000
+#: Price written back by the patch: the client renders the field as it is, so 100
+#: is the 100 friendship points the Soul Stone showed after the 90% discount.
+SHOP_ROW_TICKET_PRICE = 100
 
 #: Shop label for the offer.  The row's stock name is only 12 bytes per language
 #: slot and the ticket icon costs 15 bytes, so ``★3 Set Selection Ticket`` does
@@ -323,10 +323,10 @@ def _patched_row(row: dict[str, Any]) -> dict[str, Any]:
         item_count=1,
         shop_name=[TICKET_SHOP_NAME] * 5,
         display_image=TICKET_ICON,
-        # The offer costs the same 100 friendship points the Soul Stone cost: the
-        # client shows this field divided by ten, and the always-on 90%
-        # campaign-shop discount (`02.04`) has already cut the stock 1000 to 100
-        # before this patch runs, so the value is restored to 1000 here.
+        # The ticket costs the 100 friendship points the Soul Stone showed after
+        # the always-on 90% campaign-shop discount (`02.04`), which cuts the stock
+        # 1000 to 100 before this patch runs.  The client renders the field as-is
+        # (no division), so the value is pinned to 100 here either way.
         price_friendship_point=SHOP_ROW_TICKET_PRICE,
     )
     return patched
