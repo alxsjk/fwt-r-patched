@@ -3017,8 +3017,11 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
 
     # 12h. Campaign Shop 90% Discount Check
     try:
-        pat_c = re.compile(rb'\{[^{}]*?"shop_content":\s*([1356])[^{}]*?"price_count":(\s*\d+)[^{}]*?\}')
-        pat_f = re.compile(rb'\{[^{}]*?"price_friendship_point":(\s*[1-9]\d*)[^{}]*?\}')
+        pat_c = re.compile(rb'\{(?![^{}]*?"shop_code":"69960")[^{}]*?"shop_content":\s*([1356])[^{}]*?"price_count":(\s*\d+)[^{}]*?\}')
+        # Row 69960 is the ★3 set ticket offer (feature 03.26): it replaced the
+        # 200 Soul Stone row and deliberately keeps the undiscounted 1000, which
+        # the client shows as 100 friendship points.
+        pat_f = re.compile(rb'\{(?![^{}]*?"shop_code":"69960")[^{}]*?"price_friendship_point":(\s*[1-9]\d*)[^{}]*?\}')
         mc = list(pat_c.finditer(so_bytes))
         mf = list(pat_f.finditer(so_bytes))
         total = len(mc) + len(mf)
