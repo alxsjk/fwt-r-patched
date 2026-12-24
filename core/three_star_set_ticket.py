@@ -96,6 +96,8 @@ SHOP_ROW_STOCK_DESC = "-1"
 SHOP_ROW_STOCK_ITEM_CODE = "150001"
 SHOP_ROW_STOCK_ITEM_COUNT = 200
 SHOP_ROW_STOCK_DISPLAY_ORDER = "11"
+#: 1 000 before and 100 after the always-on 90% campaign-shop discount (`02.04`).
+SHOP_ROW_STOCK_PRICES = (1000, 100)
 
 #: Shop label for the offer.  The row's stock name is only 12 bytes per language
 #: slot and the ticket icon costs 15 bytes, so ``★3 Set Selection Ticket`` does
@@ -334,7 +336,9 @@ def _classify_shop_row(row: dict[str, Any]) -> str:
         and row.get("shop_name") == [SHOP_ROW_STOCK_NAME] * 5
         and row.get("shop_desc") == [SHOP_ROW_STOCK_DESC] * 5
         and row.get("display_image") == "-1"
-        and row.get("price_friendship_point") == 1000
+        # apply_campaign_shop_discount (02.04) runs before this patch and turns
+        # the 1 000 friendship points into 100, so both values are stock.
+        and row.get("price_friendship_point") in SHOP_ROW_STOCK_PRICES
         and row.get("tab_id") == SHOP_ROW_TAB_ID
         and row.get("display_order") == SHOP_ROW_STOCK_DISPLAY_ORDER
         and row.get("limit_type") == 255

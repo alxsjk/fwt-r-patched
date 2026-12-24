@@ -208,6 +208,8 @@ def test_shop_row_classification_rejects_unknown_state() -> None:
         _classify_shop_row({**row, "shop_kind": 22})
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row state"):
         _classify_shop_row({**row, "item_code": "150002"})
+    # The 90% campaign-shop discount rewrites 1 000 -> 100 before this patch.
+    assert _classify_shop_row({**row, "price_friendship_point": 100}) == "stock"
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row state"):
         _classify_shop_row({**row, "price_friendship_point": 999})
     with pytest.raises(ValueError, match="Unexpected ★3 ticket shop row"):
