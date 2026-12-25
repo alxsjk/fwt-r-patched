@@ -335,6 +335,7 @@ Status legend:
 | 84 | `equipment_maze_drops` | Equipment Maze Drops: Equipment Only (full tier pool) | SO | Stage table `0x71D900` rows 786-795 (`_rewardItemChance` 750 -> -1, `_rewardEquipChance` 150 -> 1000); embedded `equipreward` table `0x639760` (13,011 rows, 12-byte `(weight_no, weight_value, equip_code)`) weight tables 47-56 rewritten to the floor's star tier pool (★1 90, ★2 90, ★3 780, ★4 855, ★5 990 pieces; qualities 46303/1933/97/13/7; hero-exclusive `_setPreconditionid` 101 groups excluded): 5,610 rows taken from the 12,201 rows no `dungeonreward` row references | Full `--all` (03.27) |
 | 85 | `set_ticket_whitelist` | Set Tickets Redeem Every Listed Set | SO | Site `0xA3FB60` (`fwt_equip_select_entry_enabled`, called from the mail claim at `0x9046D4` via PLT `0xB46D30`): prologue `stp x29, x30, [sp, #-0x20]! ; stp x20, x19, [sp, #0x10]` → `mov w0, #1 ; ret`, so the compiled stock whitelist stops refusing the sets `03.20`/`03.22` add to the ticket lists (`invalid_selection` on claim); the group still has to expand through `selector_group_equipment_codes` (every `equiptable` group, five qualities) | Full `--all` (03.28) |
 | 86 | `alchemy_points_half` | Alchemy Recycle Points Halved | SO | `kBase` at `0x674E48` (36 int64) and the set-piece `kBonus` at `0x674F68` (144 int64) floor-halved in place (125 of 180 slots); `kMaxPoint` (`0x675558`) and the reward weights stay stock | Full `--all` (03.29) |
+| 87 | `hero_flat_rebalance` | Hero Flat-Attribute Rebalance (13.08) | assets | 8 localized creature, skill and effect table sets | Experimental, opt-in |
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
 ### 3.1 Per-Patch Details
@@ -2800,3 +2801,9 @@ handling.
   untouched, so the same batch now yields ~2 rewards.
 - Wiring: `03.29`, `--alchemy-points-half`, in `--all`, `EXPECTED_PATCH_COUNTS` 125, idempotent,
   inspector block, GUI row.  Details in `#### 86`.
+
+## Hero flat bonuses (13.08, issue 22)
+
+The opt-in `--hero-flat-rebalance` changes 82 fixed bonuses in the eight localized effect tables. It preserves each locale's original inputs, including the Vietnamese variation of 22482967. Scale base and positive stacking caps in display units, rounding upward to a multiple of 50 (10 for MP and regeneration). Scale per-level growth without the display ceiling. The exact roster and multipliers are in [the inventory](FLAT_REBALANCE_HERO_SKILLS.md).
+
+The 71 shared effects get independent copies for playable skills. Since 54 skills themselves have both player and enemy owners, 68 non-player creatures are redirected to copies of their previous skill definitions. This preserves the original playable skill IDs. Verify the three tables per locale as a set. Reject unknown value and binding fingerprints, ID collisions or partial profiles. Existing text literals are unchanged. Battle and tooltip behavior require device validation.

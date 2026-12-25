@@ -355,6 +355,7 @@ def run_cli(args: argparse.Namespace) -> int:
         kitty_awakening=(args.all or args.kitty_awakening),
         kitty_rebalance=(args.all or args.kitty_rebalance),
         endorsi_reflect_duration=(args.all or args.endorsi_reflect_duration),
+        hero_flat_rebalance=args.hero_flat_rebalance,
         hp_percent_buff_caps=(args.all or args.hp_percent_buff_caps),
         equipment_flat_rebalance=(args.all or args.equipment_flat_rebalance),
         equipment_mastery_counter_rebalance=(
@@ -727,6 +728,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sione-heros-mark", action="store_true", help="Give Sione a Hero's Mark (Black Bride's Book): Skill 1 +4%%-40%% and >=2 Scissors party set effects")
     parser.add_argument("--kitty-awakening", action="store_true", help="Enable Kitty's original Awakening (Overdrive Cannonball, Rock/Red stones, 6★ stat growth)")
     parser.add_argument("--endorsi-reflect-duration", action="store_true", help="Endorsi's Skill 2 (Compressed Shield) Damage Reflection lasts 2 turns instead of 1 (12.12)")
+    parser.add_argument("--hero-flat-rebalance", action="store_true", help="Rescale flat bonuses for 53 heroes while preserving enemy skills (13.08, opt-in)")
     parser.add_argument("--hp-percent-buff-caps", action="store_true", help="Raise the caps of the %%HP Attack/Defense buffs with the flat-attribute rule (Attack x25, Defense x2: 375,000 / 250,000 / 10,000 / 12,000) (13.07)")
     parser.add_argument("--equipment-flat-rebalance", action="store_true", help="Rebalance every equipment set flat bonus with the issue #21 multipliers and the star factor (Attack x25, HP x28, Defense/Crit/Dodge x2, Hit x1.5, MP and MP regen x3, Final Power x50; 3/4-star 0.60, 5-star 0.75, 6-star 1.00), rounded up to the next multiple of 50 (Flat MP and MP regen: next multiple of 10) (03.18)")
     parser.add_argument("--equipment-mastery-counter-rebalance", action="store_true", help="Rebalance the remaining flat set bonuses (Mastery, Counter-attack rate and Counter-attack damage x2 times the star factor), rounded up to the next multiple of 50: 27 rows in 19 sets and 1 cap (03.19)")

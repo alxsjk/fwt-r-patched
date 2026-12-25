@@ -2618,6 +2618,7 @@ class PatchOptions:
     set_ticket_whitelist: bool = False   # set tickets redeem every set the client list shows (03.28)
     alchemy_points_half: bool = False    # recycling yields half the alchemy points (03.29)
     equipment_book_all_sets: bool = False  # Clear collection-hide flags so all sets show in the book (03.21)
+    hero_flat_rebalance: bool = False  # Hero-only flat skill bonuses (13.08)
     hp_percent_buff_caps: bool = False  # HP-percent buff caps: Attack x25, Defense x2 (13.07)
     coocoo_exp_x2: bool = False         # Always apply the x2 EXP bonus with coocoos
     coocoo_level_x2: bool = False       # Double the coocoo levels dropped by Coocoo Gardens
@@ -8045,6 +8046,9 @@ def apply_guild_raid_reward_x10(buf: bytearray) -> int:
 def validate_patch_options(options: PatchOptions) -> None:
     """Validate mutually exclusive feature combinations in ``PatchOptions``."""
     options.dev.validate()
+
+    if options.hero_flat_rebalance and options.allow_unknown:
+        raise ValueError("Hero flat rebalance requires the reference client")
 
     if options.rune_quality_factor < 0:
         raise ValueError("rune_quality_factor must be >= 0")

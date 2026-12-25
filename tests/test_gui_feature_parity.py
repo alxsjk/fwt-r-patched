@@ -194,6 +194,7 @@ def test_gui_defaults_collect_valid_conflict_free_patch_options(
     assert options.guild_raid_boss_no_debuff_resist is False
     assert options.guild_raid_set_buffs is True
     assert options.hero_exclusive_set_tickets is False
+    assert options.hero_flat_rebalance is False
     assert options.align_16k is True
     assert options.alex_rebalance is True
     assert options.awake_animation_clips is True

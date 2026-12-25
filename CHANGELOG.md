@@ -7,6 +7,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.76] - 2026-12-24
+
+### Experimental
+- Private test build. Add optional hero flat-attribute rebalance (13.08, issue #22) for 53 heroes. Keep shared enemy skills on their earlier bonuses. Combat validation is pending.
+- Exercise the locally compiled server with the existing complete profile. No new public binary distribution or change to production reference checks.
+
 ## [2.5.75] - 2026-12-23
 
 ### Added

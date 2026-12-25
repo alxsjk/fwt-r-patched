@@ -4000,6 +4000,7 @@ def _inspect_apk_resources(
     from core.hero_exclusive_set_tickets import (
         inspect_hero_exclusive_set_tickets_assets,
     )
+    from core.hero_flat_rebalance import inspect_hero_flat_assets
     from core.hp_percent_caps import inspect_hp_percent_cap_assets
     from core.kitty_awakening_assets import inspect_kitty_awakening_assets
     from core.kitty_heros_mark import inspect_kitty_heros_mark_assets
@@ -4366,6 +4367,12 @@ def _inspect_apk_resources(
             inspect_guild_raid_set_buff_assets,
         ),
         (
+            "hero_flat_rebalance",
+            "Hero Flat-Attribute Rebalance",
+            "Active (82 effects across eight locales)",
+            inspect_hero_flat_assets,
+        ),
+        (
             "hp_percent_buff_caps",
             "HP-Percent Buff Caps (Attack ×25, Defense ×2)",
             "Active (caps 375,000 / 250,000 / 10,000 / 12,000)",
@@ -4702,6 +4709,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["equipment_book_all_sets"] = (
             "Equipment Book Hidden-Set Visibility (issue #19)"
         )
+    if options.hero_flat_rebalance:
+        expected["hero_flat_rebalance"] = "Hero Flat-Attribute Rebalance"
     if options.hp_percent_buff_caps:
         expected["hp_percent_buff_caps"] = (
             "HP-Percent Buff Caps (Attack ×25, Defense ×2)"

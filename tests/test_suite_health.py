@@ -201,3 +201,8 @@ def test_changelog_order_and_release_date_match_the_version() -> None:
     assert entries[0][0] == _version_key(APP_VERSION)
     assert entries[0][1] == APP_RELEASE_DATE
     assert entries == sorted(entries, reverse=True), "changelog versions are not descending"
+
+
+def test_hero_flat_inspection_is_opt_in() -> None:
+    assert "hero_flat_rebalance" not in expected_feature_keys(PatchOptions())
+    assert "hero_flat_rebalance" in expected_feature_keys(PatchOptions(hero_flat_rebalance=True))

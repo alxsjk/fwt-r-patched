@@ -5,7 +5,7 @@ Measured on the reference build (`0.682` offline v1574): `skilleffecttableenglis
 - **Roster**: 115 heroes from the `creaturerebirth` chains (1★–6★ ids), their `_skill0`–`_skill4` across every star grade, deduplicated per hero — 1,510 distinct `skilleffecttable` rows.
 - **Criterion**: flat (fixed-number) bonuses only — `_effectValueType` 1 (raw number) or 4 (×10,000 points; Defense / Crit rate / Dodge / Hit rate). Percentage rows (`_effectValueType` 2) are excluded, including `FinalDamageUpByRateBuff` (68, Final Skill Power %); the flat Final Power row `FinalDamageUpBuff` (69) has no hero rows.
 - **Rule**: new value = current × multiplier (hero skills have no star tier, so no tier factor). `_effectValueFactor` (per-level growth) scales by the same multiplier.
-- **Rounding (agreed for build 2.5.73, issue #21 follow-up)**: the final patched value is rounded up in display units — to the next multiple of 50, except Flat MP and MP regen, which round up to the next multiple of 10. The New column below shows the raw multiplier result before this ceiling; #22 will apply the ceiling when implemented.
+- **Rounding (agreed for build 2.5.73, issue #21 follow-up)**: the final patched value is rounded up in display units — to the next multiple of 50, except Flat MP and MP regen, which round up to the next multiple of 10. The New column below shows the raw multiplier result before this ceiling; #22 applies the ceiling in the experimental profile.
 - **Shared**: the row is also referenced by a non-hero creature skill (monster/boss) and would need a cloned row there — 71 of 82 rows.
 
 **Result: 53 heroes, 82 rows.**
@@ -144,3 +144,7 @@ Measured on the reference build (`0.682` offline v1574): `skilleffecttableenglis
 - Other flat-ish families outside the agreed list: `CriticalDamageUp` / `StatUp` Crit Damage (`_parameterKind` 10), `CARUpConst`/`CADRUpConst` (counter rate/damage), `StatUp` Mastery (`_parameterKind` 6), `StatUp` Movement (`_parameterKind` 2), `RecoverMana` (44, instant MP restore, not regen), `HealValueUpConst` (151), `Shield`.
 - Non-hero creature skills (224 monster/boss skills carry these rows).
 
+
+## 2.5.76 experimental profile
+
+Feature 13.08 uses the documented ceilings for base values and positive caps. Growth is multiplied without ceiling. The Vietnamese table has a distinct original value and growth for 22482967. The original enemy skill bindings are preserved via 54 copies in each locale. See [the integration notes](PATCH_SPEC.md#hero-flat-bonuses-1308-issue-22).

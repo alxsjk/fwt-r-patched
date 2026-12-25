@@ -1,6 +1,6 @@
 # FWT Reborn - Offline Client Patcher & Modding Suite
 
-**Version 2.5.75** · [Changelog](CHANGELOG.md) · [Technical documentation](docs/SERVER_ARCHITECTURE_AND_REVERSE_ENGINEERING.md) · [Contributing](CONTRIBUTING.md)
+**Version 2.5.76** (experimental) · [Changelog](CHANGELOG.md) · [Technical documentation](docs/SERVER_ARCHITECTURE_AND_REVERSE_ENGINEERING.md) · [Contributing](CONTRIBUTING.md)
 
 Cross-platform desktop application (**Windows & Linux**) in Python for applying deterministic patches directly to the offline Korean APK of Fantasy War Tactics (**0.682 v1574**), eliminating the need to compile a separate server when playing 100% offline on a phone or emulator with all quality-of-life enhancements enabled.
 
@@ -54,7 +54,7 @@ The interface and the [complete feature catalog](docs/FEATURE_CATALOG.md) share 
 10. **Development: tools** — 10.01–10.05
 11. **Development: experimental** — 11.01–11.02
 12. **Original hero modifications** — 12.01–12.12
-13. **Heroes and traits** — 13.01–13.07
+13. **Heroes and traits** — 13.01–13.08 (including opt-in `--hero-flat-rebalance` for 53 heroes)
 14. **Auto-battle AI** — 14.01
 
 The catalog lists each CLI flag, GUI variable and `PatchOptions` or `DevOptions` field, including summon alternatives, LAN mode, alignment, the always-on Coocoo fix and separate development controls. Feature 02.08 makes costume packages 3 and 4 award one copy of each eligible owned costume, collectable from shop mail, up to 10 purchases per package per day. Feature 03.11 makes one appropriate hammer finish the current equipment tier (+10 → +15, +15 → +20, +20 → +26), with the confirmation and stat preview showing the target. Feature 03.17 buffs the Dark Fortress-only Hail to the Lord! and Peace of Mind sets (`--guild-raid-set-buffs`, included in `--all`). Features 03.18 and 03.19 rescale the equipment-set flat bonuses (Attack ×25, HP ×28, Defense/Crit rate/Dodge ×2, Hit rate ×1.5, MP and MP regen ×3, Final Skill Power ×50, plus Mastery and Counter-attack rate/damage ×2) by the issue #15 star factor and round every value and stacking cap up to the next multiple of 50 (Flat MP and MP regen use the next multiple of 10) (`--equipment-flat-rebalance` and `--equipment-mastery-counter-rebalance`, both included in `--all`). Feature 03.20 adds the 19 standard icon-bearing sets with no shop or other acquisition source (7 ★4, 12 ★5) to the Event and Set Selection Ticket lists (`--set-ticket-completion`, included in `--all`); 1504 Here Comes the Super Rookie! is sold in the Gemstone Shop and stays out. The nine hero-exclusive, icon-bearing sets with no Premium Shop or other shop source (1 ★4, 6 ★5, 2 ★6) are opt-in via feature 03.22 (`--hero-exclusive-set-tickets`, off by default and excluded from `--all`), and the icon-less cut-content sets stay out of the tickets and the Equipment Book. Feature 03.21 clears the `equiphidetable` collection-hide flag only for the five hidden sets with icon art (including Peace of Mind and Raboff's Great Strategy) (`--equipment-book-all-sets`, included in `--all`); the five icon-less hidden sets stay hidden. Feature 03.23 appends the 24 missing non-hero-exclusive, icon-bearing 4★/5★ sets (7 ★4, 17 ★5) to both the normal and bonus server summon pools and adds the 3 remaining non-hero ★6 sets (5505, 5506, 5507) to the six-star rotation as two new pairs (58 -> 60, existing pairs preserved; 5505 occupies one extra slot) (`--summon-pool-completion`, included in `--all`); every hero-exclusive set stays out. Feature 03.28 makes the set-selection tickets actually redeem the sets they offer: the server helper `fwt_equip_select_entry_enabled` (`0xA3FB60`) is a compiled whitelist of the stock ticket rows, so claiming a set that 03.20/03.22 added to a ticket — the sets with no other source in the game — used to answer `invalid_selection` while sets already owned went through; `--set-ticket-whitelist` (included in `--all`) turns the helper into `mov w0, #1 ; ret` so the client list is authoritative, and the grant path still expands the chosen group into real equipment. Feature 03.27 makes the ten **Equipment Maze** dungeons (1-10) drop equipment only — every reward slot rolls gear instead of one in six — and draw from the floor's whole star-tier pool (★1 90 pieces, ★2 90, ★3 780, ★4 855, ★5 990; all five qualities, hero-exclusive sets excluded) through the embedded `equipreward` tables (`--equipment-maze-drops`, included in `--all`). Feature 03.29 halves the alchemy points a recycled equipment yields (`kBase` and the set-piece `kBonus` tables), so `03.01`'s all-6★ recycling rewards no longer feed themselves (`--alchemy-points-half`, included in `--all`). Feature 13.07 raises the caps of the HP-percent Attack/Defense buffs with the flat-attribute rule from issue #21 — Attack ×25, Defense ×2 (`--hp-percent-buff-caps`, included in `--all`) — while the boss variants keep the stock caps. Descriptions, addresses and historical evidence remain in [PATCH_SPEC.md](docs/PATCH_SPEC.md), and custom Auto Mode AI targeting rules follow [AUTO_MODE_AI_GUIDE.md](docs/AUTO_MODE_AI_GUIDE.md).
@@ -188,7 +188,7 @@ In the window:
 4. Connect your ADB device (Wi-Fi or USB):
    - For a Wi-Fi emulator (e.g., MEmu/MuMu at `192.0.2.10:5555`), click **Connect IP** and enter `IP:Port`.
 5. Click:
-   - **Generate Patched APK Only**: Builds `output/FWT-Reborn-Patched-<version>-release.apk` (for example `FWT-Reborn-Patched-2.5.74-release.apk`) for manual sideloading. No ZIP wrapper is generated.
+   - **Generate Patched APK Only**: Builds `output/FWT-Reborn-Patched-<version>-release.apk` (for example `FWT-Reborn-Patched-2.5.76-release.apk`) for manual sideloading. No ZIP wrapper is generated.
    - **Generate & Install via ADB**: Backs up the save, builds the 16 KB-aligned signed APK, verifies the output, and installs it onto the device.
    - **Restore Save JSON...**: Restores a save backup (requires root).
    - **Uninstall App (wipes data)**: Removes the installed package to resolve signature conflicts; back up your save first.
@@ -235,7 +235,7 @@ the result is unknown: check the device before retrying.
 #### 1. Inspect an APK:
 ```bash
 python fwt_patcher.py --inspect source/fwt_0.682_offline_v1574.apk
-python fwt_patcher.py --inspect output/FWT-Reborn-Patched-2.5.74-release.apk
+python fwt_patcher.py --inspect output/FWT-Reborn-Patched-2.5.76-release.apk
 ```
 
 #### 2. Inspect a standalone `.so`:
@@ -281,7 +281,7 @@ python fwt_patcher.py --all --lan 192.0.2.20:8010 --output output/FWT_LAN.apk
 python tools/create_distribution_zip.py
 ```
 The archive is written as `output/FWT-Reborn-Patcher-Suite-<version>.zip`
-(for example `FWT-Reborn-Patcher-Suite-2.5.74.zip`). Custom `--output` names
+(for example `FWT-Reborn-Patcher-Suite-2.5.76.zip`). Custom `--output` names
 without the current version receive it automatically. No APK-only ZIP is
 generated; use `--apk-only` to stage/copy the versioned APK instead.
 
@@ -388,7 +388,7 @@ both: uncompressed `.so` entries + 16 KB ZIP data offsets + `PT_LOAD p_align >= 
 Loading libraries directly from the APK without extraction would require
 changing `extractNativeLibs=false` in `AndroidManifest.xml`, which the patcher
 intentionally leaves untouched. Release builds only append `-{version}` to
-`android:versionName` (e.g., `0.682-2.5.74`) so the installed patch version is
+`android:versionName` (e.g., `0.682-2.5.76`) so the installed patch version is
 visible in Android App Info; `--dev` builds append `-{version}-dev` unless
 `--dev-keep-version` is set. The historical `--dev-debuggable` flag
 (Feature `10.01`) is retired and no longer accepted.

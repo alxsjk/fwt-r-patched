@@ -651,6 +651,7 @@ class MainWindow(tk.Tk):
         self.var_kitty_rebalance = tk.BooleanVar(value=True)
         self.var_kitty_heros_mark = tk.BooleanVar(value=True)
         self.var_endorsi_reflect_duration = tk.BooleanVar(value=True)
+        self.var_hero_flat_rebalance = tk.BooleanVar(value=False)
         self.var_hp_percent_buff_caps = tk.BooleanVar(value=True)
         self.var_equipment_flat_rebalance = tk.BooleanVar(value=True)
         self.var_equipment_mastery_counter_rebalance = tk.BooleanVar(value=True)
@@ -777,6 +778,7 @@ class MainWindow(tk.Tk):
             (self.var_kitty_rebalance, "Kitty Skills 1-3, Passive & Lava Terrain Rebalance", "Adds Lava terrain advantage; S1 135-200% (Sione range, 3x3 AoE); S2 160-200% + face-away then 5-tile push + Stun; S3 200-250% + 60-100% DoT + 20-40% Weaken; Passive +0.5-5% Atk/enemy, +1-10% Atk on Lava terrain, 2-20% MAX HP heal every turn"),
             (self.var_kitty_heros_mark, "Kitty's Hero's Mark — Molten Core", "Based on MoMo's mark: >=2 Lava heroes grant party +10% ATK & +10% Final Skill Power; at Lv10 all of Kitty's skills turn affected tiles into Lava"),
             (self.var_endorsi_reflect_duration, "Endorsi Skill 2 Reflect Duration (2 turns)", "Compressed Shield's 37.5% Damage Reflection lasts 2 turns instead of 1 (the 80% Charming debuff on the same skill also lasts 2 turns)"),
+            (self.var_hero_flat_rebalance, "Hero Flat-Attribute Rebalance (opt-in)", "Rescales flat skill bonuses for 53 heroes while keeping enemy skills unchanged (13.08)"),
             (self.var_hp_percent_buff_caps, "HP-Percent Buff Caps (Attack ×25, Defense ×2)", "Raises the %HP Attack/Defense buff caps with the flat-attribute rule: Lucas Skill 2 / Valkyrie Attack 15,000→375,000, Pink Bean / Dojin / set Attack 10,000→250,000, Valkyrie Defense 5,000→10,000, set Defense 6,000→12,000 (bosses keep the stock caps)"),
             (self.var_equipment_flat_rebalance, "Equipment Set Flat-Attribute Rebalance (issue #21)", "Rescales every equipment set flat bonus with the issue #21 multipliers (Attack ×25, HP ×28, Defense/Crit/Dodge ×2, Hit ×1.5, MP and MP regen ×3, Final Power ×50) times the star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) and rounds each value and stacking cap up to the next multiple of 50 (Flat MP and MP regen use the next multiple of 10): 378 set effect rows and 32 caps in the 8 locales, with 5 clones so sets sharing a row keep their own tier (03.18)"),
             (self.var_equipment_mastery_counter_rebalance, "Equipment Set Mastery & Counter-Attack Rebalance (issue #23)", "Rescales the remaining flat set bonuses with ×2 times the star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up to the next multiple of 50: Mastery, Counter-attack rate and Counter-attack damage, 27 rows in 19 sets + 1 cap across the 8 locales (03.19)"),
@@ -1876,6 +1878,7 @@ class MainWindow(tk.Tk):
             kitty_awakening=self.var_kitty_awakening.get(),
             kitty_rebalance=self.var_kitty_rebalance.get(),
             endorsi_reflect_duration=self.var_endorsi_reflect_duration.get(),
+            hero_flat_rebalance=self.var_hero_flat_rebalance.get(),
             hp_percent_buff_caps=self.var_hp_percent_buff_caps.get(),
             equipment_flat_rebalance=self.var_equipment_flat_rebalance.get(),
             equipment_mastery_counter_rebalance=self.var_equipment_mastery_counter_rebalance.get(),

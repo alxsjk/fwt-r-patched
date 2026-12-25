@@ -2767,6 +2767,11 @@ def _patch_resources_zip_file(
                 r"files/Resources/datatable/skilldata[a-z]*\.unity3d$",
             ),
             (
+                options.hero_flat_rebalance,
+                "hero flat skill data",
+                r"files/Resources/datatable/(?:skilldata|skilleffecttable|creaturedata)[a-z]*\.unity3d$",
+            ),
+            (
                 options.hp_percent_buff_caps,
                 "skilleffecttable (HP-percent buff caps)",
                 r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$",
@@ -3128,6 +3133,17 @@ def _patch_resources_zip_file(
                     f"Mastery and Counter-attack set rebalance resources: {exc}"
                 )
 
+        if options.hero_flat_rebalance:
+            from core.hero_flat_rebalance import prepare_hero_flat_assets
+
+            try:
+                hero_flat = prepare_hero_flat_assets(archive, replacements)
+                replacements.update(hero_flat)
+                if log_fn:
+                    log_fn(f"Prepared hero flat bonuses in {len(hero_flat)} tables")
+            except Exception as exc:
+                failures.append(f"Hero flat bonuses: {exc}")
+
         if options.set_ticket_completion:
             from core.set_ticket_completion import prepare_set_ticket_completion_assets
 
@@ -3297,6 +3313,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.set_ticket_completion
         or options.hero_exclusive_set_tickets
         or options.equipment_book_all_sets
+        or options.hero_flat_rebalance
         or options.hp_percent_buff_caps
     )
 
