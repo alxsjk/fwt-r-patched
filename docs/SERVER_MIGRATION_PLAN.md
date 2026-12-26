@@ -76,6 +76,33 @@ The tile was locked around 23:25 UTC−03 on December 24, 2026. UTC was already 
 | Both pilots pass in isolation and combined on the emulator | Consider a 2.5.78 reproducibility and regression candidate. Record physical testing separately. |
 | Proposed 2.6.0 | Require reproducible packaging, profile parity, physical validation for device claims, distribution scope review and explicit release approval. |
 
+## Source-Migration Progress (2.5.76 Experimental)
+
+All viable server-side features, static tables, English localization strings,
+and native client hook installers have been migrated into the private C++
+local-server build lab for the 2.5.76 experimental line, eliminating legacy
+binary patches against `libfwt_local_server.so` (`legacy_bytes = 0`).
+
+| Milestone | Scope | Verification Status |
+| --- | --- | --- |
+| Waves 1–9 | Core economy, progression, laboratory, dungeon, rune, gem, equipment lock (`03.03`), and Event Shop (`08.13`) C++ migrations | Compiled and audited in the private lab; intermediate `wave6-shopfix` build tested on emulator |
+| Wave 10A | Remaining pure-server logic (campaign drop hooks, hero EXP cap, dungeon recommendations, daily reset fix, mode drops x10, self-mercenary server half) | Compiled and audited (`PT_LOAD p_align >= 16384`, matching `DT_NEEDED`) |
+| Wave 10B | Static JSON tables, shop definitions, English localization entries, and localization gate bypasses | Compiled and audited (all 232 `shop_list` and 153 `active_shop_list` entries mapped, zero Hangul remaining) |
+| Wave 11A | Server QoL logic (rune reveal/max upgrade, basic skill max, guaranteed +10 equipment, soulgear/costume max, arena fix, Guild Raid score sentinel, hex guard filter) | Compiled and audited (17/17 checks passed) |
+| Wave 11B1 | Fast inventory expansion ([issue 27](https://github.com/alxsjk/fwt-r-patched/issues/27), `03.30`: +100 step across Equipment/Monster/Friend/Rune and 500-slot Rune cap) plus 6 pure word-patch client hooks | Compiled and audited (13/13 checks passed) |
+| Wave 11B2 (`wave11b2b-full`) | All 3 Awakenings and 3 Hero's Marks migrated to generated C++ tables; remaining client IL2CPP runtime detours compiled as symbolic ARM64 assembly with a W^X-compliant (`RW` → `RX`) replay pool | Compiled and audited (`13,370,352` B, `-9,384` B vs clean baseline, `legacy_bytes = 0`, 48/48 symbols, 12/12 table/marker checks, `PT_LOAD p_align >= 16384`, matching `DT_NEEDED`) |
+| Final 2.5.76 Experimental APK | Packaged with unmodified `wave11b2b-full` `libfwt_local_server.so` (`ZIP_STORED`), matching 106-feature DEX and UnityFS datatables (`--all --dev --hero-flat-rebalance`, zero instrumentation) | Signed (`v1`/`v2`/`v3`) and 16 KB page-aligned (`zipalign -c -P 16 4`, 16/16 `.so` entries verified); live emulator smoke test pending reconnect |
+
+### Issue Tracking Summary
+
+- **Closed**: [#24](https://github.com/alxsjk/fwt-r-patched/issues/24) (summon pool completion and 6-star rotation pairs), [#25](https://github.com/alxsjk/fwt-r-patched/issues/25) (rune option quality archival check), and [#26](https://github.com/alxsjk/fwt-r-patched/issues/26) (cut-content icon-less set exclusion).
+- **Included in 2.5.76 experimental**: [#22](https://github.com/alxsjk/fwt-r-patched/issues/22) (`13.08` flat hero skill rebalance, initially playtested on emulator; kept open until release) and [#27](https://github.com/alxsjk/fwt-r-patched/issues/27) (`03.30` fast inventory expansion and 500-slot rune cap, implemented natively in the private C++ build).
+
+### Next Steps
+
+- Run an in-place live smoke test of the final `wave11b2b-full` experimental APK on the emulator (with a fresh pre-install save backup) once the emulator is reconnected.
+- Confirm runtime logs report all word patches, rune-cap adjustments, and pinned/replay client detours applied cleanly before deciding on any 2.5.77/2.5.78 promotion or public release work.
+
 ## Repository and release boundaries
 
 Follow the [patch specification](PATCH_SPEC.md) and [development build rules](DEV_BUILD.md). Keep private source, saves, native artifacts, signing inputs, logs and environment files out of Git. Preserve reference checks, centralized option validation, stable IDs and CLI/GUI parity. No change to the production builder, no new tag and no distribution are part of this plan. Inventory expansion and rune capacity from [issue 27](https://github.com/alxsjk/fwt-r-patched/issues/27) remain separate.
