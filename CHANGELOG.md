@@ -7,11 +7,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [2.5.76] - 2026-12-24
+## [2.5.76] - 2026-12-26
 
-### Experimental
-- Private test build. Add optional hero flat-attribute rebalance (13.08, issue #22) for 53 heroes. Keep shared enemy skills on their earlier bonuses. Combat validation is pending.
-- Exercise the locally compiled server with the existing complete profile. No new public binary distribution or change to production reference checks.
+### Added
+- Add optional hero flat-attribute rebalance (13.08, issue #22) for 53 heroes (`--hero-flat-rebalance`, opt-in). Shared enemy skills remain on their earlier bonuses across all eight locales.
+
+### Changed
+- Record the completed private local-server C++ migration verification notes (`wave11b2b-full`), including the Guild Raid self-mercenary (`07.03`), mercenary gems (`07.14`), and fast inventory expansion (`03.30`) fixes (reverting the Rune 500-slot cap to stock 200 while keeping +100-slot expansion for 100 crystals up to stock caps across all expandable inventory categories). No change to production reference checks.
 
 ## [2.5.75] - 2026-12-23
 
