@@ -91,7 +91,7 @@ binary patches against `libfwt_local_server.so` (`legacy_bytes = 0`).
 | Wave 11A | Server QoL logic (rune reveal/max upgrade, basic skill max, guaranteed +10 equipment, soulgear/costume max, arena fix, Guild Raid score sentinel, hex guard filter) | Compiled and audited (17/17 checks passed) |
 | Wave 11B1 | Fast inventory expansion ([issue 27](https://github.com/alxsjk/fwt-r-patched/issues/27), `03.30`: +100 slots for 100 crystals up to stock caps across Equipment 1,000 / Monster 600 / Friend 500 / Rune 200; Rune 500-slot cap reverted to stock 200) plus 6 pure word-patch client hooks | Compiled and audited |
 | Wave 11B2 (`wave11b2b-full`) | All 3 Awakenings and 3 Hero's Marks migrated to generated C++ tables; remaining client IL2CPP runtime detours compiled as symbolic ARM64 assembly with a W^X-compliant (`RW` → `RX`) replay pool; includes Guild Raid self-mercenary (`07.03` unconditional projection with full `all_costumes`/`all_soulgears`) and mercenary gems (`07.14` `ret`-terminated `grmg_a` replay slot) fixes | Compiled and audited (`13,370,576` B, `-9,160` B vs clean baseline, `legacy_bytes = 0`, 48/48 symbols, 12/12 table/marker checks, `PT_LOAD p_align >= 16384`, matching `DT_NEEDED`) |
-| Final 2.5.76 Release APK | Packaged with unmodified `wave11b2b-full` `libfwt_local_server.so` (`ZIP_STORED`), matching 106-feature DEX and UnityFS datatables (`--all --hero-flat-rebalance`, no `-dev` suffix, release identity) | Signed (`v1`/`v2`), 16 KB page-aligned (`zipalign -c -P 16 4`), and ready for final emulator validation |
+| Final 2.5.76 Release APK | Packaged with unmodified `wave11b2b-full` `libfwt_local_server.so` (`ZIP_STORED`), matching 106-feature DEX and UnityFS datatables (`--all --hero-flat-rebalance`, no `-dev` suffix, release identity) | Signed (`v1`/`v2`), 16 KB page-aligned (`zipalign -c -P 16 4`), and validated on Android 15 emulator (`versionName=0.682-2.5.76`, `identity=release`, `debuggable=0`) |
 
 ### Issue Tracking Summary
 
@@ -100,7 +100,7 @@ binary patches against `libfwt_local_server.so` (`legacy_bytes = 0`).
 
 ### Next Steps
 
-- Complete final gameplay verification on the release `2.5.76` APK on emulator (Guild Raid self-mercenary + mercenary gems, fast inventory expansion up to stock caps, Awakening/Hero's Mark flows, and Event Shop rollover) before merging and tagging `v2.5.76`.
+- 2.5.76 emulator validation passed (Guild Raid self-mercenary + mercenary gems, fast inventory expansion up to stock caps with Rune cap reverted to stock 200, and release packaging). Branch merged into `main` and tagged `v2.5.76`.
 
 ## Repository and release boundaries
 
