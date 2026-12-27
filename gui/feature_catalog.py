@@ -84,6 +84,7 @@ FEATURE_GROUPS = (
         Feature("03.27", "equipment_maze_drops", "var_equipment_maze_drops", "--equipment-maze-drops", "Equipment Maze 1-10: equipment only, full star-tier pool"),
         Feature("03.28", "set_ticket_whitelist", "var_set_ticket_whitelist", "--set-ticket-whitelist", "Set tickets redeem every set their client list shows"),
         Feature("03.29", "alchemy_points_half", "var_alchemy_points_half", "--alchemy-points-half", "Alchemy recycle points halved (kBase/kBonus)"),
+        Feature("03.31", "transcend_4_5_star_26", "var_transcend_4_5_star_26", "--transcend-4-5-star-26", "Allow 4★ and 5★ equipment to transcend from +15 to +26 (60%/75% stock scaling, issue #18)"),
     )),
     FeatureGroup("04", "Runes", (
         Feature("04.01", "rune_box_random_type", "var_rune_box_random_type", "--rune-box-random-type", "Rune box random type"),

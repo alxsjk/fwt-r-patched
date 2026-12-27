@@ -7,6 +7,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.77] - 2026-12-26
+
+### Added
+- **4★/5★ equipment transcendence to +26 (`03.31`, `--transcend-4-5-star-26`, issue #18, included in `--all`)**: raises `transcendtable.unity3d` `_transcendMax` from `10` to `16` for `_secretGrade` `1` (4★) and `2` (5★) and clones the 594 6★ `+16..+26` rows in `transcendenchant.unity3d` at the stock `×0.60` / `×0.75` scaling ratios (1,188 added rows, total 3,132), preserving `4★ <= 5★ <= 6★` progression while leaving 3★, Runes, 6★, and `transcendovertable.unity3d` unchanged. Validated on Android emulator in the 2.5.77 release APK alongside the four C++ server fixes below.
+
+### Fixed
+- **C++ local-server regressions in `wave11b2b-full`**:
+  - Event Shop (`08.13`): keep `normalize_preservation_shop_sell_time()` and `GET_EVENT_COIN_EVENT_TABLE` on the `2000-01-01 00:00:00` .. `2099-12-31 23:59:59` preservation window instead of the rolling 15-day cycle dates (leaving `preservation_event_cycle_window()` and `event_coin_time_idx` untouched).
+  - English localization: translate the 6 active Korean `u8"..."` UI literals (7 occurrences, including `Change Rotation`, `Time Left %02d:%02d:%02d`, `Notice`, and `Not enough Crystals.`) in `src/fwt_android_jni.cpp`.
+  - Single Dragon Fang (`05.05`): open all 3 gem slots (`1..3`) inside `GemStateAccess::mutate_equipment_hole` and add the client-side `EquipmentGemsGUI.OnDragonFangButtonPressed` word patch at RVA `0x01DCACEC`.
+  - Custom awakening cut-ins: switch `assemble_client_cave` and `_make_client_anim_cave` to `use_skill3_anim=True` so `fwt_reborn_detour_ka_anim` returns `0x10` and `fwt_reborn_detour_ka_casting` enters the Awake cut-in/sound state.
+
 ## [2.5.76] - 2026-12-26
 
 ### Added

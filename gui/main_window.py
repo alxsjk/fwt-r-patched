@@ -658,6 +658,7 @@ class MainWindow(tk.Tk):
         self.var_set_ticket_completion = tk.BooleanVar(value=True)
         self.var_hero_exclusive_set_tickets = tk.BooleanVar(value=False)
         self.var_equipment_book_all_sets = tk.BooleanVar(value=True)
+        self.var_transcend_4_5_star_26 = tk.BooleanVar(value=True)
         self.var_summon_pool_completion = tk.BooleanVar(value=True)
         self.var_tod_hell_six_star_sets = tk.BooleanVar(value=False)
         self.var_set_ticket_whitelist = tk.BooleanVar(value=True)
@@ -785,6 +786,7 @@ class MainWindow(tk.Tk):
             (self.var_set_ticket_completion, "Set Selection Ticket Completion — Standard Sets (issue #19)", "Adds the 19 standard icon-bearing sets with no shop or other acquisition source (7 ★4, 12 ★5; no ★6) to the matching Event and Set Selection Ticket lists 10001-10006, so each can be selected as a full set; 1504 Here Comes the Super Rookie! is sold in the Gemstone Shop and stays out; hero-exclusive sets are opt-in via 03.22 and the four icon-less cut-content sets stay out (03.20)"),
             (self.var_hero_exclusive_set_tickets, "Hero-Exclusive Set Ticket Completion (issue #26, opt-in)", "Adds the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 ★4, 6 ★5, 2 ★6) to the matching Event and Set Selection Ticket lists; stock tickets intentionally exclude these sets, so this option is off by default and NOT included in --all (03.22)"),
             (self.var_equipment_book_all_sets, "Equipment Book: Show Hidden Sets (issue #19)", "Clears the collection-hide flag in equiphidetable only for the five hidden sets with icon art (3801, 4009, 4108, 4113, 5010); the five icon-less cut-content sets (1106, 2107, 3119, 3148, 4801) stay hidden and the loading-screen flag is unchanged (03.21)"),
+            (self.var_transcend_4_5_star_26, "4★/5★ Equipment Transcend to +26 (issue #18)", "Raises transcendtable _transcendMax from 10 to 16 for 4★/5★ equipment and clones the 594 6★ +16..+26 transcendenchant rows at the stock 60%/75% scaling ratios (1,188 added rows, keeping 4★ <= 5★ <= 6★) (03.31)"),
             (self.var_summon_pool_completion, "Server Summon Pool Completion (issue #24)", "Appends the 24 missing non-hero-exclusive, icon-bearing sets (7 ★4 + 17 ★5) to both the normal and bonus server summon pools, and adds the 3 remaining non-hero ★6 sets to the rotation (58 -> 60 pairs), preserving each category's weight total and keeping every hero-exclusive set out; 1504 is sold in the Gemstone Shop and stays out (03.23)"),
 
             (self.var_tod_hell_six_star_sets, "Tower-of-Dawn 6★ Rotation Sets (opt-in)", "Adds the three Tower-of-Dawn-exclusive ★★6 sets (5505 Oblivious Past, 5506 Progressive Present, 5507 Changing Future) to the six-star rotation catalogue (58 -> 60 pairs). These sets belong to the Tower-of-Dawn selection ticket and are not meant to be summonable, so this option is off by default, requires Server Summon Pool Completion and is NOT included in --all (03.24)"),
@@ -1885,6 +1887,7 @@ class MainWindow(tk.Tk):
             set_ticket_completion=self.var_set_ticket_completion.get(),
             hero_exclusive_set_tickets=self.var_hero_exclusive_set_tickets.get(),
             equipment_book_all_sets=self.var_equipment_book_all_sets.get(),
+            transcend_4_5_star_26=self.var_transcend_4_5_star_26.get(),
             summon_pool_completion=self.var_summon_pool_completion.get(),
             tod_hell_six_star_sets=self.var_tod_hell_six_star_sets.get(),
             set_ticket_whitelist=self.var_set_ticket_whitelist.get(),

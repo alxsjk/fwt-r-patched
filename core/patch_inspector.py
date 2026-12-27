@@ -4009,6 +4009,7 @@ def _inspect_apk_resources(
     from core.sione_awakening_assets import inspect_sione_awakening_assets
     from core.sione_heros_mark import inspect_sione_heros_mark_assets
     from core.sione_rebalance import inspect_sione_rebalance_assets
+    from core.transcend_4_5_star import inspect_transcend_4_5_star_assets
 
     _reconcile_so_and_resource_report(
         features,
@@ -4408,6 +4409,12 @@ def _inspect_apk_resources(
             "Active (5 icon-bearing hidden set rows cleared; 5 icon-less cut sets kept hidden)",
             inspect_equipment_book_visibility_assets,
         ),
+        (
+            "transcend_4_5_star_26",
+            "4★/5★ Equipment Transcend to +26 (issue #18)",
+            "Active (transcendtable max=16 + 1,188 4★/5★ +16..+26 rows at 60%/75%)",
+            inspect_transcend_4_5_star_assets,
+        ),
     )
     if inner_zip is not None:
         for asset_key, asset_name, active_label, inspector_fn in asset_only_specs:
@@ -4708,6 +4715,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.equipment_book_all_sets:
         expected["equipment_book_all_sets"] = (
             "Equipment Book Hidden-Set Visibility (issue #19)"
+        )
+    if options.transcend_4_5_star_26:
+        expected["transcend_4_5_star_26"] = (
+            "4★/5★ Equipment Transcend to +26 (issue #18)"
         )
     if options.hero_flat_rebalance:
         expected["hero_flat_rebalance"] = "Hero Flat-Attribute Rebalance"

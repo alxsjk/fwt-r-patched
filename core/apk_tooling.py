@@ -2811,6 +2811,11 @@ def _patch_resources_zip_file(
                 "equiphidetable (Equipment Book hidden sets)",
                 r"files/Resources/datatable/equiphidetable\.unity3d$",
             ),
+            (
+                options.transcend_4_5_star_26,
+                "transcendtable / transcendenchant (4★/5★ +26)",
+                r"files/Resources/datatable/transcend(?:table|enchant)\.unity3d$",
+            ),
         ]
         for enabled, label, pattern in expected_datatables:
             if enabled and not any(re.match(pattern, n) for n in archive_names):
@@ -3217,6 +3222,29 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Equipment Book visibility resources: {exc}")
 
+        if options.transcend_4_5_star_26:
+            from core.transcend_4_5_star import prepare_transcend_4_5_star_assets
+
+            try:
+                transcend_assets = prepare_transcend_4_5_star_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                if transcend_assets:
+                    replacements.update(transcend_assets)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared 4★/5★ transcend to +26 in "
+                            f"{len(transcend_assets)} datatables"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped 4★/5★ transcend to +26: "
+                        "target tables already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"4★/5★ transcend to +26 resources: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -3313,6 +3341,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.set_ticket_completion
         or options.hero_exclusive_set_tickets
         or options.equipment_book_all_sets
+        or options.transcend_4_5_star_26
         or options.hero_flat_rebalance
         or options.hp_percent_buff_caps
     )

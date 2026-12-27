@@ -366,6 +366,7 @@ def run_cli(args: argparse.Namespace) -> int:
         set_ticket_whitelist=(args.all or args.set_ticket_whitelist),
         alchemy_points_half=(args.all or args.alchemy_points_half),
         equipment_book_all_sets=(args.all or args.equipment_book_all_sets),
+        transcend_4_5_star_26=(args.all or args.transcend_4_5_star_26),
         costume_packages_all=(args.all or args.costume_packages_all),
         recycle_six_star=(args.all or args.recycle_six_star),
         energy_flask_x10=(args.all or args.energy_flask_x10),
@@ -737,6 +738,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--set-ticket-whitelist", action="store_true", help="Set selection tickets redeem every set their client list shows: forces the server helper fwt_equip_select_entry_enabled (0xA3FB60) to accept the pair, since its compiled whitelist only knew the stock ticket rows and refused the sets added by 03.20/03.22 (and the ★3 list 10014) with invalid_selection (03.28)")
     parser.add_argument("--hero-exclusive-set-tickets", action="store_true", help="Add the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 x 4-star, 6 x 5-star, 2 x 6-star) to the matching Event and Set Selection Ticket lists; opt-in and NOT included in --all (03.22)")
     parser.add_argument("--equipment-book-all-sets", action="store_true", help="Clear the collection-hide flag in equiphidetable for the 5 icon-bearing sets (leaving the 5 icon-less cut-content sets hidden) so they are listed in the Equipment Book (03.21)")
+    parser.add_argument("--transcend-4-5-star-26", action="store_true", help="Allow 4-star and 5-star equipment to transcend from +15 to +26 by raising transcendtable _transcendMax to 16 and cloning the 594 6-star +16..+26 transcendenchant rows at stock 60%%/75%% scaling (1,188 added rows) (03.31)")
     parser.add_argument("--kitty-rebalance", action="store_true", help="Rebalance Kitty Skills 1-3, Passive (+0.5%%-5%% Atk/enemy, +1%%-10%% on Lava terrain, 2%%-20%% MAX HP heal every turn) and add Lava terrain advantage")
     parser.add_argument("--kitty-heros-mark", action="store_true", help="Give Kitty a Hero's Mark (Molten Core): >=2 Lava party +10%% ATK & +10%% Final Skill Power; Lv10 turns all Kitty skills' tiles into Lava")
     parser.add_argument("--mp-gem-bonus", action="store_true", help="Enable Max MP bonus from MP gems via StatContainer.GetMaxMPBonusConstant client hook (opt-in; not included in --all)")
