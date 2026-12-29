@@ -12,8 +12,8 @@ Measured on the reference build (`0.682` offline v1574): `setitemtableenglish.un
 
 | Feature | Scope | Ticket rows |
 |---|---|---:|
-| `03.20` `--set-ticket-completion` (default, in `--all`) | 19 standard sets: 7 ★4 + 12 ★5 | 38 |
-| `03.22` `--hero-exclusive-set-tickets` (opt-in, not in `--all`) | 9 hero-exclusive sets: 1 ★4 + 6 ★5 + 2 ★6 | 18 |
+| `03.20` `--set-ticket-completion` (default, in `--all`) | 27 standard sets: 7 ★4 + 18 ★5 + 2 ★6 | 54 |
+| `03.22` `--hero-exclusive-set-tickets` (opt-in, not in `--all`) | 6 hero-exclusive sets: 1 ★4 + 5 ★5 | 12 |
 | **Combined** | **28 sets** | **56** |
 
 Rows are appended as `(1000x, BCD code)` in group-id order; existing rows are preserved. `equipselectlist.unity3d` stays in the DEX critical-hash contract. `03.10` (Sacred Lands `4028`) and all existing rows are untouched.

@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import struct
+import sys
 import zipfile
 from collections.abc import Callable
 from dataclasses import replace
@@ -27,10 +28,13 @@ from core.core_patches import PatchOptions, PatchResult
 from core.dex_smali import ResourceContract
 from core.elf_mapping import read_load_segments, translate_vaddr
 from core.version import APP_VERSION
-from tools.lab_alex_awake_gate import _PATH, _patch_gate
+from tools.lab_alex_awake_gate import _PATH, _lab_options, _patch_gate
 from tools.lab_alex_server_flow import _candidate_in_memory
 from tools.lab_alex_server_rule import _BACKWALK_CAVE, _BACKWALK_STRIDE, BACKWALK_SPECS
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 def _evolution_only(reference: bytes, patched: bytes) -> bytes:
     """Compose only the tested evolution model over compatible patch output."""
@@ -63,7 +67,6 @@ def _evolution_only(reference: bytes, patched: bytes) -> bytes:
         raise ValueError("Evolution candidate segment size did not round-trip")
     return bytes(output)
 
-
 def verify_compatibility(reference_path: Path, apk_path: Path) -> None:
     """Check composition against an existing build, entirely in memory."""
     reference = reference_path.read_bytes()
@@ -85,7 +88,6 @@ def verify_compatibility(reference_path: Path, apk_path: Path) -> None:
         raise ValueError("Evolution candidate failed to reject an overlapping patch")
     print("Evolution-only composition passed; conflicts rejected; no assets written.")
 
-
 def verify_artifact(reference_path: Path, release_path: Path, lab_path: Path) -> None:
     """Verify the saved lab server against independently composed bytes."""
     reference = reference_path.read_bytes()
@@ -105,7 +107,6 @@ def verify_artifact(reference_path: Path, release_path: Path, lab_path: Path) ->
     if actual_gate != _patch_gate(original_gate):
         raise ValueError("Laboratory evolution table differs from expected fixture")
     print("DEV identity, server and client evolution fixture verified against release.")
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -158,11 +159,10 @@ def main() -> int:
     apk_tooling._patch_resources_zip_file = lab_resources
     apk_tooling.apply_all_patches = lab_patches
     try:
-        return fwt_patcher.run_cli(args)
+        return fwt_patcher.run_cli(args, options_modifier=_lab_options)
     finally:
         apk_tooling._patch_resources_zip_file = original_resources
         apk_tooling.apply_all_patches = original_patches
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

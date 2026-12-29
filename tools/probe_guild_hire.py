@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import json
 import secrets
 import subprocess
@@ -43,19 +44,21 @@ import sys
 from pathlib import Path
 from typing import Any, cast
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
 STATE = "/data/data/com.nexon.fwar/files/fwt/fwt_server_state_v1.json"
 PORT = 8010
 
 MEMBER_HIRE = {"friend_crs_idx": 99000062, "friend_idx": 9900006}
-
 
 def _adb_bin() -> str:
     from core.apk_tooling import locate_tools
 
     return locate_tools().adb or "adb"
 
-
-def _adb(device: str, command: str, timeout: int = 90) -> str:
+def _adb(device: str, command: str, timeout: int = 90, *, check: bool = True) -> str:
     if device.startswith("-"):
         raise ValueError(f"invalid adb device serial: {device!r}")
     result = subprocess.run(
@@ -65,12 +68,15 @@ def _adb(device: str, command: str, timeout: int = 90) -> str:
         timeout=timeout,
         check=False,
     )
-    return (result.stdout + result.stderr).replace("\r", "")
-
+    output = (result.stdout + result.stderr).replace("\r", "")
+    if check and result.returncode != 0:
+        raise RuntimeError(
+            f"adb shell failed (exit {result.returncode}): {output.strip()[:200]}"
+        )
+    return output
 
 def _sha(device: str, path: str) -> str:
     return _adb(device, f"sha256sum {path} | cut -c1-24").strip()
-
 
 def _build_request(cmd: str, *, lord_idx: int, **extra: object) -> str:
     body = {
@@ -82,7 +88,6 @@ def _build_request(cmd: str, *, lord_idx: int, **extra: object) -> str:
     }
     body.update(extra)
     return json.dumps(body, separators=(",", ":"))
-
 
 def _post(device: str, body: str, resp_remote: str) -> bytes:
     request = (
@@ -99,7 +104,6 @@ def _post(device: str, body: str, resp_remote: str) -> bytes:
     ).stdout
     return raw
 
-
 def _parse_json_body(raw: bytes) -> dict[str, Any]:
     text = raw.decode("utf-8", "replace")
     start = text.find("{")
@@ -112,7 +116,6 @@ def _parse_json_body(raw: bytes) -> dict[str, Any]:
     except json.JSONDecodeError:
         data = json.loads(body[: body.rfind("}") + 1])
     return cast(dict[str, Any], data)
-
 
 def _summary(payload: dict[str, Any]) -> str:
     info = payload.get("hired_info") or {}
@@ -132,7 +135,6 @@ def _summary(payload: dict[str, Any]) -> str:
     ]
     return "\n".join(lines)
 
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", required=True, help="adb serial (root needed)")
@@ -147,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="", help="write the raw response to this file")
     args = parser.parse_args(argv)
 
-    if not _adb(args.device, "pidof com.nexon.fwar").strip():
+    if not _adb(args.device, "pidof com.nexon.fwar", check=False).strip():
         print("game is not running: launch it before probing", file=sys.stderr)
         return 2
 
@@ -160,6 +162,17 @@ def main(argv: list[str] | None = None) -> int:
     token = secrets.token_hex(8)
     backup_remote = f"/data/local/tmp/fwt_state_{token}.bak"
     resp_remote = f"/data/local/tmp/fwt_resp_{token}.json"
+    backup_created = False
+    restored = False
+
+    def _restore_state() -> str:
+        return _adb(
+            args.device,
+            f"am force-stop com.nexon.fwar; sleep 2; cp {backup_remote} {STATE}; "
+            f"chown $(stat -c %u:%g /data/data/com.nexon.fwar) {STATE}; "
+            f"chmod 600 {STATE}; restorecon {STATE} 2>/dev/null || true; "
+            f"sha256sum {STATE} | cut -c1-24",
+        )
 
     try:
         before = _sha(args.device, STATE)
@@ -171,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"cp {STATE} {backup_remote} && sha256sum {backup_remote} | cut -c1-24",
             ).strip(),
         )
+        backup_created = True
 
         body = _build_request(
             "REQ_START_GAME_GUILD",
@@ -197,21 +211,28 @@ def main(argv: list[str] | None = None) -> int:
         print("state after  :", after)
         if after != before:
             print("state changed -> force-stop + restore backup")
-            print(
-                _adb(
-                    args.device,
-                    f"am force-stop com.nexon.fwar; sleep 2; cp {backup_remote} {STATE}; "
-                    f"chown $(stat -c %u:%g /data/data/com.nexon.fwar) {STATE}; "
-                    f"chmod 600 {STATE}; restorecon {STATE} 2>/dev/null || true; "
-                    f"sha256sum {STATE} | cut -c1-24",
-                ).strip()
-            )
+            print(_restore_state().strip())
         else:
             print("state intact")
+        restored = True
     finally:
-        _adb(args.device, f"rm -f {backup_remote} {resp_remote}")
+        cleanup_ok = True
+        if backup_created and not restored:
+            # The probe failed mid-flight: never delete the backup without
+            # restoring the save first.
+            try:
+                print("probe failed -> restoring save backup", file=sys.stderr)
+                print(_restore_state().strip(), file=sys.stderr)
+            except Exception as exc:
+                cleanup_ok = False
+                print(
+                    f"could not restore backup {backup_remote}: {exc}; leaving it on device",
+                    file=sys.stderr,
+                )
+        if cleanup_ok:
+            with contextlib.suppress(Exception):
+                _adb(args.device, f"rm -f {backup_remote} {resp_remote}")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

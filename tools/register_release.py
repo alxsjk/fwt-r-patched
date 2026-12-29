@@ -79,22 +79,67 @@ def render(entries: list[dict[str, Any]]) -> str:
         "| # | date | version | kind | features | sha256 | bytes | file |",
         "| - | ---- | ------- | ---- | -------- | ------ | ----- | ---- |",
     ]
-    def _md_cell(value: str) -> str:
-        return value.replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+    def _md_cell(value: object) -> str:
+        return (
+            str(value)
+            .replace("\\", "\\\\")
+            .replace("|", "\\|")
+            .replace("`", "'")
+            .replace("\r", " ")
+            .replace("\n", " ")
+        )
 
     for i, entry in enumerate(entries, 1):
         features = _md_cell(", ".join(entry.get("features") or []) or "-")
-        version = _md_cell(str(entry["version"]))
+        version = _md_cell(entry["version"])
+        kind = _md_cell(entry["kind"])
+        date = _md_cell(entry["date"])
+        file_name = _md_cell(entry["file"])
+        sha = _md_cell(str(entry["sha256"])[:16])
         lines.append(
-            f"| {i} | {entry['date']} | {version} | {entry['kind']} | {features} "
-            f"| `{entry['sha256'][:16]}` | {entry['bytes']} | `{entry['file']}` |"
+            f"| {i} | {date} | {version} | {kind} | {features} "
+            f"| `{sha}` | {entry['bytes']} | `{file_name}` |"
         )
     lines.append("")
     for i, entry in enumerate(entries, 1):
         if entry.get("notes"):
-            lines.append(f"- **#{i} {entry['version']}** ({entry['kind']}): {entry['notes']}")
+            version = _md_cell(entry["version"])
+            kind = _md_cell(entry["kind"])
+            notes = _md_cell(entry["notes"])
+            lines.append(f"- **#{i} {version}** ({kind}): {notes}")
     lines.append("")
     return "\n".join(lines)
+
+
+def _write_outputs(entries: list[dict[str, Any]]) -> None:
+    """Writes releases.json and RELEASES.md, rolling back if either replace fails."""
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    registry_text = json.dumps({"releases": entries}, indent=2, ensure_ascii=False) + "\n"
+    table_text = render(entries)
+    reg_tmp = REGISTRY.with_name(REGISTRY.name + ".tmp")
+    tbl_tmp = TABLE.with_name(TABLE.name + ".tmp")
+    old_registry = REGISTRY.read_text(encoding="utf-8") if REGISTRY.exists() else None
+    old_table = TABLE.read_text(encoding="utf-8") if TABLE.exists() else None
+    reg_tmp.write_text(registry_text, encoding="utf-8")
+    tbl_tmp.write_text(table_text, encoding="utf-8")
+    try:
+        reg_tmp.replace(REGISTRY)
+        tbl_tmp.replace(TABLE)
+    except Exception:
+        # Best-effort rollback so an interrupted registration never leaves the
+        # JSON registry and the markdown table out of sync.
+        if old_registry is None:
+            REGISTRY.unlink(missing_ok=True)
+        else:
+            REGISTRY.write_text(old_registry, encoding="utf-8")
+        if old_table is None:
+            TABLE.unlink(missing_ok=True)
+        else:
+            TABLE.write_text(old_table, encoding="utf-8")
+        raise
+    finally:
+        reg_tmp.unlink(missing_ok=True)
+        tbl_tmp.unlink(missing_ok=True)
 
 
 def main() -> None:
@@ -125,6 +170,8 @@ def main() -> None:
     entries = load_registry()
     digest = sha256_of(apk)
     if any(entry["sha256"] == digest for entry in entries):
+        # Self-heal a stale RELEASES.md left by an interrupted earlier run.
+        _write_outputs(entries)
         print(f"already registered (sha256 {digest[:16]})")
         return
 
@@ -140,13 +187,7 @@ def main() -> None:
         "notes": args.notes,
     }
     entries.append(entry)
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    reg_tmp = REGISTRY.with_name(REGISTRY.name + ".tmp")
-    tbl_tmp = TABLE.with_name(TABLE.name + ".tmp")
-    reg_tmp.write_text(json.dumps({"releases": entries}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    reg_tmp.replace(REGISTRY)
-    tbl_tmp.write_text(render(entries), encoding="utf-8")
-    tbl_tmp.replace(TABLE)
+    _write_outputs(entries)
     print(f"registered: {entry['version']} ({entry['kind']}) sha256={digest[:16]}")
 
 

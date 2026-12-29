@@ -21,8 +21,7 @@ from __future__ import annotations
 
 import hashlib
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
+from core.arm64_asm import assemble as _asm
 from core.elf_mapping import read_load_segments, translate_vaddr
 
 # Audited demangler-only cave: FunctionEncoding::printRight (0xB3B608..0xB3BA84)
@@ -49,13 +48,6 @@ FN_OPERATOR_DELETE = 0xB45EE0
 SKILL_COST_TABLE_VADDR = 0x6D39F4
 SKILL_COST_TABLE_BYTES = 0x6778  # 586 rows * 44 bytes (0x2C)
 SKILL_COST_ROW_STRIDE = 0x2C
-
-
-def _asm(source: str, address: int) -> bytes:
-    code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or code is None:
-        raise ValueError(f"Keystone failed to assemble basic_skill_max at {address:#x}")
-    return bytes(code)
 
 
 def _mov64(reg: str, value: int) -> str:

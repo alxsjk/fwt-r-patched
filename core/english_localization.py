@@ -421,7 +421,7 @@ def inspect_english_localization_assets(inner_zip: zipfile.ZipFile) -> tuple[boo
     """Verify ``stringtableenglish.unity3d`` and ``shipyarddataenglish.unity3d``."""
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     checks: list[tuple[str, bool, Callable[[list[dict[str, Any]]], tuple[bool, str]]]] = [
         (STRINGTABLE_EN_ASSET_PATH, False, inspect_stringtable_english_rows),

@@ -17,9 +17,10 @@ and needs no change.  The patch is idempotent and fails closed on unexpected dat
 """
 from __future__ import annotations
 
-import struct
 import zipfile
 from typing import Any
+
+from core.datatable_io import f32 as _f32
 
 TRANSCEND_TABLE_PATH = "files/Resources/datatable/transcendtable.unity3d"
 TRANSCEND_ENCHANT_PATH = "files/Resources/datatable/transcendenchant.unity3d"
@@ -44,10 +45,6 @@ FLOAT_STAT_FIELDS: tuple[str, ...] = (
     "_cadr",
 )
 _FLOAT_TOLERANCE = 1e-6
-
-
-def _f32(value: float) -> float:
-    return float(struct.unpack("<f", struct.pack("<f", value))[0])
 
 
 def _row_key(row: dict[str, Any]) -> tuple[int, int, int, int, int]:
@@ -183,7 +180,7 @@ def prepare_transcend_4_5_star_assets(
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
     """Prepares ``transcendtable.unity3d`` and ``transcendenchant.unity3d`` for 03.31."""
-    from core.alex_rebalance import _save_and_verify_bundle
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     replacements: dict[str, bytes] = {}
     for path, mutator in (
@@ -211,7 +208,7 @@ def prepare_transcend_4_5_star_assets(
 def _load_rows(source: bytes) -> list[dict[str, Any]]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, _key, _iv = _decrypt_datatable(source)
     objects = [o for o in UnityPy.load(clear).objects if o.type.name == "MonoBehaviour"]

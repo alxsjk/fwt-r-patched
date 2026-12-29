@@ -1067,7 +1067,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     try:
         from core.sione_awakening import inspect_sione_awakening
 
-        active = inspect_sione_awakening(so_bytes)
+        active = inspect_sione_awakening(raw_so)
         _feature(
             reports,
             "sione_awakening",
@@ -1082,7 +1082,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     try:
         from core.kitty_awakening import inspect_kitty_awakening
 
-        active = inspect_kitty_awakening(so_bytes)
+        active = inspect_kitty_awakening(raw_so)
         _feature(
             reports,
             "kitty_awakening",
@@ -1159,7 +1159,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     ):
         try:
             _insp = getattr(__import__(_mod, fromlist=[_fn]), _fn)
-            _active = bool(_insp(so_bytes))
+            _active = bool(_insp(raw_so))
             _feature(
                 reports,
                 _key,
@@ -1174,7 +1174,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     try:
         from core.sione_heros_mark import inspect_sione_heros_mark_native
 
-        active = inspect_sione_heros_mark_native(so_bytes)
+        active = inspect_sione_heros_mark_native(raw_so)
         _feature(
             reports,
             "sione_heros_mark",
@@ -1189,7 +1189,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     try:
         from core.kitty_heros_mark import inspect_kitty_heros_mark_native
 
-        active = inspect_kitty_heros_mark_native(so_bytes)
+        active = inspect_kitty_heros_mark_native(raw_so)
         _feature(
             reports,
             "kitty_heros_mark",
@@ -2891,7 +2891,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
 
     # 12a7. Fast inventory expansion (03.30)
     try:
-        active = inspect_fast_inventory_expansion(so_bytes)
+        active = inspect_fast_inventory_expansion(so_bytes, seg_offset)
         _feature(
             reports,
             "fast_inventory_expansion",
@@ -4590,13 +4590,13 @@ def _inspect_apk_resources(
         (
             "set_ticket_completion",
             "Set Selection Ticket Completion (issue #19 standard missing sets)",
-            "Active (19 standard set groups added to 6 ticket lists, 38 rows)",
+            "Active (27 standard set groups added to 6 ticket lists, 54 rows)",
             inspect_set_ticket_completion_assets,
         ),
         (
             "hero_exclusive_set_tickets",
             "Hero-Exclusive Set Ticket Completion (issue #19, opt-in)",
-            "Active (9 hero-exclusive set groups added to 6 ticket lists, 18 rows)",
+            "Active (6 hero-exclusive set groups added to 4 ticket lists, 12 rows)",
             inspect_hero_exclusive_set_tickets_assets,
         ),
         (
@@ -4733,7 +4733,8 @@ def inspect_apk(apk_path: Path | str) -> InspectionReport:
                 manifest = read_manifest_info(zf.read("AndroidManifest.xml"))
                 version_name = manifest.get("versionName")
                 if manifest.get("debuggable") or (
-                    isinstance(version_name, str) and version_name.endswith("-dev")
+                    isinstance(version_name, str)
+                    and re.search(r"(?:^|-)dev(?=$|-)", version_name) is not None
                 ):
                     report.build_identity = "dev"
             except (KeyError, ValueError, IndexError, struct.error):

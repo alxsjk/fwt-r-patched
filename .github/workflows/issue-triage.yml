@@ -77,17 +77,25 @@ jobs:
                       if isinstance(lbl, dict)
                   ]
                   if triage_label.lower() not in labels:
-                      api_fn(
+                      status, _ = api_fn(
                           "POST",
                           f"/repos/{repo}/issues/{issue_number}/labels",
                           {"labels": [triage_label]},
                       )
+                      if not 200 <= status < 300:
+                          raise RuntimeError(f"Adding triage label failed (HTTP {status})")
 
-              _, comments = api_fn(
+              comment_status, comments = api_fn(
                   "GET", f"/repos/{repo}/issues/{issue_number}/comments?per_page=100", None
               )
-              if isinstance(comments, list) and any(
-                  isinstance(item, dict) and MARKER in str(item.get("body") or "")
+              if comment_status != 200 or not isinstance(comments, list):
+                  raise RuntimeError(
+                      f"Could not list issue comments (HTTP {comment_status})"
+                  )
+              if any(
+                  isinstance(item, dict)
+                  and MARKER in str(item.get("body") or "")
+                  and str((item.get("user") or {}).get("login") or "") == "github-actions[bot]"
                   for item in comments
               ):
                   return
@@ -104,11 +112,13 @@ jobs:
                   "- Reminder: never attach or paste copyrighted game binaries (`.apk`, `.so`, `.dex`, `.dat`), "
                   "save files, `.env` cipher keys, or personal IPs/paths.\n"
               )
-              api_fn(
+              status, _ = api_fn(
                   "POST",
                   f"/repos/{repo}/issues/{issue_number}/comments",
                   {"body": comment_body},
               )
+              if not 200 <= status < 300:
+                  raise RuntimeError(f"Posting triage comment failed (HTTP {status})")
 
 
           def main() -> int:

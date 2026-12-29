@@ -18,6 +18,8 @@ import zipfile
 from dataclasses import dataclass
 from typing import Any, cast
 
+from core.arm64_asm import assemble as _asm
+
 AWAKE_SKILL_SLOT_INDEX = 16
 CHARACTER_BUNDLE_PREFIX = "files/Resources/character/player/"
 
@@ -428,15 +430,6 @@ AUTO_AWAKE_EXPECTED_WORDS: tuple[int, int, int, int] = (
     0xF9400E96,  # ldr x22, [x20, #0x18]
     0xB40012B6,  # cbz x22, #0x1a3927c
 )
-
-
-def _asm(source: str, address: int) -> bytes:
-    from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
-    code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or code is None:
-        raise ValueError(f"Keystone failed to assemble at {address:#x}")
-    return bytes(code)
 
 
 def build_awake_auto_cave(

@@ -4,7 +4,7 @@ This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.78. 
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
-`--all` enables the gameplay and localization options in groups 01–08 and 12–15, uses the 50/30/20 summon profile and rune factor 10, and keeps 16 KB alignment. LAN is selected separately. The 70/20/10 profile can replace the default by combining `--all --summon-rates`. For hero limit breaks, `--all` selects the flat cost (`06.09`) unless `--limit-break-cost-tenth` (`06.06`) is passed.
+`--all` enables the gameplay and localization options in groups 01–08, 12–16, uses the 50/30/20 summon profile and rune factor 10, and keeps 16 KB alignment. LAN is selected separately. The 70/20/10 profile can replace the default by combining `--all --summon-rates`. For hero limit breaks, `--all` selects the flat cost (`06.09`) unless `--limit-break-cost-tenth` (`06.06`) is passed.
 
 ## 01 — Campaign, expeditions and modes
 
@@ -54,7 +54,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.07 | Guaranteed +21 to +26 upgrades | `--upgrade-no-fail` | `upgrade_no_fail_above_20` | `var_upgrade_no_fail_above_20` | Yes |
 | 03.08 | One Black Hammer per attempt | `--single-black-hammer` | `single_black_hammer` | `var_single_black_hammer` | Yes |
 | 03.09 | Guaranteed soulgear enchant | `--soulgear-enchant-always` | `soulgear_enchant_always` | `var_soulgear_enchant_always` | Yes |
-| 03.10 | Restore Sacred Lands set | `--sacred-lands-restore` | `sacred_lands_restore` | `var_sacred_lands_restore` | Yes |
+| 03.10 | Restore Sacred Lands set (grade fix + ★6 ticket lists 10003/10006) | `--sacred-lands-restore` | `sacred_lands_restore` | `var_sacred_lands_restore` | Yes |
 | 03.11 | One hammer per equipment tier | `--equipment-tier-upgrades` | `equipment_tier_upgrades` | `var_equipment_tier_upgrades` | Yes |
 | 03.12 | Equipment Guaranteed Enhancement reaches +10 | `--equipment-guaranteed-10` | `equipment_guaranteed_10` | `var_equipment_guaranteed_10` | Yes |
 | 03.13 | Soul Gear Enhance one-click max (+10, total cost) | `--soulgear-enhance-max` | `soulgear_enhance_max` | `var_soulgear_enhance_max` | Yes |
@@ -75,6 +75,10 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.30 | Fast inventory expansion (+100 slots per purchase for 100 crystals): Equipment 1,000 / Monster 600 / Rune 200 / Friend 500 | `--fast-inventory-expansion` | `fast_inventory_expansion` | `var_fast_inventory_expansion` | Yes |
 | 03.31 | Allow 4★ and 5★ equipment to transcend from +15 to +26 (60%/75% stock scaling, issue #18) | `--transcend-4-5-star-26` | `transcend_4_5_star_26` | `var_transcend_4_5_star_26` | Yes |
 | 03.32 | Multi Extraction: add 4★/5★ grade rows and Unique/Legendary quality rows, raise batch cap from 25 to 99 | `--multi-extraction-expanded` | `multi_extraction_expanded` | `var_multi_extraction_expanded` | Yes |
+
+> **Retired ID `03.25`:** reserved for an abandoned attempt to repoint three unused shop rows for
+> Camilla's duplicated crystal pack (which could not be freed safely). Never shipped; do not reuse
+> the ID. Its relevant hero-exclusive sets were folded into `03.20`/`03.22`.
 
 ## 04 — Runes
 
@@ -136,8 +140,9 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 07.14 | Guild Raid mercenary gem bridge (remaps synthetic negative equip_idx so gems apply) | Always on | Built-in fix | None | Always |
 
 07.03 uses the configured weekday hero; if absent or invalid, it keeps the
-selected guild mercenary. A hero without a costume remains valid. Enable 07.14
-(included in `--all`) so socketed gems apply on cloned Guild Raid mercenaries.
+selected guild mercenary. A hero without a costume remains valid. 07.14 is a
+permanent fix (always on, no toggle) so socketed gems apply on cloned Guild Raid
+mercenaries.
 
 ## 08 — Language, network and build
 

@@ -19,6 +19,8 @@ import re
 import zipfile
 from typing import Any
 
+from core.datatable_io import read_source as _read_source
+
 SKILLDATA_PATH_RE = re.compile(r"files/Resources/datatable/skilldata[a-z]*\.unity3d")
 EXPECTED_SKILLDATA_BUNDLES = 8
 
@@ -32,22 +34,12 @@ TARGET_TURN_END = 1
 STOCK_TURN_START = 0
 
 
-def _read_source(
-    archive: zipfile.ZipFile,
-    path: str,
-    existing_replacements: dict[str, bytes] | None,
-) -> bytes:
-    if existing_replacements and path in existing_replacements:
-        return existing_replacements[path]
-    return archive.read(path)
-
-
 def _load_bundle(
     source: bytes, path: str
 ) -> tuple[Any, Any, dict[str, Any], list[dict[str, Any]], str, str]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, key, iv = _decrypt_datatable(source)
     env = UnityPy.load(clear)
@@ -87,7 +79,7 @@ def prepare_endorsi_reflect_assets(
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
     """Patch all eight localized skilldata bundles for the two-turn reflect."""
-    from core.apk_tooling import _encrypt_datatable
+    from core.datatable_io import encrypt_datatable as _encrypt_datatable
 
     paths = sorted(p for p in archive.namelist() if SKILLDATA_PATH_RE.fullmatch(p))
     if len(paths) != EXPECTED_SKILLDATA_BUNDLES:

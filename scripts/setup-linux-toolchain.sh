@@ -16,7 +16,8 @@ JDK_MAJOR="${JDK_MAJOR:-21}"
 JDK_SHA256="${JDK_SHA256:-}"
 BUILD_TOOLS_VERSION="${BUILD_TOOLS_VERSION:-35.0.0}"
 CMDLINE_TOOLS_URL="${CMDLINE_TOOLS_URL:-https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip}"
-CMDLINE_TOOLS_SHA256="${CMDLINE_TOOLS_SHA256:-}"
+# SHA-256 of commandlinetools-linux-11076708_latest.zip (build 11076708, cmdline-tools 12.0).
+CMDLINE_TOOLS_SHA256="${CMDLINE_TOOLS_SHA256:-2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258}"
 
 TMP_DIRS=()
 cleanup() {
@@ -52,23 +53,27 @@ verify_sha256() {
 mkdir -p "$HOME/tools" "$SDK_ROOT/cmdline-tools"
 
 if [ ! -x "$JDK_DIR/bin/java" ]; then
-    echo "Downloading Temurin JDK ${JDK_MAJOR} (${JDK_ARCH})..."
+    echo "Resolving Temurin JDK ${JDK_MAJOR} (${JDK_ARCH})..."
     tmp="$(mktemp -d)"
     TMP_DIRS+=("$tmp")
+    # Resolve the release link and checksum from a single Adoptium manifest
+    # response, so the downloaded archive is verified against the checksum of
+    # the same immutable release asset (no mutable "latest" TOCTOU window).
     curl --proto '=https' --tlsv1.2 -L --fail --silent --show-error \
-        -o "$tmp/jdk.tar.gz" \
-        "https://api.adoptium.net/v3/binary/latest/${JDK_MAJOR}/ga/linux/${JDK_ARCH}/jdk/hotspot/normal/eclipse"
+        -o "$tmp/jdk.json" \
+        "https://api.adoptium.net/v3/assets/latest/${JDK_MAJOR}/hotspot?architecture=${JDK_ARCH}&image_type=jdk&os=linux&vendor=eclipse"
+    jdk_url="$(awk -F'"' '/"link":/ { print $4; exit }' "$tmp/jdk.json")"
     expected_jdk_sha="$JDK_SHA256"
     if [ -z "$expected_jdk_sha" ]; then
-        curl --proto '=https' --tlsv1.2 -L --fail --silent --show-error \
-            -o "$tmp/jdk.sha256" \
-            "https://api.adoptium.net/v3/checksum/latest/${JDK_MAJOR}/ga/linux/${JDK_ARCH}/jdk/hotspot/normal/eclipse"
-        expected_jdk_sha="$(awk 'NR == 1 { print $1 }' "$tmp/jdk.sha256")"
+        expected_jdk_sha="$(awk -F'"' '/"checksum":/ { print $4; exit }' "$tmp/jdk.json")"
     fi
-    if [ -z "$expected_jdk_sha" ]; then
-        echo "ERROR: could not obtain expected SHA-256 for Temurin JDK ${JDK_MAJOR}" >&2
+    if [ -z "$jdk_url" ] || [ -z "$expected_jdk_sha" ]; then
+        echo "ERROR: could not resolve Temurin JDK ${JDK_MAJOR} release URL or SHA-256" >&2
         exit 1
     fi
+    echo "Downloading Temurin JDK ${JDK_MAJOR} (${JDK_ARCH})..."
+    curl --proto '=https' --tlsv1.2 -L --fail --silent --show-error \
+        -o "$tmp/jdk.tar.gz" "$jdk_url"
     verify_sha256 "$tmp/jdk.tar.gz" "$expected_jdk_sha"
     mkdir -p "$HOME/tools/jdk-${JDK_MAJOR}"
     tar -xzf "$tmp/jdk.tar.gz" -C "$HOME/tools/jdk-${JDK_MAJOR}" --strip-components=1
@@ -102,5 +107,5 @@ yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
 
 echo "--- toolchain ---"
 "$SDK_ROOT/build-tools/${BUILD_TOOLS_VERSION}/zipalign" 2>&1 | head -n 1 || true
-"$SDK_ROOT/platform-tools/adb" version | head -n 1
-java -version 2>&1 | head -n 1
+"$SDK_ROOT/platform-tools/adb" version 2>&1 | head -n 1 || true
+java -version 2>&1 | head -n 1 || true

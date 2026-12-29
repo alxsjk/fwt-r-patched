@@ -117,7 +117,18 @@ def test_costume_shop_discount_apply_idempotent_and_preserves_zero() -> None:
     assert apply_costume_shop_discount(sample) == 0
 
 
-def test_daily_reset_battle_fix_apply_and_capstone() -> None:
+def test_daily_reset_battle_fix_apply_and_capstone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+
+    from core import daily_reset_battle_fix as drbf
+
+    monkeypatch.setattr(
+        drbf,
+        "STOCK_CAVE_SHA256",
+        hashlib.sha256(bytes(DAILY_RESET_CAVE_SIZE)).hexdigest(),
+    )
     entries = [(DAILY_RESET_CAVE_VADDR, b"\x00" * DAILY_RESET_CAVE_SIZE)] + [
         (s.vaddr, s.original) for s in DAILY_RESET_FIX_SITES
     ]
@@ -232,9 +243,14 @@ def test_daily_reset_unicorn_non_result_caller_rejects_stale_period() -> None:
     assert mu.reg_read(UC_ARM64_REG_PC) == GR_PERIOD_REJECT
 
 
-def test_max_stamina_999k_apply_inspect_and_unicorn() -> None:
+def test_max_stamina_999k_apply_inspect_and_unicorn(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+
     from unicorn.arm64_const import UC_ARM64_REG_X1, UC_ARM64_REG_X2, UC_ARM64_REG_X3
 
+    from core import max_stamina_999k as ms999k
     from core.max_stamina_999k import (
         CAVE_SIZE,
         CAVE_VADDR,
@@ -246,6 +262,12 @@ def test_max_stamina_999k_apply_inspect_and_unicorn() -> None:
         apply_max_stamina_999k,
         build_max_stamina_999k_cave,
         inspect_max_stamina_999k,
+    )
+
+    monkeypatch.setattr(
+        ms999k,
+        "STOCK_CAVE_SHA256",
+        hashlib.sha256(bytes(CAVE_SIZE)).hexdigest(),
     )
 
     buf, offsets = _synthetic_buf([

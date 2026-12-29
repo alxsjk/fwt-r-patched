@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 import struct
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -24,10 +25,13 @@ from elftools.elf.sections import SymbolTableSection
 from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
 from core.core_patches import REFERENCE_SO_SHA256
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
 _ALEX_FIVE = 0x130185
 _ALEX_SIX = 0x130186
 _CANDIDATE_SKILL = 0x100185
-
 
 def _rows(archive: zipfile.ZipFile, name: str) -> list[dict[str, Any]]:
     path = f"files/Resources/datatable/{name}.unity3d"
@@ -39,7 +43,6 @@ def _rows(archive: zipfile.ZipFile, name: str) -> list[dict[str, Any]]:
     if not result:
         raise ValueError(f"No rows found in {path}")
     return result
-
 
 def analyze(resources: Path) -> dict[str, Any]:
     """Report candidate IDs, Alex's evolution gap and Guild Raid boss flags."""
@@ -98,7 +101,6 @@ def analyze(resources: Path) -> dict[str, Any]:
             "_skillId", "_skillNo", "_castFxPrefeb", "_finishSound0", "_damagedFrame0"
         )},
     }
-
 
 def probe_roundtrip(resources: Path) -> dict[str, int]:
     """Exercise experimental Unity table shape entirely in memory.
@@ -167,7 +169,6 @@ def probe_roundtrip(resources: Path) -> dict[str, int]:
             result[name] = len(decoded_rows)
     return result
 
-
 def audit_animation(resources: Path, *, probe: bool = False) -> dict[str, Any]:
     """List animation clips and serialized template keys without modifying assets."""
     with zipfile.ZipFile(resources) as archive:
@@ -228,7 +229,6 @@ def audit_animation(resources: Path, *, probe: bool = False) -> dict[str, Any]:
             raise ValueError("Animation alias did not survive the in-memory round-trip")
         report["in_memory_alias_roundtrip"] = True
     return report
-
 
 def analyze_server(server: Path) -> dict[str, Any]:
     """Audit reference rule pointers and adjacent relocations without mutation."""
@@ -349,7 +349,6 @@ def analyze_server(server: Path) -> dict[str, Any]:
                                                        for addr in relocations),
                 "writable_segment_extension_candidate": extension}
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resources", required=True, type=Path, help="Original resource ZIP")
@@ -462,7 +461,6 @@ def main() -> None:
                 and row.get("_useParameterKind") == 5][:12],
         }
     print(json.dumps(report, ensure_ascii=False, indent=2))
-
 
 if __name__ == "__main__":
     main()

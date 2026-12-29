@@ -48,6 +48,9 @@ ARK_SERVER_CAVE_SIZE = 816
 ARK_SERVER_CAVE_STOCK_SHA256 = (
     "e85b3a5f442ac5dbe8a5f6445e989f65b0c662f543d28afff6758e5f1205e1e3"
 )
+# Single-request RW scratch in the loader-mapped tail of page 0xBE6000;
+# only 948 bytes remain before the 4 KB page boundary 0xBE7000 (no lock: the
+# embedded server is single-threaded).  See docs/CODE_CAVES.md.
 ARK_SERVER_SCRATCH_VADDR = 0xBE6BC0
 ARK_SERVER_SCRATCH_SIZE = 140
 

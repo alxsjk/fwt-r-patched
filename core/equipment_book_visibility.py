@@ -98,7 +98,7 @@ def prepare_equipment_book_visibility_assets(
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
     """Prepares ``equiphidetable.unity3d`` for feature 03.21."""
-    from core.alex_rebalance import _save_and_verify_bundle
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     if EQUIP_HIDE_PATH not in archive.namelist():
         raise ValueError(f"missing {EQUIP_HIDE_PATH} in the resource archive")
@@ -116,7 +116,7 @@ def prepare_equipment_book_visibility_assets(
 def _load_rows(source: bytes) -> list[dict[str, Any]]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, _key, _iv = _decrypt_datatable(source)
     objects = [o for o in UnityPy.load(clear).objects if o.type.name == "MonoBehaviour"]

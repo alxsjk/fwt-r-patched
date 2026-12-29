@@ -16,8 +16,6 @@ from __future__ import annotations
 import hashlib
 import struct
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
 from core.alex_awakening_client import (
     IL2CPP_BASE_CACHE,
     ORIG_LATE_LOG_FN,
@@ -56,6 +54,7 @@ from core.alex_awakening_native import (
 from core.alex_awakening_native import (
     _ID_CAVE as ALEX_ID_CAVE,
 )
+from core.arm64_asm import assemble as _asm
 from core.elf_mapping import read_load_segments, translate_vaddr
 from core.sione_awakening_native import (
     ALEX_AWAKE_SKILL_ID,
@@ -116,13 +115,6 @@ _COST_HOOK_VADDR = 0x800E00
 _ALEX_CLIENT_CAVE_START = 0xB2EA8C
 _ALEX_ANIM_HOOK_WORDS = (0x97ED3170, 0x36000060, 0x321C03E0, 0x14000018)
 _ALEX_CASTING_HOOK_WORDS = (0x940BA5E9, 0xF9400A76, 0xB40018B6, 0x36000C80)
-
-
-def _asm(source: str, address: int) -> bytes:
-    code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or code is None:
-        raise ValueError(f"Keystone failed to assemble at {address:#x}")
-    return bytes(code)
 
 
 def _constant(reg: str, value: int) -> str:

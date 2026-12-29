@@ -26,8 +26,7 @@ from __future__ import annotations
 
 import hashlib
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
+from core.arm64_asm import assemble as _asm
 from core.elf_mapping import read_load_segments, translate_vaddr
 
 # Audited demangler-only cave: FoldExpr::printLeft (0xB37724..0xB37B4C)
@@ -66,13 +65,6 @@ COS_UPG_COST_PATCH = bytes.fromhex("e8031faa")  # mov x8, xzr
 COS_UPG_WRITE_SITE = 0xA1BA50
 COS_UPG_WRITE_STOCK = bytes.fromhex("b6060091")  # add x22, x21, #1
 COS_UPG_WRITE_PATCH = bytes.fromhex("b60080d2")  # mov x22, #5
-
-
-def _asm(source: str, address: int) -> bytes:
-    code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or code is None:
-        raise ValueError(f"Keystone failed to assemble soulgear_costume_max at {address:#x}")
-    return bytes(code)
 
 
 def build_soulgear_enhance_cost_cave() -> bytes:

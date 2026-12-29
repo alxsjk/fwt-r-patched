@@ -14,8 +14,11 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import os
 import shutil
+import stat
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -37,9 +40,14 @@ EXCLUDE_DIRS = {
     ".ruff_cache",
     ".mypy_cache",
     ".gemini",
+    ".specify",
+    ".commandcode",
     "backups",
     "keystore",
     "dist",
+    "htmlcov",
+    "output",
+    "source",
 }
 
 EXCLUDE_EXTENSIONS = {
@@ -67,6 +75,11 @@ EXCLUDE_EXTENSIONS = {
     ".orig",
     ".swp",
     ".env",
+    ".unity3d",
+    ".bin",
+    ".asm",
+    ".pcap",
+    ".coverage",
 }
 
 _FIXED_DATE = (1980, 1, 1, 0, 0, 0)
@@ -88,7 +101,8 @@ def _add_file(zf: zipfile.ZipFile, path: Path, arcname: str, *, stored: bool = F
     """Adds a member with a stable timestamp (reproducible archive hashes)."""
     info = zipfile.ZipInfo(arcname, date_time=_FIXED_DATE)
     info.create_system = 3
-    info.external_attr = 0o644 << 16
+    mode = 0o755 if path.stat().st_mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH) else 0o644
+    info.external_attr = (0o100000 | mode) << 16
     info.compress_type = zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED
     with path.open("rb") as src, zf.open(info, "w") as dst:
         shutil.copyfileobj(src, dst, length=8 * 1024 * 1024)
@@ -129,8 +143,13 @@ def build_suite_zip(
     if missing:
         sys.exit(f"[ERROR] Required distribution files are missing: {', '.join(missing)}")
 
-    temporary = output_path.with_name(output_path.name + ".tmp")
-    temporary.unlink(missing_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        dir=str(output_path.parent),
+        prefix=f".{output_path.name}.",
+        suffix=".tmp",
+    )
+    os.close(fd)
+    temporary = Path(tmp_name)
     print(f"Creating distribution archive: {output_path.name}")
     try:
         with zipfile.ZipFile(
@@ -149,7 +168,11 @@ def build_suite_zip(
                     rel_parts = p.relative_to(folder_path).parts
                     if any(part in EXCLUDE_DIRS for part in rel_parts):
                         continue
-                    if p.suffix.lower() in EXCLUDE_EXTENSIONS or p.name.lower().endswith(".local.json"):
+                    if (
+                        p.suffix.lower() in EXCLUDE_EXTENSIONS
+                        or p.name.lower().endswith(".local.json")
+                        or p.name == ".coverage"
+                    ):
                         continue
                     if p.name == ".env" or (p.name.startswith(".env.") and p.name != ".env.example"):
                         continue
@@ -219,8 +242,13 @@ def stage_apk_only(output_path: Path) -> None:
 
     if output_path.resolve() != patched_apk.resolve():
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_out = output_path.with_name(output_path.name + ".tmp")
-        tmp_out.unlink(missing_ok=True)
+        fd, tmp_name = tempfile.mkstemp(
+            dir=str(output_path.parent),
+            prefix=f".{output_path.name}.",
+            suffix=".tmp",
+        )
+        os.close(fd)
+        tmp_out = Path(tmp_name)
         try:
             shutil.copy2(patched_apk, tmp_out)
             tmp_out.replace(output_path)
@@ -263,7 +291,10 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.apk_only:
-        out = versioned_output_path(args.output or default_patched_apk_path(), dev=False)
+        requested = args.output or default_patched_apk_path()
+        # Check the dev marker before versioned_output_path() strips it.
+        _refuse_dev_build(requested)
+        out = versioned_output_path(requested, dev=False)
         stage_apk_only(out)
     else:
         out = versioned_output_path(

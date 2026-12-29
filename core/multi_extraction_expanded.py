@@ -264,7 +264,7 @@ def inspect_multi_extraction_expanded_assets(
     """
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     details: list[str] = []
     for asset_path in (STRINGTABLE_KR_ASSET_PATH, STRINGTABLE_EN_ASSET_PATH):

@@ -47,6 +47,11 @@ from core.alex_awakening_client import (
     RVA_ICHAR_ASSET_TYPEINFO_SLOT,
 )
 from core.alex_heros_mark import ALEX_MARK_SERVER_CAVE_VADDR, KIDS_HOOK_SITES
+from core.arm64_asm import assemble as _asm
+from core.arm64_asm import branch_target as _branch_target
+from core.datatable_io import f32 as _f32
+from core.datatable_io import patch_single_table as _patch_table
+from core.datatable_io import read_source as _read_source
 from core.elf_mapping import read_load_segments, translate_vaddr
 from core.kitty_awakening_assets import KITTY_AWAKE_SKILL_ID
 from core.sione_heros_mark import SIONE_MARK_SERVER_CAVE_VADDR
@@ -120,62 +125,8 @@ CHARACTER_ASSET_OFFSET = 0x28
 SKILL_ATTACK_TYPE_COUNTER = 3  # SkillAttackType.Counter in CastPowerInfo.attackType (+0x40)
 
 
-def _f32(value: float) -> float:
-    return float(struct.unpack("<f", struct.pack("<f", value))[0])
-
-
-def _asm(source: str, base_addr: int) -> bytes:
-    from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
-    ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
-    encoding, _ = ks.asm(source, base_addr)
-    if encoding is None:
-        raise RuntimeError(f"Keystone failed to assemble at {base_addr:#x}")
-    return bytes(encoding)
-
-
 def _adr_pair(reg: str, addr: int) -> str:
     return f"adrp {reg}, {addr & ~0xFFF}\n        add {reg}, {reg}, #{addr & 0xFFF}"
-
-
-def _read_source(
-    archive: zipfile.ZipFile,
-    path: str,
-    existing_replacements: dict[str, bytes] | None,
-) -> bytes:
-    if existing_replacements and path in existing_replacements:
-        return existing_replacements[path]
-    return archive.read(path)
-
-
-def _patch_table(source: bytes, path: str, mutate_fn: Any) -> bytes:
-    import UnityPy
-
-    from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
-
-    clear, key, iv = _decrypt_datatable(source)
-    env = UnityPy.load(clear)
-    objects = [obj for obj in env.objects if obj.type.name == "MonoBehaviour"]
-    if len(objects) != 1:
-        raise ValueError(f"Unexpected MonoBehaviour count in {path}: {len(objects)}")
-    obj = objects[0]
-    tree = obj.read_typetree()
-    rows: list[dict[str, Any]] = tree.get("_data") or []
-    expected_rows = mutate_fn(rows, path)
-    obj.save_typetree(tree)
-    raw_saved = bytes(getattr(env.file, "save")(packer="original"))  # noqa: B009
-    encoded = _encrypt_datatable(raw_saved, key, iv)
-
-    decoded, _, _ = _decrypt_datatable(encoded)
-    round_rows = [
-        row
-        for o in UnityPy.load(decoded).objects
-        if o.type.name == "MonoBehaviour"
-        for row in (o.read_typetree().get("_data") or [])
-    ]
-    if round_rows != expected_rows:
-        raise ValueError(f"Round-trip mismatch in {path}")
-    return encoded
 
 
 def _mutate_soulgear(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
@@ -757,19 +708,45 @@ KITTY_MARK_CLIENT_CAVE_SIZE = len(_CLIENT_CAVE)
 
 
 def apply_kitty_heros_mark_native(reference: bytes, patched: bytes) -> bytes:
-    """Install Kitty's Hero's Mark server kIds hooks and Lv 10 Lava client hook."""
+    """Install Kitty's Hero's Mark server kIds hooks and Lv 10 Lava client hook.
+
+    Idempotent: an already-patched binary is validated and returned unchanged.
+    """
     if len(reference) != len(patched):
         raise ValueError("Unexpected patched server length")
     ref_loads = read_load_segments(reference)
     loads = read_load_segments(patched)
 
-    # Verify Kitty's cave region is untouched
+    # Verify Kitty's cave region is untouched (or already carries our stubs)
     cave_off = translate_vaddr(loads, KITTY_MARK_CAVE_START, KITTY_MARK_CAVE_SIZE)
     ref_cave_off = translate_vaddr(ref_loads, KITTY_MARK_CAVE_START, KITTY_MARK_CAVE_SIZE)
-    if patched[cave_off : cave_off + KITTY_MARK_CAVE_SIZE] != reference[ref_cave_off : ref_cave_off + KITTY_MARK_CAVE_SIZE]:
+    client_off = translate_vaddr(loads, KITTY_MARK_CLIENT_CAVE_VADDR, KITTY_MARK_CLIENT_CAVE_SIZE)
+    late_off = translate_vaddr(loads, KITTY_MARK_LATE_HOOK_SITE, 4)
+
+    if bytes(patched[cave_off : cave_off + KITTY_MARK_CAVE_SIZE]) != reference[ref_cave_off : ref_cave_off + KITTY_MARK_CAVE_SIZE]:
+        already = (
+            bytes(patched[late_off : late_off + 4]) == _CLIENT_BL
+            and bytes(patched[client_off : client_off + KITTY_MARK_CLIENT_CAVE_SIZE]) == _CLIENT_CAVE
+        )
+        for idx, (site_va, reg, found_va, _not_found_va) in enumerate(KIDS_HOOK_SITES):
+            stub_va = KITTY_MARK_SERVER_CAVE_VADDR + idx * KITTY_MARK_SERVER_STUB_SIZE
+            site_off = translate_vaddr(loads, site_va, 4)
+            if bytes(patched[site_off : site_off + 4]) != _asm(f"b {stub_va:#x}", site_va):
+                already = False
+                break
+            stub_off = cave_off + idx * KITTY_MARK_SERVER_STUB_SIZE
+            existing = bytes(patched[stub_off : stub_off + KITTY_MARK_SERVER_STUB_SIZE])
+            miss_target = _branch_target(
+                struct.unpack_from("<I", existing, KITTY_MARK_SERVER_STUB_SIZE - 8)[0],
+                stub_va + KITTY_MARK_SERVER_STUB_SIZE - 8,
+            )
+            if existing != _kitty_stub(reg, found_va, miss_target, stub_va):
+                already = False
+                break
+        if already:
+            return bytes(patched)
         raise ValueError("Kitty Hero's Mark cave region overlaps an existing patch")
 
-    late_off = translate_vaddr(loads, KITTY_MARK_LATE_HOOK_SITE, 4)
     if patched[late_off : late_off + 4] != KITTY_MARK_LATE_HOOK_ORIGINAL:
         raise ValueError(
             f"Unexpected instruction at {KITTY_MARK_LATE_HOOK_SITE:#x} for Kitty Hero's Mark: "
@@ -778,8 +755,6 @@ def apply_kitty_heros_mark_native(reference: bytes, patched: bytes) -> bytes:
 
     result = bytearray(patched)
     cave_chunks: list[bytes] = []
-    sg_lo = KITTY_MARK_SOULGEAR_ID & 0xFFFF
-    sg_hi = (KITTY_MARK_SOULGEAR_ID >> 16) & 0xFFFF
 
     for idx, (site_va, reg, found_va, not_found_va) in enumerate(KIDS_HOOK_SITES):
         stub_va = KITTY_MARK_SERVER_CAVE_VADDR + idx * KITTY_MARK_SERVER_STUB_SIZE
@@ -800,27 +775,31 @@ def apply_kitty_heros_mark_native(reference: bytes, patched: bytes) -> bytes:
         else:
             raise ValueError(f"Unexpected kIds hook instruction at {site_va:#x}: {cur_word.hex()}")
 
-        stub_src = (
-            f"movz x10, #{sg_lo:#x}\n"
-            f"movk x10, #{sg_hi:#x}, lsl #16\n"
-            f"cmp x10, {reg}\n"
-            f"b.ne not_found\n"
-            f"mov x8, xzr\n"
-            f"b {found_va:#x}\n"
-            f"not_found:\n"
-            f"b {miss_target:#x}\n"
-        )
-        stub = (_asm(stub_src, stub_va) + b"\x1f\x20\x03\xd5" * 8)[:KITTY_MARK_SERVER_STUB_SIZE]
-        cave_chunks.append(stub)
+        cave_chunks.append(_kitty_stub(reg, found_va, miss_target, stub_va))
         result[site_off : site_off + 4] = _asm(f"b {stub_va:#x}", site_va)
 
     srv_bytes = b"".join(cave_chunks)
     result[cave_off : cave_off + len(srv_bytes)] = srv_bytes
 
-    client_off = translate_vaddr(loads, KITTY_MARK_CLIENT_CAVE_VADDR, KITTY_MARK_CLIENT_CAVE_SIZE)
     result[client_off : client_off + KITTY_MARK_CLIENT_CAVE_SIZE] = _CLIENT_CAVE
     result[late_off : late_off + 4] = _CLIENT_BL
     return bytes(result)
+
+
+def _kitty_stub(reg: str, found_va: int, miss_target: int, stub_va: int) -> bytes:
+    sg_lo = KITTY_MARK_SOULGEAR_ID & 0xFFFF
+    sg_hi = (KITTY_MARK_SOULGEAR_ID >> 16) & 0xFFFF
+    stub_src = (
+        f"movz x10, #{sg_lo:#x}\n"
+        f"movk x10, #{sg_hi:#x}, lsl #16\n"
+        f"cmp x10, {reg}\n"
+        f"b.ne not_found\n"
+        f"mov x8, xzr\n"
+        f"b {found_va:#x}\n"
+        f"not_found:\n"
+        f"b {miss_target:#x}\n"
+    )
+    return (_asm(stub_src, stub_va) + b"\x1f\x20\x03\xd5" * 8)[:KITTY_MARK_SERVER_STUB_SIZE]
 
 
 def inspect_kitty_heros_mark_native(data: bytes | bytearray) -> bool:
@@ -843,7 +822,7 @@ def inspect_kitty_heros_mark_assets(archive: zipfile.ZipFile) -> bool:
     """Verify all 40 Kitty Hero's Mark datatables inside a patched resources zip."""
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     def _rows(path: str) -> list[dict[str, Any]]:
         clear, _, _ = _decrypt_datatable(archive.read(path))

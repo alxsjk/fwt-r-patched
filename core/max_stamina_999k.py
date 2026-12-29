@@ -23,10 +23,11 @@ replays ``adrp x1, #0x2ab000`` before returning.
 
 from __future__ import annotations
 
+import hashlib
 import struct
 from collections.abc import Callable
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+from core.arm64_asm import assemble as _asm
 
 LATE_HOOK_SITE = 0xAB3360
 LATE_HOOK_ORIGINAL = bytes.fromhex("c1bfff90")  # adrp x1, #0x2ab000
@@ -35,6 +36,7 @@ IL2CPP_BASE_CACHE = 0xBE3798
 
 CAVE_VADDR = 0xB35960
 CAVE_MAX_SIZE = 0x364  # 0xB35960..0xB35CC4 (868 B inside FloatLiteralImpl::printLeft)
+STOCK_CAVE_SHA256 = "8210609afb5b40935cb11805d8ab2b3a8dcfb56364c0070ff43983759202ece7"
 
 # (rva, expected_word, replacement_word)
 STAMINA_CAP_PATCH_TABLE: tuple[tuple[int, int, int], ...] = (
@@ -46,14 +48,6 @@ STAMINA_CAP_PATCH_TABLE: tuple[tuple[int, int, int], ...] = (
     (0x0162545C, 0x528EA629, 0x52A00209),  # mov w9, #0x7531 -> mov w9, #0x100000
     (0x01626F64, 0x528EA629, 0x52A00209),
 )
-
-
-def _asm(src: str, base: int) -> bytes:
-    ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
-    enc, _ = ks.asm(src, base)
-    if enc is None:
-        raise RuntimeError(f"Keystone failed to assemble at 0x{base:x}")
-    return bytes(enc)
 
 
 def build_max_stamina_999k_cave() -> tuple[bytes, bytes]:
@@ -117,7 +111,9 @@ def build_max_stamina_999k_cave() -> tuple[bytes, bytes]:
     return hook_bl, blob
 
 
-CAVE_SIZE = len(build_max_stamina_999k_cave()[1])
+# Deterministic length of build_max_stamina_999k_cave()[1] (kept literal so
+# importing the module never assembles code or imports Keystone).
+CAVE_SIZE = 212
 
 
 def apply_max_stamina_999k(
@@ -136,6 +132,11 @@ def apply_max_stamina_999k(
     if cur_hook != LATE_HOOK_ORIGINAL and cur_hook != hook_bl:
         raise ValueError(
             f"Unexpected instruction at 0x{LATE_HOOK_SITE:x} (max_stamina_999k): {cur_hook.hex()}"
+        )
+    if cur_cave != cave_blob and hashlib.sha256(cur_cave).hexdigest() != STOCK_CAVE_SHA256:
+        raise ValueError(
+            f"Unexpected bytes in max_stamina_999k cave at 0x{CAVE_VADDR:x}; "
+            "refusing to overwrite an unknown patch"
         )
 
     buf[cave_off : cave_off + len(cave_blob)] = cave_blob

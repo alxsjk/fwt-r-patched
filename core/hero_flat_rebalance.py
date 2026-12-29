@@ -425,7 +425,7 @@ def _paths(locale: str) -> list[str]:
 def prepare_hero_flat_assets(
     archive: zipfile.ZipFile, existing_replacements: dict[str, bytes]
 ) -> dict[str, bytes]:
-    from core.alex_rebalance import _save_and_verify_bundle
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     output: dict[str, bytes] = {}
     for locale in LANGUAGES:

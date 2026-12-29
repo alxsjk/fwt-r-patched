@@ -8,7 +8,9 @@ installed into libil2cpp.so after AppSealing finalization by chaining from
 from __future__ import annotations
 
 import struct
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
 from unicorn import UC_ARCH_ARM64, UC_HOOK_CODE, UC_MODE_ARM, Uc
@@ -33,6 +35,10 @@ from unicorn.arm64_const import (
     UC_ARM64_REG_X24,
     UC_ARM64_REG_X29,
 )
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 SKILL_ID = 0x100185
 
@@ -89,14 +95,12 @@ RVA_PLAYER_AI_ATTACK_CONT = 0x18EB114
 RVA_PLAYER_AI_ATTACK_RETURN = 0x18EB5CC
 RVA_PLAYER_AI_ATTACK_NULL = 0x18EB5E4
 
-
 @dataclass(frozen=True)
 class ClientHookSpec:
     name: str
     rva: int
     expected_words: tuple[int, int, int, int]
     label: str
-
 
 CLIENT_HOOKS: tuple[ClientHookSpec, ...] = (
     ClientHookSpec(
@@ -155,7 +159,6 @@ CLIENT_HOOKS: tuple[ClientHookSpec, ...] = (
     ),
 )
 
-
 def _mov32(reg: str, value: int) -> str:
     lo = value & 0xFFFF
     hi = (value >> 16) & 0xFFFF
@@ -163,7 +166,6 @@ def _mov32(reg: str, value: int) -> str:
     if hi:
         lines.append(f"movk {reg}, #{hi:#x}, lsl #16")
     return "\n        ".join(lines)
-
 
 def _add_rva(dst: str, base_reg: str, rva: int) -> str:
     # AArch64 add supports 12-bit imm optionally shifted by 12; build safely via scratch x17
@@ -183,19 +185,16 @@ def _add_rva(dst: str, base_reg: str, rva: int) -> str:
         raise ValueError("base_reg cannot be x17")
     return "\n        ".join((_mov32("w17", rva), f"add {dst}, {base_reg}, w17, uxtw"))
 
-
 def _asm(source: str, address: int) -> bytes:
     code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
     if not count or code is None:
         raise ValueError(f"Keystone failed to assemble at {address:#x}")
     return bytes(code)
 
-
 def _load_il2cpp_base(reg: str) -> str:
     page = IL2CPP_BASE_CACHE & ~0xFFF
     off = IL2CPP_BASE_CACHE & 0xFFF
     return f"adrp {reg}, {page:#x}\n        ldr {reg}, [{reg}, #{off:#x}]"
-
 
 def _check_skill_id_eq_candidate(skill_reg: str, tmp_reg: str, fail_label: str) -> str:
     return f"""
@@ -206,7 +205,6 @@ def _check_skill_id_eq_candidate(skill_reg: str, tmp_reg: str, fail_label: str) 
         {_mov32("w16", SKILL_ID)}
         cmp w17, w16
         b.ne {fail_label}"""
-
 
 def assemble_client_cave() -> tuple[bytes, bytes]:
     """Build (late_branch_4B, client_cave_bytes) for libfwt_local_server.so."""
@@ -929,13 +927,13 @@ def assemble_client_cave() -> tuple[bytes, bytes]:
         raise ValueError("Unexpected late branch size")
     return late_branch, cave_bytes
 
-
 def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
              diagnostics: bool = True) -> None:
     """Emulate the installer and client hooks at a chosen ASLR base."""
     if diagnostics:
         late_branch, cave_bytes = assemble_client_cave()
     else:
+
         from core.alex_awakening_client import assemble_client_cave as release_client_cave
 
         late_branch, cave_bytes = release_client_cave()
@@ -1521,7 +1519,6 @@ def exercise(base: int = 0x4000000000, *, failed_hook: int | None = None,
         f"Alex skill client cave ({len(cave_bytes)} B / {CLIENT_CAVE_END - CLIENT_CAVE_START} B) "
         f"and all {len(CLIENT_HOOKS)} hooks passed in Unicorn at {base:#x}."
     )
-
 
 if __name__ == "__main__":
     exercise(base=0)

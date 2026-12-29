@@ -51,9 +51,10 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
+from functools import lru_cache
+from typing import Any
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
+from core.arm64_asm import assemble as _asm
 from core.elf_mapping import read_load_segments, translate_vaddr
 
 # Cave inside itanium_demangle::AbstractManglingParser::parseUnresolvedName(bool)
@@ -109,14 +110,6 @@ HOOK_B_EXPECTED_WORDS: tuple[int, int, int, int] = (
 # ARM64 instructions emitted into replay buffers and client stubs
 INSN_LDR_X16_PC8 = 0x58000050  # ldr x16, #8
 INSN_BR_X16 = 0xD61F0200       # br x16
-
-
-def _asm(src: str, base: int) -> bytes:
-    ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
-    enc, _ = ks.asm(src, base)
-    if enc is None:
-        raise RuntimeError(f"Keystone failed to assemble at 0x{base:x}")
-    return bytes(enc)
 
 
 def _adr_pair(reg: str, addr: int) -> str:
@@ -617,10 +610,27 @@ def build_story_skip_button_cave() -> tuple[bytes, bytes, dict[str, int]]:
     return hook_bl, cave_bytes, layout
 
 
-_CACHED_BL, _CACHED_CAVE, LAYOUT = build_story_skip_button_cave()
-CAVE_SIZE = len(_CACHED_CAVE)
-CAVE_SHA256 = hashlib.sha256(_CACHED_CAVE).hexdigest()
-INSTALLER_ENTRY_VADDR = LAYOUT["installer_entry_vaddr"]
+@lru_cache(maxsize=1)
+def _cached_cave() -> tuple[bytes, bytes, dict[str, int], str]:
+    """Build and cache the cave lazily (import must not require Keystone)."""
+    hook_bl, cave_bytes, layout = build_story_skip_button_cave()
+    return hook_bl, cave_bytes, layout, hashlib.sha256(cave_bytes).hexdigest()
+
+
+# Deterministic cave size; avoids assembling at import time.
+CAVE_SIZE = 1484
+# SHA-256 of the stock bytes in the dead function body replaced by the cave.
+STOCK_CAVE_SHA256 = "49c2aa3be28cac20df8a000dfbb53d8e90f1c27d6c6ff03d7af3bece265fea65"
+
+
+def __getattr__(name: str) -> Any:
+    if name == "CAVE_SHA256":
+        return _cached_cave()[3]
+    if name == "INSTALLER_ENTRY_VADDR":
+        return _cached_cave()[2]["installer_entry_vaddr"]
+    if name == "LAYOUT":
+        return _cached_cave()[2]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def apply_story_skip_button(
@@ -634,21 +644,26 @@ def apply_story_skip_button(
             return translate_vaddr(segs, va)
         vaddr_to_offset = _resolve
 
+    cached_bl, cached_cave, _layout, _sha = _cached_cave()
     hook_off = vaddr_to_offset(LATE_HOOK_SITE)
     cave_off = vaddr_to_offset(CAVE_VADDR)
     cur_hook = bytes(buf[hook_off : hook_off + 4])
     cur_cave = bytes(buf[cave_off : cave_off + CAVE_SIZE])
 
-    if cur_hook == _CACHED_BL and cur_cave == _CACHED_CAVE:
+    if cur_hook == cached_bl and cur_cave == cached_cave:
         return 0
     if cur_hook != LATE_HOOK_ORIGINAL:
         raise RuntimeError(
             f"story_skip_button: unexpected bytes at 0x{LATE_HOOK_SITE:x}: "
             f"{cur_hook.hex()} (expected {LATE_HOOK_ORIGINAL.hex()})"
         )
+    if cur_cave != cached_cave and hashlib.sha256(cur_cave).hexdigest() != STOCK_CAVE_SHA256:
+        raise RuntimeError(
+            f"story_skip_button: cave region at 0x{CAVE_VADDR:x} is not stock bytes"
+        )
 
-    buf[cave_off : cave_off + CAVE_SIZE] = _CACHED_CAVE
-    buf[hook_off : hook_off + 4] = _CACHED_BL
+    buf[cave_off : cave_off + CAVE_SIZE] = cached_cave
+    buf[hook_off : hook_off + 4] = cached_bl
     return 1
 
 
@@ -663,12 +678,13 @@ def inspect_story_skip_button(
             return translate_vaddr(segs, va)
         vaddr_to_offset = _resolve
 
+    cached_bl, cached_cave, _layout, _sha = _cached_cave()
     hook_off = vaddr_to_offset(LATE_HOOK_SITE)
     cave_off = vaddr_to_offset(CAVE_VADDR)
     cur_hook = bytes(so_bytes[hook_off : hook_off + 4])
     cur_cave = bytes(so_bytes[cave_off : cave_off + CAVE_SIZE])
 
-    if cur_hook == _CACHED_BL and cur_cave == _CACHED_CAVE:
+    if cur_hook == cached_bl and cur_cave == cached_cave:
         return True, f"story_skip_button active ({CAVE_SIZE} B @ 0x{CAVE_VADDR:X})"
     if cur_hook == LATE_HOOK_ORIGINAL:
         return False, "stock"
@@ -679,15 +695,15 @@ __all__ = [
     "CAVE_END",
     "CAVE_MAX_SIZE",
     "CAVE_PAGE",
-    "CAVE_SHA256",
+    "CAVE_SHA256",  # noqa: F822 - provided lazily by __getattr__
     "CAVE_SIZE",
     "CAVE_VADDR",
     "HOOK_B_EXPECTED_WORDS",
     "INSTALLED_MAGIC",
-    "INSTALLER_ENTRY_VADDR",
+    "INSTALLER_ENTRY_VADDR",  # noqa: F822 - provided lazily by __getattr__
     "LATE_HOOK_ORIGINAL",
     "LATE_HOOK_SITE",
-    "LAYOUT",
+    "LAYOUT",  # noqa: F822 - provided lazily by __getattr__
     "SCRATCH_SIZE",
     "SCRATCH_VADDR",
     "apply_story_skip_button",

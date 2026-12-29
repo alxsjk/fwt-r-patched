@@ -22,6 +22,11 @@ import zipfile
 from typing import Any
 
 from core.alex_heros_mark import ALEX_MARK_SERVER_CAVE_VADDR, KIDS_HOOK_SITES
+from core.arm64_asm import assemble as _asm
+from core.arm64_asm import branch_target as _branch_target
+from core.datatable_io import f32 as _f32
+from core.datatable_io import patch_single_table as _patch_table
+from core.datatable_io import read_source as _read_source
 from core.elf_mapping import read_load_segments, translate_vaddr
 
 SIONE_CREATURE_ID = 0x120301
@@ -54,60 +59,6 @@ SIONE_SET_TOOLTIP = (
 SIONE_MARK_SERVER_CAVE_VADDR = 0xB30B24
 SIONE_MARK_SERVER_STUB_SIZE = 32
 SIONE_MARK_SERVER_CAVE_SIZE = len(KIDS_HOOK_SITES) * SIONE_MARK_SERVER_STUB_SIZE  # 160 B
-
-
-def _f32(value: float) -> float:
-    return float(struct.unpack("<f", struct.pack("<f", value))[0])
-
-
-def _asm(source: str, base_addr: int) -> bytes:
-    from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
-    ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
-    encoding, _ = ks.asm(source, base_addr)
-    if encoding is None:
-        raise RuntimeError(f"Keystone failed to assemble at {base_addr:#x}")
-    return bytes(encoding)
-
-
-def _read_source(
-    archive: zipfile.ZipFile,
-    path: str,
-    existing_replacements: dict[str, bytes] | None,
-) -> bytes:
-    if existing_replacements and path in existing_replacements:
-        return existing_replacements[path]
-    return archive.read(path)
-
-
-def _patch_table(source: bytes, path: str, mutate_fn: Any) -> bytes:
-    import UnityPy
-
-    from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
-
-    clear, key, iv = _decrypt_datatable(source)
-    env = UnityPy.load(clear)
-    objects = [obj for obj in env.objects if obj.type.name == "MonoBehaviour"]
-    if len(objects) != 1:
-        raise ValueError(f"Unexpected MonoBehaviour count in {path}: {len(objects)}")
-    obj = objects[0]
-    tree = obj.read_typetree()
-    rows: list[dict[str, Any]] = tree.get("_data") or []
-    expected_rows = mutate_fn(rows, path)
-    obj.save_typetree(tree)
-    raw_saved = bytes(getattr(env.file, "save")(packer="original"))  # noqa: B009
-    encoded = _encrypt_datatable(raw_saved, key, iv)
-
-    decoded, _, _ = _decrypt_datatable(encoded)
-    round_rows = [
-        row
-        for o in UnityPy.load(decoded).objects
-        if o.type.name == "MonoBehaviour"
-        for row in (o.read_typetree().get("_data") or [])
-    ]
-    if round_rows != expected_rows:
-        raise ValueError(f"Round-trip mismatch in {path}")
-    return encoded
 
 
 def _mutate_soulgear(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
@@ -275,13 +226,43 @@ def prepare_sione_heros_mark_assets(
 
 
 def apply_sione_heros_mark_native(reference: bytes, patched: bytes) -> bytes:
-    """Allow SIONE_MARK_SOULGEAR_ID through the 5 fwt_valid_soulgear_idx sites."""
+    """Allow SIONE_MARK_SOULGEAR_ID through the 5 fwt_valid_soulgear_idx sites.
+
+    Idempotent: a binary already carrying all five Sione stubs is validated and
+    returned unchanged.
+    """
+    if len(reference) != len(patched):
+        raise ValueError("Unexpected patched server length")
     loads = read_load_segments(patched)
     ref_loads = read_load_segments(reference)
 
     cave_off = translate_vaddr(loads, SIONE_MARK_SERVER_CAVE_VADDR, SIONE_MARK_SERVER_CAVE_SIZE)
     ref_cave_off = translate_vaddr(ref_loads, SIONE_MARK_SERVER_CAVE_VADDR, SIONE_MARK_SERVER_CAVE_SIZE)
-    if patched[cave_off:cave_off + SIONE_MARK_SERVER_CAVE_SIZE] != reference[ref_cave_off:ref_cave_off + SIONE_MARK_SERVER_CAVE_SIZE]:
+    current_cave = bytes(
+        patched[cave_off:cave_off + SIONE_MARK_SERVER_CAVE_SIZE]
+    )
+    if current_cave != reference[ref_cave_off:ref_cave_off + SIONE_MARK_SERVER_CAVE_SIZE]:
+        # Allow the already-patched state: every site branches to its Sione
+        # stub and every stub matches the layout derived from its miss target.
+        already = True
+        for idx, (site_va, reg, found_va, _not_found_va) in enumerate(KIDS_HOOK_SITES):
+            stub_va = SIONE_MARK_SERVER_CAVE_VADDR + idx * SIONE_MARK_SERVER_STUB_SIZE
+            site_off = translate_vaddr(loads, site_va, 4)
+            if bytes(patched[site_off:site_off + 4]) != _asm(f"b {stub_va:#x}", site_va):
+                already = False
+                break
+            stub_off = cave_off + idx * SIONE_MARK_SERVER_STUB_SIZE
+            existing = bytes(patched[stub_off:stub_off + SIONE_MARK_SERVER_STUB_SIZE])
+            miss_target = _branch_target(
+                struct.unpack_from("<I", existing, SIONE_MARK_SERVER_STUB_SIZE - 8)[0],
+                stub_va + SIONE_MARK_SERVER_STUB_SIZE - 8,
+            )
+            expected = _sione_stub(reg, found_va, miss_target, stub_va)
+            if existing != expected:
+                already = False
+                break
+        if already:
+            return bytes(patched)
         raise ValueError("Sione Hero's Mark server cave overlaps an existing patch")
 
     lo = SIONE_MARK_SOULGEAR_ID & 0xFFFF
@@ -303,25 +284,42 @@ def apply_sione_heros_mark_native(reference: bytes, patched: bytes) -> bytes:
             raise ValueError(f"Unexpected instruction at {site_va:#x}: {cur.hex()}")
 
         stub_va = SIONE_MARK_SERVER_CAVE_VADDR + idx * SIONE_MARK_SERVER_STUB_SIZE
-        stub_src = (
-            f"movz x10, #{lo:#x}\n"
-            f"movk x10, #{hi:#x}, lsl #16\n"
-            f"cmp x10, {reg}\n"
-            f"b.ne not_found\n"
-            f"mov x8, xzr\n"
-            f"b {found_va:#x}\n"
-            f"not_found:\n"
-            f"b {miss_target:#x}\n"
-        )
-        stub = (_asm(stub_src, stub_va) + b"\x1f\x20\x03\xd5" * 8)[:SIONE_MARK_SERVER_STUB_SIZE]
-        if len(stub) != SIONE_MARK_SERVER_STUB_SIZE:
-            raise AssertionError(f"Expected {SIONE_MARK_SERVER_STUB_SIZE}B stub at {stub_va:#x}")
+        stub = _sione_stub(reg, found_va, miss_target, stub_va, lo=lo, hi=hi)
         cave_chunks.append(stub)
         result[site_off:site_off + 4] = _asm(f"b {stub_va:#x}", site_va)
 
     cave_bytes = b"".join(cave_chunks)
     result[cave_off:cave_off + len(cave_bytes)] = cave_bytes
     return bytes(result)
+
+
+def _sione_stub(
+    reg: str,
+    found_va: int,
+    miss_target: int,
+    stub_va: int,
+    *,
+    lo: int | None = None,
+    hi: int | None = None,
+) -> bytes:
+    if lo is None:
+        lo = SIONE_MARK_SOULGEAR_ID & 0xFFFF
+    if hi is None:
+        hi = (SIONE_MARK_SOULGEAR_ID >> 16) & 0xFFFF
+    stub_src = (
+        f"movz x10, #{lo:#x}\n"
+        f"movk x10, #{hi:#x}, lsl #16\n"
+        f"cmp x10, {reg}\n"
+        f"b.ne not_found\n"
+        f"mov x8, xzr\n"
+        f"b {found_va:#x}\n"
+        f"not_found:\n"
+        f"b {miss_target:#x}\n"
+    )
+    stub = (_asm(stub_src, stub_va) + b"\x1f\x20\x03\xd5" * 8)[:SIONE_MARK_SERVER_STUB_SIZE]
+    if len(stub) != SIONE_MARK_SERVER_STUB_SIZE:
+        raise AssertionError(f"Expected {SIONE_MARK_SERVER_STUB_SIZE}B stub at {stub_va:#x}")
+    return stub
 
 
 def inspect_sione_heros_mark_native(data: bytes | bytearray) -> bool:
@@ -342,7 +340,7 @@ def inspect_sione_heros_mark_assets(archive: zipfile.ZipFile) -> bool:
     """Verify all 40 Sione Hero's Mark datatables inside a patched resources zip."""
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     def _rows(path: str) -> list[dict[str, Any]]:
         clear, _, _ = _decrypt_datatable(archive.read(path))

@@ -38,7 +38,7 @@ from core.apk_tooling import (  # noqa: E402
     locate_tools,
     repack_and_sign_apk,
 )
-from core.core_patches import DevOptions, PatchOptions  # noqa: E402
+from core.core_patches import DevOptions, PatchOptions, is_dev_output_path  # noqa: E402
 from core.elf_mapping import read_load_segments, translate_vaddr  # noqa: E402
 
 DEFAULT_APK = PROJECT_ROOT / "source" / "fwt_0.682_offline_v1574.apk"
@@ -89,7 +89,7 @@ def main() -> int:
         print(f"[ERROR] base APK not found: {args.apk}", file=sys.stderr)
         return 1
     output: Path = args.output
-    if "-dev" not in output.stem:
+    if not is_dev_output_path(output):
         print(
             "[ERROR] a laboratory build must keep the '-dev' marker in the file "
             f"name (got {output.name})",
@@ -110,31 +110,32 @@ def main() -> int:
             f"(was {so_bytes[offset:offset + 4].hex()})"
         )
 
-    work = output.parent
-    work.mkdir(parents=True, exist_ok=True)
-    trapped_apk = work / (output.stem + "-trapped-input.apk")
-    print(f"Staging the trapped library into {trapped_apk.name}...")
-    _rewrite_zip_entries_to_file(args.apk, {SO_ENTRY: trapped}, trapped_apk)
-
     tools = locate_tools()
     if not tools.has_packaging_tools:
         print("[ERROR] zipalign/apksigner/keytool not found", file=sys.stderr)
         return 1
 
-    print("Aligning and signing the laboratory APK...")
-    result = repack_and_sign_apk(
-        trapped_apk,
-        output,
-        PatchOptions(
-            allow_unknown=True,
-            align_16k=True,
-            dev=DevOptions(enabled=True),
-        ),
-        tools,
-        args.keystore,
-        log_fn=lambda message: print(f"  {message}"),
-    )
-    trapped_apk.unlink(missing_ok=True)
+    work = output.parent
+    work.mkdir(parents=True, exist_ok=True)
+    trapped_apk = work / (output.stem + "-trapped-input.apk")
+    print(f"Staging the trapped library into {trapped_apk.name}...")
+    _rewrite_zip_entries_to_file(args.apk, {SO_ENTRY: trapped}, trapped_apk)
+    try:
+        print("Aligning and signing the laboratory APK...")
+        result = repack_and_sign_apk(
+            trapped_apk,
+            output,
+            PatchOptions(
+                allow_unknown=True,
+                align_16k=True,
+                dev=DevOptions(enabled=True),
+            ),
+            tools,
+            args.keystore,
+            log_fn=lambda message: print(f"  {message}"),
+        )
+    finally:
+        trapped_apk.unlink(missing_ok=True)
     print(
         f"\n[OK] {output} ({output.stat().st_size / (1024 * 1024):.1f} MiB, "
         f"so_sha256={result.so_sha256[:16]}...)"

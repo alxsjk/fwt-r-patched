@@ -9,10 +9,7 @@ import hashlib
 import io
 import struct
 
-from elftools.elf.elffile import ELFFile
-from elftools.elf.relocation import RelocationSection
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
+from core.arm64_asm import assemble as _assemble
 from core.core_patches import REFERENCE_SO_SHA256
 from core.elf_mapping import read_load_segments, translate_vaddr
 
@@ -47,6 +44,8 @@ def _constant(reg: str, value: int) -> str:
     return "\n".join(instructions)
 
 def make_stub() -> bytes:
+    from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+
     """Assemble the reference-specific evolution lookup stub."""
     source = f"""
         cmp x21, #8
@@ -99,6 +98,8 @@ def make_stub() -> bytes:
     return bytes(code)
 
 def make_backwalk_stubs() -> bytes:
+    from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+
     """Assemble backward rebirth-table stubs mapping 00130186 -> 00130185."""
     ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
     chunks = bytearray()
@@ -151,12 +152,6 @@ def make_candidate_cost_row() -> bytes:
     """Serialize the 44-byte synthetic SkillLevelTable row for 0x100185."""
     return struct.pack("<11i", *CANDIDATE_COST_ROW)
 
-def _assemble(source: str, address: int) -> bytes:
-    code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or code is None:
-        raise ValueError("Could not assemble prototype")
-    return bytes(code)
-
 def prototype() -> tuple[bytes, bytes]:
     # Reproduce the original equal branch before applying the new exception.
     # x13 is the last compared table value and is retained on the found path.
@@ -202,6 +197,10 @@ def _candidate_in_memory(original: bytes) -> bytes:
     """Construct the validated evolution and skill edits in an ELF copy."""
     if hashlib.sha256(original).hexdigest() != REFERENCE_SO_SHA256:
         raise ValueError("Server is not the supported original reference SO")
+    from elftools.elf.elffile import ELFFile
+    from elftools.elf.relocation import RelocationSection
+    from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+
     elf = ELFFile(io.BytesIO(original))
     phoff = int(elf.header["e_phoff"])
     phsize = int(elf.header["e_phentsize"])

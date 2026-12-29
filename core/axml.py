@@ -38,6 +38,7 @@ TYPE_INT_BOOLEAN = 0x12
 FLAG_UTF8 = 0x100
 
 ATTR_DEBUGGABLE_ID = 0x0101000F
+ATTR_VERSION_CODE_ID = 0x0101021B
 ATTR_VERSION_NAME_ID = 0x0101021C
 
 # Node header: ResChunk_header (8 bytes) + lineNumber + comment.
@@ -109,6 +110,12 @@ class AxmlDocument:
         self._pool_flags = 0
         self._strings: list[str] = []
         self._resource_ids: list[int] = []
+        declared_size = struct.unpack_from("<I", data, 4)[0]
+        if declared_size < 8 or declared_size > len(data):
+            raise ValueError(
+                f"Invalid AXML chunk size: declared {declared_size} bytes for {len(data)} bytes of data"
+            )
+        self._declared_size = declared_size
         self._parse_pool()
         self._parse_resource_map()
         self.elements = tuple(self._parse_elements())
@@ -176,21 +183,44 @@ class AxmlDocument:
     def _parse_elements(self) -> list[Element]:
         elements: list[Element] = []
         offset = self._pool_offset + self._pool_size
-        end = len(self.data)
-        while offset + _CHUNK_HEADER_SIZE <= end:
+        end = self._declared_size
+        while offset < end:
+            if offset + _CHUNK_HEADER_SIZE > end:
+                raise ValueError(
+                    f"Truncated AXML chunk header at offset {offset} "
+                    f"(declared size {end})"
+                )
             chunk_type, header_size, size = _read_chunk_header(self.data, offset)
-            if size < _CHUNK_HEADER_SIZE or offset + size > end:
-                break
+            if (
+                header_size < _CHUNK_HEADER_SIZE
+                or size < header_size
+                or offset + size > end
+            ):
+                raise ValueError(
+                    f"Truncated or invalid AXML chunk 0x{chunk_type:04x} at offset "
+                    f"{offset}: header_size={header_size}, size={size}, end={end}"
+                )
             if chunk_type == RES_XML_START_ELEMENT_TYPE:
                 body = offset + header_size
+                chunk_end = offset + size
+                if body + _ATTR_EXT_SIZE > chunk_end:
+                    raise ValueError(f"Truncated START_ELEMENT chunk at offset {offset}")
                 name_index = struct.unpack_from("<I", self.data, body + 4)[0]
                 attribute_start, attribute_size, attribute_count = struct.unpack_from(
                     "<HHH", self.data, body + 8
                 )
+                if attribute_count and attribute_size < _ATTR_SIZE:
+                    raise ValueError(
+                        f"Invalid attribute size {attribute_size} in element at offset {offset}"
+                    )
                 attributes = []
                 for index in range(attribute_count):
                     attr_offset = body + attribute_start + index * attribute_size
-                    ns_index, attr_name_index, raw_value = struct.unpack_from(
+                    if attr_offset + _ATTR_SIZE > chunk_end:
+                        raise ValueError(
+                            f"Truncated attribute {index} in element at offset {offset}"
+                        )
+                    _ns_index, attr_name_index, raw_value = struct.unpack_from(
                         "<III", self.data, attr_offset
                     )
                     data_type = self.data[attr_offset + 15]
@@ -225,6 +255,8 @@ class AxmlDocument:
             ):
                 pass
             offset += size
+        if offset != end:
+            raise ValueError(f"AXML chunks end at {offset}, expected {end}")
         return elements
 
     def element(self, name: str) -> Element:
@@ -238,8 +270,11 @@ class AxmlDocument:
         """Encodes ``text`` the way the document's string pool expects it."""
         if self._pool_flags & FLAG_UTF8:
             encoded = text.encode("utf-8")
+            # The first length is the string length in UTF-16 code units, not
+            # Unicode code points (non-BMP characters occupy two units).
+            utf16_length = len(text.encode("utf-16-le")) // 2
             out = bytearray()
-            out += _encode_length8(len(text))
+            out += _encode_length8(utf16_length)
             out += _encode_length8(len(encoded))
             out += encoded + b"\x00"
             return bytes(out)
@@ -364,26 +399,28 @@ def patch_version_name(manifest: bytes, suffix: str) -> tuple[bytes, str, str]:
     return bytes(patched), current, current + suffix
 
 
-def _find_attribute(
-    document: AxmlDocument, name: str, resource_id: int | None = None
-) -> Attribute:
-    """Finds an attribute anywhere in the document (element order decides)."""
-    for element in document.elements:
-        for attribute in element.attributes:
-            if resource_id is not None and attribute.resource_id == resource_id:
-                return attribute
-            if attribute.name == name:
-                return attribute
-    raise ValueError(f"No {name!r} attribute found in the manifest")
+_MANIFEST_ATTRIBUTES: dict[str, tuple[str, int]] = {
+    "debuggable": ("application", ATTR_DEBUGGABLE_ID),
+    "versionName": ("manifest", ATTR_VERSION_NAME_ID),
+    "versionCode": ("manifest", ATTR_VERSION_CODE_ID),
+}
 
 
 def read_manifest_info(manifest: bytes) -> dict[str, object]:
-    """Convenience view used by the inspector and by the tests."""
+    """Convenience view used by the inspector and by the tests.
+
+    Each attribute is resolved only on the element that owns it in Android's
+    manifest schema (``debuggable`` on ``<application>``, version fields on
+    ``<manifest>``), preferring the framework resource ID so obfuscated or
+    reordered attribute names cannot shadow it.
+    """
     document = AxmlDocument(manifest)
     info: dict[str, object] = {"elements": len(document.elements)}
     for name in ("debuggable", "versionName", "versionCode"):
+        element_name, resource_id = _MANIFEST_ATTRIBUTES[name]
         try:
-            attribute = _find_attribute(document, name)
+            element = document.element(element_name)
+            attribute = element.attribute(name, resource_id)
         except ValueError:
             info[name] = None
             continue

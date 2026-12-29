@@ -548,7 +548,7 @@ def _mutate_skill_rows(rows: list[dict[str, Any]], path: str) -> int:
 def _load_bundle_rows(source: bytes) -> list[dict[str, Any]]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, _key, _iv = _decrypt_datatable(source)
     objects = [
@@ -565,7 +565,7 @@ def prepare_guild_raid_set_buff_assets(
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
     """Prepare all eight localized effect and skill tables for feature 03.17."""
-    from core.alex_rebalance import _save_and_verify_bundle
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     names = archive.namelist()
     effect_paths = sorted(

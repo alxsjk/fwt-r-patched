@@ -39,15 +39,19 @@ the result screen:
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+from core.arm64_asm import assemble as _asm
+from core.arm64_asm import encode_branch as _encode_branch
 
 NOP_INSN = bytes.fromhex("1f2003d5")
 
 DAILY_RESET_CAVE_VADDR = 0xB29AC8
 DAILY_RESET_CAVE_SIZE = 172  # 0xB29AC8..0xB29B74 (inside parseEncoding 0xB292E8..0xB29D74)
+# SHA-256 of the stock dead code bytes replaced by the cave (Principle I guard).
+STOCK_CAVE_SHA256 = "c704166c5949b4853680947e040b133b2ee9312810a8eeb458553cdeae62ccf0"
 DAILY_RESET_SCRATCH_VADDR = 0xBE6B40
 DAILY_RESET_SCRATCH_SIZE = 4  # 0xBE6B40..0xBE6B44 (after guild_raid_mercenary_gems 0xBE6B40)
 
@@ -67,14 +71,6 @@ GR_IS_SCORED_RESUME = 0x8DE0B8
 GR_RESULT_CALL_ENTRY = DAILY_RESET_CAVE_VADDR              # 0xB29AC8
 GR_PERIOD_CHECK_ENTRY = DAILY_RESET_CAVE_VADDR + 0x44      # 0xB29B0C
 GR_IS_SCORED_ENTRY = DAILY_RESET_CAVE_VADDR + 0x8C         # 0xB29B54
-
-
-def _asm(src: str, base: int) -> bytes:
-    ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
-    enc, _ = ks.asm(src, base)
-    if enc is None:
-        raise RuntimeError(f"Keystone failed to assemble at 0x{base:x}")
-    return bytes(enc)
 
 
 def build_daily_reset_cave() -> bytes:
@@ -158,19 +154,19 @@ DAILY_RESET_FIX_SITES: tuple[ResetFixSite, ...] = (
         GR_RESULT_CALL_VADDR,
         "REQ_RESULT_GAME_GUILD pending wrapper",
         bytes.fromhex("d71c0394"),
-        _asm(f"bl {GR_RESULT_CALL_ENTRY}", GR_RESULT_CALL_VADDR),
+        _encode_branch(GR_RESULT_CALL_VADDR, GR_RESULT_CALL_ENTRY, link=True),
     ),
     ResetFixSite(
         GR_PERIOD_CHECK_VADDR,
         "guild_active_pending_identity_json period check",
         bytes.fromhex("1f0109eb"),
-        _asm(f"b {GR_PERIOD_CHECK_ENTRY}", GR_PERIOD_CHECK_VADDR),
+        _encode_branch(GR_PERIOD_CHECK_VADDR, GR_PERIOD_CHECK_ENTRY),
     ),
     ResetFixSite(
         GR_IS_SCORED_VADDR,
         "is_scored_guild_raid_dungeon stale-period gate",
         bytes.fromhex("ff8303d1"),
-        _asm(f"b {GR_IS_SCORED_ENTRY}", GR_IS_SCORED_VADDR),
+        _encode_branch(GR_IS_SCORED_VADDR, GR_IS_SCORED_ENTRY),
     ),
     ResetFixSite(
         WB_CYCLE_STATE_VADDR,
@@ -216,6 +212,11 @@ def apply_daily_reset_battle_fix(
 
     if not pending_sites and cave_cur == cave_blob:
         return 0
+    if cave_cur != cave_blob and hashlib.sha256(cave_cur).hexdigest() != STOCK_CAVE_SHA256:
+        raise ValueError(
+            f"Unexpected bytes in daily_reset_battle_fix cave at 0x{DAILY_RESET_CAVE_VADDR:x}; "
+            "refusing to overwrite an unknown patch"
+        )
 
     buf[cave_off : cave_off + DAILY_RESET_CAVE_SIZE] = cave_blob
     for off, patched in pending_sites:

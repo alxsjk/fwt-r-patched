@@ -182,7 +182,11 @@ def test_pr_policy_comment_sync_creates_updates_and_acknowledges_resolution() ->
             return 200, list(comments)
         if method == "POST" and path.endswith("/issues/20/comments"):
             assert payload is not None
-            comments.append({"id": 777, "body": payload["body"]})
+            comments.append({
+                "id": 777,
+                "body": payload["body"],
+                "user": {"login": "github-actions[bot]"},
+            })
             return 201, comments[-1]
         if method == "PATCH" and path.endswith("/issues/comments/777"):
             assert payload is not None
@@ -246,7 +250,11 @@ def test_issue_triage_adds_needs_triage_label_and_single_comment() -> None:
             return 200, list(comments)
         if method == "POST" and path.endswith("/issues/9/comments"):
             assert payload is not None
-            comments.append({"id": 888, "body": payload["body"]})
+            comments.append({
+                "id": 888,
+                "body": payload["body"],
+                "user": {"login": "github-actions[bot]"},
+            })
             return 201, comments[-1]
         return 404, None
 

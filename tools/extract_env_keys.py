@@ -130,8 +130,12 @@ def parse_secret_strings(blob: bytes) -> list[str]:
                 size = ((first & 0x1F) << 24) | (table[pos] << 16)
                 size |= (table[pos + 1] << 8) | table[pos + 2]
                 pos += 3
+            if size < 0 or pos + size > len(table):
+                raise ValueError("malformed string table in the Assembly blob")
             strings.append(table[pos:pos + size].decode("utf-16-le"))
             pos += size
+        if pos != len(table):
+            raise ValueError("malformed string table in the Assembly blob")
     except IndexError as exc:
         raise ValueError("malformed string table in the Assembly blob") from exc
     return strings
@@ -186,6 +190,11 @@ def update_env_file(
     else:
         lines = []
 
+    for name, value in values.items():
+        if "\r" in value or "\n" in value:
+            raise ValueError(f"value for {name} contains a line break")
+        if "=" in name or not name.strip():
+            raise ValueError(f"invalid variable name: {name!r}")
     remaining = dict(values)
     seen_managed: set[str] = set()
     merged: list[str] = []
@@ -204,16 +213,17 @@ def update_env_file(
 
     if not dry_run:
         env_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = env_path.with_name(f".{env_path.name}.{os.getpid()}.tmp")
+        fd, tmp_name = tempfile.mkstemp(
+            dir=str(env_path.parent),
+            prefix=f".{env_path.name}.",
+            suffix=".tmp",
+        )
+        tmp_path = Path(tmp_name)
         try:
-            fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                    fh.write("\n".join(merged) + "\n")
-            except Exception:
-                with contextlib.suppress(OSError):
-                    os.close(fd)
-                raise
+            with contextlib.suppress(OSError):
+                os.chmod(tmp_path, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(merged) + "\n")
             tmp_path.replace(env_path)
             with contextlib.suppress(OSError):
                 os.chmod(env_path, 0o600)

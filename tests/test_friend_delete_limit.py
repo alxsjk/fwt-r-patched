@@ -1,6 +1,7 @@
 """Unit checks for the unlimited friend deletion installer (08.14)."""
 from __future__ import annotations
 
+import hashlib
 import struct
 
 import pytest
@@ -56,7 +57,22 @@ def test_cave_is_bounded_and_hook_reaches_it() -> None:
     assert LATE_HOOK_SITE + (imm << 2) == SOLO_STORY_RANK_CAVE_VADDR
 
 
-def test_apply_and_inspect_are_idempotent() -> None:
+def test_apply_and_inspect_are_idempotent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from core import friend_delete_limit as fdl
+
+    _hook_bl, _cave_blob, wrapper_blob = build_friend_delete_limit_cave()
+    monkeypatch.setattr(
+        fdl,
+        "STOCK_CAVE_SHA256",
+        hashlib.sha256(bytes(CAVE_SIZE)).hexdigest(),
+    )
+    monkeypatch.setattr(
+        fdl,
+        "STOCK_WRAPPER_SHA256",
+        hashlib.sha256(bytes(len(wrapper_blob))).hexdigest(),
+    )
     buf = _buffer()
     hook_off = _offset(LATE_HOOK_SITE)
     buf[hook_off : hook_off + 4] = LATE_HOOK_ORIGINAL
@@ -64,6 +80,21 @@ def test_apply_and_inspect_are_idempotent() -> None:
     assert apply_friend_delete_limit(buf, _offset) == 2
     assert inspect_friend_delete_limit(bytes(buf), _offset)
     assert apply_friend_delete_limit(buf, _offset) == 0
+
+
+def test_apply_rejects_unknown_cave_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
+    from core import friend_delete_limit as fdl
+
+    buf = _buffer()
+    hook_off = _offset(LATE_HOOK_SITE)
+    buf[hook_off : hook_off + 4] = LATE_HOOK_ORIGINAL
+    cave_off = _offset(CAVE_VADDR)
+    buf[cave_off : cave_off + CAVE_SIZE] = b"\xff" * CAVE_SIZE
+    monkeypatch.setattr(
+        fdl, "STOCK_WRAPPER_SHA256", hashlib.sha256(bytes(0)).hexdigest()
+    )
+    with pytest.raises(ValueError, match="Unexpected bytes in friend_delete_limit cave"):
+        apply_friend_delete_limit(buf, _offset)
 
 
 def test_apply_rejects_an_unexpected_hook() -> None:

@@ -28,9 +28,10 @@ from __future__ import annotations
 
 import copy
 import re
-import struct
 import zipfile
 from typing import Any
+
+from core.datatable_io import f32 as _f32
 
 SKILLEFFECT_PATH_RE = re.compile(
     r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d"
@@ -111,10 +112,6 @@ PLACEHOLDER_TOOLTIP = "-1"
 SUPPORTED_SKILLDATA_LOCALES: frozenset[str] = frozenset(
     {"", "chinese", "english", "german", "japanese", "spanish", "thai", "vietnamese"}
 )
-
-
-def _f32(value: float) -> float:
-    return float(struct.unpack("<f", struct.pack("<f", value))[0])
 
 
 def _close(actual: Any, expected: float, tol: float = 1e-3) -> bool:
@@ -278,7 +275,7 @@ def prepare_hp_percent_cap_assets(
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
     """Prepare the eight localized effect and skill tables for feature 13.07."""
-    from core.alex_rebalance import _save_and_verify_bundle
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     names = archive.namelist()
     effect_paths = sorted(p for p in names if SKILLEFFECT_PATH_RE.fullmatch(p))
@@ -327,7 +324,7 @@ def prepare_hp_percent_cap_assets(
 def _load_rows(source: bytes) -> list[dict[str, Any]]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, _key, _iv = _decrypt_datatable(source)
     objects = [o for o in UnityPy.load(clear).objects if o.type.name == "MonoBehaviour"]

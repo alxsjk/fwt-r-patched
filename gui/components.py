@@ -297,10 +297,13 @@ class FilePathPicker(tk.Frame):
                 filetypes=self.file_types,
                 initialdir=initialdir,
                 initialfile=initialfile,
+                defaultextension=(
+                    ".apk"
+                    if any("*.apk" in pat for _, pat in self.file_types)
+                    else ""
+                ),
                 parent=self.winfo_toplevel(),
             )
-            if path and any("*.apk" in pat for _, pat in self.file_types) and not path.lower().endswith(".apk"):
-                path += ".apk"
         else:
             path = filedialog.askopenfilename(
                 title="Select Input File",

@@ -313,7 +313,7 @@ Status legend:
 | 62 | `mp_gem_bonus` | MP Gem Bonus (Max MP from MP gems) | SO + client (runtime) | boot word `0xAB336C` (`add x2, x2, #0x3fd` -> `bl 0xB30DB0`) in cave `0xB30C88..0xB30FFC` (884 B) self-relocates the 4 stock prologue words of `StatContainer.GetMaxMPBonusConstant` (`0x16E4EBC`) after structural validation into replay buffer `0xB30FD8..0xB30FF8`, installs a 4-word absolute stub via `PATCH_IL2CPP_HELPER`, type-checks `dataContainer->klass->vtable` (`+0x122` / `+0x130`, clamped to 255) for `CreatureDataContainer.GetEquipment(int)` (`0x1F714E0`), dispatches `i = 0..14` through the matched vtable slot, and adds positive `GemAttributes._mp` (`+0x4C`) via `InventoryGemsManager.get_Instance` (`0x1EF3778`) and `GetBonusAttributes` (`0x1EF0168`) | Opt-in (12.07; excluded from `--all` pending device validation) |
 | 63 | `riddle_merc_cancel_fix` | VIP Mystery Dungeon Mercenary Cancel Fix | SO | `RIDDLE_START` `pending_battles` gate `0x804C84` (`tbz w19, #0, #0x804d24` -> `b #0x804d24`) | Always-on bug fix (`08.09`); prevents ticket lockout when cancelling mercenary selection |
 | 64 | `dungeon_retreat_fix` | Dungeon Retreat/Defeat Result Fix | SO | `dispatch_json_impl`: `0x8080B0` (`GAME_RESULT` `cbz w8, #0x810740` -> `nop`), `0x81115C` (`INFINITY_RESULT_GAME` `b.ne #0x8117e0` -> `nop`), `0x812B80` (`TOG_RESULT_GAME` `cbz w8, #0x813168` -> `nop`), `0x8167BC` (`RIDDLE_RESULT` `cbz w8, #0x81d7f0` -> `nop`) | Always-on bug fix (`08.10`); prevents false `ERROR: -101` (`"Not enough Crystals."`) when giving up or losing in battle while suppressing win rewards and clearing `pending_battles` |
-| 65 | `awake_animation_clips` | Alex & Sione Simplified Awake Animations | SO (runtime client) + Resources (`assets/fwt_resources_v1.zip` -> `character/player/{paladin,scione}.unity3d`) | Clones `Dominic_Skill3` -> `Paladin_Skill3` (`3.57s`) and `Dojin_Skill3` -> `Scione_Skill3` (`3.67s`) at `_animationNames[16]`; switches `SkillContainer::get_animationType` (`0x2022FA0`) return from `3` (`Skill2`) to `0x10` (slot 16) in `12.01`/`12.04`; chains `0xAB3378` -> cave `0xB29800..0xB29980` to redirect Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) -> `0x1A390F8` (`AttackState`) | Default (`12.08`; included in `--all`, requires `--alex-awakening` and/or `--sione-awakening`) |
+| 65 | `awake_animation_clips` | Alex & Sione Simplified Awake Animations | SO (runtime client) + Resources (`assets/fwt_resources_v1.zip` -> `character/player/{paladin,scione}.unity3d`) | Clones `Dominic_Skill3` -> `Paladin_Skill3` (`3.57s`), `Dojin_Skill3` -> `Scione_Skill3` (`3.67s`) and `AndroidGirl_Skill2` -> `AndroidGirl_Skill3` at `_animationNames[16]`; switches `SkillContainer::get_animationType` (`0x2022FA0`) return from `3` (`Skill2`) to `0x10` (slot 16) in `12.01`/`12.04`; chains `0xAB3378` -> cave `0xB29800..0xB29980` to redirect Auto-Battle `ExcuteAttackStateWithAwakeningSkill` (`0x1A3901C`) -> `0x1A390F8` (`AttackState`) | Default (`12.08`; included in `--all`, requires `--alex-awakening` and/or `--sione-awakening`) |
 | 66 | `story_skip_button` | Story Dialogue Skip Button | SO (runtime client) + RW scratch | post-Covault epilogue word `0xAB3368`; cave `0xB323EC..0xB329D8` (1,516 B); client RVAs `0x1787194` / `0x1AB1970` / `0x1D24104`; scratch `0xBE6B48..0xBE6B58` | Active (`01.11`, 2.5.68) |
 | 67 | `costume_shop_discount` | Costume Shop 90% Discount (Hero & Lord) | SO (`.rodata` JSON) | in-place `"shop_kind":22` / `"item_category":16` `price_jewelry` -> `max(1, price // 10)`; leading-space padding preserves byte length, no cave | Active (`02.14`, 2.5.67) |
 | 68 | `kitty_awakening` | Kitty Awakening: Overdrive Cannonball | SO + assets | `0x110065` -> `0x110066`; Momo donor `0xBA33C8`; `_skill4` -> `0x100065`; cave `0xB2D2F8..0xB2D8D8` (1,504 B) | Active (`12.09`, 2.5.68) |
@@ -327,10 +327,10 @@ Status legend:
 | 76 | `hp_percent_buff_caps` | HP-Percent Buff Caps (Attack ×25, Defense ×2) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Caps `37163009` / `37031937` 15,000 -> 375,000; `37163010` / `37163012` / `156242021` 10,000 -> 250,000; `37097473` 5,000 -> 10,000; `156242020` 6,000 -> 12,000; clones `37163013` / `37031938` / `37097474` for playable-only (`1083155` / `2299025` keep the stock rows); cap literals rewritten in the ten affected tooltips per locale (German/Spanish placeholders kept) | Active (`13.07`, included in `--all`; no client-code changes) |
 | 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 378 flat set effect rows in 266 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up in display units to the next multiple of 50 (Flat MP and MP regen: next multiple of 10), plus the 32 `_maxParameterValue` stacking caps (rounded with their row); five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18; rounding added for 2.5.73) |
 | 78 | `equipment_mastery_counter_rebalance` | Equipment Mastery & Counter-Attack Flat Rebalance (×2, base-50 rounding) | assets (8 `skilleffecttable*.unity3d`) | 27 flat set effect rows in 19 sets: Mastery (90), Counter-attack rate (83) and Counter-attack damage (85), each ×2 × star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) rounded up to the next multiple of 50, plus the `152047652` Mastery cap 1,000 -> 1,500; `152047700` shared by three 6★ sets | Full `--all` (03.19) |
-| 79 | `set_ticket_completion` | Set Selection Ticket Completion (issue #19 icon-bearing standard missing sets) | assets (`equipselectlist.unity3d`) | Adds the 19 icon-bearing standard missing set groups (7 ★4, 12 ★5, 0 ★6) to both event and regular set-selection ticket lists `10001`/`10004` and `10002`/`10005` using BCD-hex group codes: 38 new rows, existing rows preserved; the four icon-less standard sets (`1106`, `2107`, `3119`, `4801`) are cut content and stay out; `1504` is sold in the Gemstone Shop and stays out; the nine exposed hero-exclusive sets are opt-in via `03.22`; the DEX critical-hash contract follows the patched file | Full `--all` (03.20) |
+| 79 | `set_ticket_completion` | Set Selection Ticket Completion (issue #19 icon-bearing standard missing sets) | assets (`equipselectlist.unity3d`) | Adds the 27 icon-bearing standard missing set groups (7 ★4, 18 ★5, 2 ★6) to both event and regular set-selection ticket lists `10001`/`10004`, `10002`/`10005` and `10003`/`10006` using BCD-hex group codes: 54 new rows, existing rows preserved; the four icon-less standard sets (`1106`, `2107`, `3119`, `4801`) are cut content and stay out; `1504` is sold in the Gemstone Shop and stays out; the six remaining hero-exclusive sets are opt-in via `03.22`; the DEX critical-hash contract follows the patched file | Full `--all` (03.20) |
 | 80 | `equipment_book_all_sets` | Equipment Book Hidden-Set Visibility (issue #19/#26) | assets (`equiphidetable.unity3d`) | Clears `_collection` 1 -> 0 only on the five hidden sets with icon art (Warrior's Mindset 3801, Undaunted Fighter 4009, Essentials of Rest 4108, Peace of Mind 4113, Raboff's Great Strategy 5010); keeps the five icon-less cut sets (`1106`, `2107`, `3119`, `3148`, `4801`) hidden; `_type`, `_loading`, row order and all other rows preserved | Full `--all` (03.21) |
 | 81 | `hero_exclusive_set_tickets` | Hero-Exclusive Set Ticket Completion (issue #26, opt-in) | assets (`equipselectlist.unity3d`) | Adds the nine exposed hero-exclusive icon-bearing sets (1 ★4 `2105`; 6 ★5 `3504`/`3505`/`3507`/`3521`/`3522`/`4107`; 2 ★6 `5141`/`5142`; `_setPreconditionid` 101) to the matching set-selection ticket lists using BCD-hex group codes: 18 new rows on top of 03.20 when both are enabled; existing rows preserved | Opt-in (03.22; not in `--all`) |
-| 82 | `summon_pool_completion` | Server Summon Pool Completion (issue #24) | SO | Hooks `grant_set_equip_summon_json` (`0x9A6A28`/`0x9A6FFC`) into caves `0xB3C220..0xB3C638` (code) and `0xB3D5E0..0xB3D9FC` (data); appends 24 non-hero icon-bearing sets (7 ★4, 17 ★5) to both normal (144 -> 168 rows) and bonus (84 -> 108 rows) pools and replaces the `fwt_six_star_rotation_pairs` PLT stub (`0xB46160`) with a wrapper that extends 58 -> 60 pairs with the 3 remaining non-hero ★6 sets (5505, 5506, 5507); excludes every precondition-101 hero-exclusive set and the Gemstone Shop set 1504 | Full `--all` (03.23) |
+| 82 | `summon_pool_completion` | Server Summon Pool Completion (issue #24) | SO | Hooks `grant_set_equip_summon_json` (`0x9A6A28`/`0x9A6FFC`) into caves `0xB3C220..0xB3C638` (code) and `0xB3D5E0..0xB3D9FC` (data); appends 24 non-hero icon-bearing sets (7 ★4, 17 ★5) to both normal (144 -> 168 rows) and bonus (84 -> 108 rows) pools and and (when the opt-in `03.24` `tod_hell_six_star_sets` flag is enabled) replaces the `fwt_six_star_rotation_pairs` PLT stub (`0xB46160`) with a wrapper that extends 58 -> 60 pairs with the 3 remaining non-hero ★6 sets (5505, 5506, 5507); excludes every precondition-101 hero-exclusive set and the Gemstone Shop set 1504 | Full `--all` (03.23) |
 | 83 | — | ~~★3 Set Selection Ticket (list 10014 + Friendship Point shop offer)~~ | — | Withdrawn in 2.5.75: the Equipment Maze (`03.27`) drops ★1-★5 gear, so the ticket lost its Friendship Point offer and the 200 Soul Stone row came back; the ★3 list `10014` left the client tables with it (history in `#### 83` and §86) | — |
 | 84 | `equipment_maze_drops` | Equipment Maze Drops: Equipment Only (full tier pool) | SO | Stage table `0x71D900` rows 786-795 (`_rewardItemChance` 750 -> -1, `_rewardEquipChance` 150 -> 1000); embedded `equipreward` table `0x639760` (13,011 rows, 12-byte `(weight_no, weight_value, equip_code)`) weight tables 47-56 rewritten to the floor's star tier pool (★1 90, ★2 90, ★3 780, ★4 855, ★5 990 pieces; qualities 46303/1933/97/13/7; hero-exclusive `_setPreconditionid` 101 groups excluded): 5,610 rows taken from the 12,201 rows no `dungeonreward` row references | Full `--all` (03.27) |
 | 85 | `set_ticket_whitelist` | Set Tickets Redeem Every Listed Set | SO | Site `0xA3FB60` (`fwt_equip_select_entry_enabled`, called from the mail claim at `0x9046D4` via PLT `0xB46D30`): prologue `stp x29, x30, [sp, #-0x20]! ; stp x20, x19, [sp, #0x10]` → `mov w0, #1 ; ret`, so the compiled stock whitelist stops refusing the sets `03.20`/`03.22` add to the ticket lists (`invalid_selection` on claim); the group still has to expand through `selector_group_equipment_codes` (every `equiptable` group, five qualities) | Full `--all` (03.28) |
@@ -2508,17 +2508,17 @@ handling.
   group id as **BCD-hex** (`5005` -> `0x5005` = 20485); piece lists (`10007`-`10009`, `10012`) use
   direct equipment ids. The inspection resolves all 13 lists against `setitemtable`/`equiptable`.
 - Audit: the 105 named sets without a known acquisition source split into 24 standard sets
-  (11 ★4, 13 ★5, 0 ★6) and 81 hero-exclusive sets (1 ★4, 11 ★5, 69 ★6, `_setPreconditionid == 101`).
+  (11 ★4, 13 ★5, 2 ★6) and 81 hero-exclusive sets (1 ★4, 11 ★5, 69 ★6, `_setPreconditionid == 101`).
   Issue #26's icon-art rule removes four standard cut-content groups (`1106`, `2107`, `3119`,
   `4801`); the all-shop rule removes `1504` Here Comes the Super Rookie! (sold in the Gemstone
-  Shop), leaving **19 standard** sets for this default feature. The stock ticket lists contain
-  no precondition-101 rows.
-- Scope: the 19 standard groups are added to both matching ticket lists (event and regular):
-  `10001`/`10004` for ★4 and `10002`/`10005` for ★5 — **38 new rows** in
-  `equipselectlist.unity3d`, appended in group-id order; existing rows are preserved. `3118`
+  Shop); the three sets with no shop row at all (`4107`, `5141`, `5142`) moved into this default
+  scope, leaving **27 standard** sets. The stock ticket lists contain no precondition-101 rows.
+- Scope: the 27 standard groups are added to both matching ticket lists (event and regular):
+  `10001`/`10004` for ★4, `10002`/`10005` for ★5 and `10003`/`10006` for ★6 — **54 new rows**
+  in `equipselectlist.unity3d`, appended in group-id order; existing rows are preserved. `3118`
   Take Care of Summer stays in scope because its stock Event Shop summer rows are replaced by
-  feature `02.12` Gemstones. The nine exposed hero-exclusive sets are added only by opt-in
-  feature `03.22` (see §81), which is excluded from `--all`.
+  feature `02.12` Gemstones. The six remaining hero-exclusive sets are added only by opt-in
+  feature `03.22` (see §81), which is excluded from `--all`. Retired ID `03.25` is never reused.
 - The bootstrapped `equipselectlist.unity3d` critical hash is recomputed by the existing
   `ResourceContract` path and written to the DEX; no dedicated DEX byte edit is required.
 - `Sacred Lands` (4028) is not listed: feature `03.10` and the server rotation already cover it.
@@ -2565,17 +2565,16 @@ handling.
   `prepare_hero_exclusive_set_tickets_assets()` is dispatched from `core/apk_tooling.py` after
   the 03.20 preparation (composing with its `existing_replacements`) and is verified by
   `inspect_hero_exclusive_set_tickets_assets()` through the asset-only inspector specs.
-- Scope: the all-shop rule narrows the opt-in hero-exclusive scope to **9 icon-bearing sets with
-  no Premium Shop or other shop source**: `2105` (★4); `3504`/`3505`/`3507`/`3521`/`3522`/`4107`
-  (★5); `5141`/`5142` (★6). The six audited no-source groups are joined by three outside-audit
-  ★5 groups absent from every shop (`3504` Mad Scientist, `3505` Vivid Claw Mark, `3507` Heir of
-  Flesh and Blood; they have `equipreward` rows but no shop entry). Hero-exclusive means
+- Scope: the all-shop rule narrows the opt-in hero-exclusive scope to **6 icon-bearing sets with
+  no Premium Shop or other shop source**: `2105` (★4); `3504`/`3505`/`3507`/`3521`/`3522`
+  (★5). The three sets with no shop row at all (`4107`, `5141`, `5142`) already moved into the
+  default `03.20` scope, leaving 6 hero-exclusive sets here. Hero-exclusive means
   `setitemtable._setPreconditionid == 101`, with texts such as "Ildo only" or "Taehwa only".
-  `3148` has no icon art; `4106` is ★3 and has no ★3 ticket tier; the other 74 hero-exclusive
+  `3148` has no icon art; `4106` is ★3 and has no ★3 ticket tier; the other hero-exclusive
   groups keep their Premium Shop, Gemstone Shop or coin-shop source.
-- Adds the nine groups to both matching set-selection ticket lists (`10001`/`10004` for ★4,
-  `10002`/`10005` for ★5, `10003`/`10006` for ★6) as BCD-hex group codes: **18 new rows** on top of
-  the 03.20 rows when both features are enabled. Existing rows and row order are preserved.
+- Adds the six groups to the matching set-selection ticket lists (`10001`/`10004` for ★4,
+  `10002`/`10005` for ★5) as BCD-hex group codes: **12 new rows** on top of the 03.20 rows when
+  both features are enabled. Existing rows and row order are preserved.
 - **Opt-in:** the CLI flag `--hero-exclusive-set-tickets` is not OR-ed with `--all`; the GUI toggle
   `var_hero_exclusive_set_tickets` defaults to off. This preserves the stock ticket lists, which
   contain no precondition-101 rows. The feature can be combined with `--all` explicitly.
@@ -2640,12 +2639,10 @@ handling.
 > whitelist never listed `10014` (every claim failed, see `#### 85`), and
 > `selector_quality("10014")` falls through to quality 1 instead of the ★3 quality 2.
 
-- Implementation: [`core/three_star_set_ticket.py`](../core/three_star_set_ticket.py);
-  `prepare_three_star_set_ticket_assets()` is dispatched from `core/apk_tooling.py` after the other
-  ticket features (it composes with `03.20`/`03.22` through `existing_replacements`, so the stock and
-  the added rows of lists `10001`-`10013` are preserved), `apply_three_star_set_ticket_shop()` rewrites
-  the embedded shop catalog in `.rodata`, and `inspect_three_star_set_ticket_assets()` /
-  `inspect_three_star_set_ticket_shop()` verify both halves.
+- Implementation: removed in `2.5.75` (`core/three_star_set_ticket.py` no longer exists; see
+  [`CHANGELOG.md`](../CHANGELOG.md) for the withdrawal record). The attempt was abandoned because the
+  server whitelist never listed `10014` and the client selector resolved it as quality 1; the ID is
+  retired and never reused.
 - Missing tier: the stock ticket tiers start at ★4 (`equipselectdata` lists `10001`-`10006`, piece
   tickets `10007`-`10009`, ToD/Noblesse `10010`-`10013`); the 47 **★3** groups
   (`equiptable._secretegrade == 0`) had no ticket list at all. Scope is every ★3 group with icon art

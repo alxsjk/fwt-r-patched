@@ -40,10 +40,42 @@ original four displaced instructions unchanged.
 """
 from __future__ import annotations
 
+import hashlib
 import struct
 from collections.abc import Callable
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+from core.arm64_asm import assemble as _asm
+from core.solo_story_rank_fix import (
+    SOLO_STORY_RANK_CAVE_SIZE,
+    SOLO_STORY_RANK_CAVE_VADDR,
+    SOLO_STORY_RANK_CLIENT_RESUME,
+    SOLO_STORY_RANK_CLIENT_RVA,
+    SOLO_STORY_RANK_EXPECTED_WORDS,
+    build_solo_story_rank_wrapper,
+)
+
+__all__ = [
+    "CAVE_MAX_SIZE",
+    "CAVE_SIZE",
+    "CAVE_VADDR",
+    "FRIEND_DELETE_LIMIT",
+    "FRIEND_DELETE_LIMIT_PATCH_TABLE",
+    "IL2CPP_BASE_CACHE",
+    "LATE_HOOK_ORIGINAL",
+    "LATE_HOOK_SITE",
+    "PATCH_IL2CPP_HELPER",
+    "SOLO_STORY_RANK_CAVE_SIZE",
+    "SOLO_STORY_RANK_CAVE_VADDR",
+    "SOLO_STORY_RANK_CLIENT_RESUME",
+    "SOLO_STORY_RANK_CLIENT_RVA",
+    "SOLO_STORY_RANK_EXPECTED_WORDS",
+    "STOCK_CAVE_SHA256",
+    "STOCK_WRAPPER_SHA256",
+    "apply_friend_delete_limit",
+    "build_friend_delete_limit_cave",
+    "build_solo_story_rank_wrapper",
+    "inspect_friend_delete_limit",
+]
 
 LATE_HOOK_SITE = 0xAB0118
 LATE_HOOK_ORIGINAL = bytes.fromhex("91150094")  # bl 0xAB575C
@@ -52,8 +84,8 @@ IL2CPP_BASE_CACHE = 0xBE3798
 
 CAVE_VADDR = 0xB3D544  # itanium_demangle::FunctionType::printRight (1208 B)
 CAVE_MAX_SIZE = 0x400
-SOLO_STORY_RANK_CAVE_VADDR = 0xB2B650  # free tail of parseName after Merlin 14.01
-SOLO_STORY_RANK_CAVE_SIZE = 0x100
+STOCK_CAVE_SHA256 = "6c9ff68bce1bfd80fc5098face117d50f3e7474cedf09c0d052a72422c1054cc"
+STOCK_WRAPPER_SHA256 = "7ca4f25d69e45e29b08a84cf068a7064ae494ead06a09ae2d56a0f5ed1dc5e1c"
 
 # (rva, expected_word, replacement_word)
 FRIEND_DELETE_LIMIT_PATCH_TABLE: tuple[tuple[int, int, int], ...] = (
@@ -61,100 +93,6 @@ FRIEND_DELETE_LIMIT_PATCH_TABLE: tuple[tuple[int, int, int], ...] = (
     (0x01C40938, 0x7100169F, 0x7107D29F),  # cmp w20, #5 -> cmp w20, #500
 )
 FRIEND_DELETE_LIMIT = 500
-
-# Always-on client fix for the scripted Hella-only Sia 9-1 story battle.
-SOLO_STORY_RANK_CLIENT_RVA = 0x01AB6690
-SOLO_STORY_RANK_EXPECTED_WORDS = (
-    0x4B1A0286,  # sub w6, w20, w26
-    0x4B1702C2,  # sub w2, w22, w23
-    0xAA1303E0,  # mov x0, x19
-    0x2A1503E1,  # mov w1, w21
-)
-SOLO_STORY_RANK_CLIENT_RESUME = 0x01AB66A0
-
-
-def _asm(src: str, base: int) -> bytes:
-    ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
-    enc, _ = ks.asm(src, base)
-    if enc is None:
-        raise RuntimeError(f"Keystone failed to assemble at 0x{base:x}")
-    return bytes(enc)
-
-
-def build_solo_story_rank_wrapper() -> bytes:
-    """Build the boot wrapper that runs friend-delete then the solo-rank hook."""
-    cache_page = IL2CPP_BASE_CACHE & ~0xFFF
-    cache_off = IL2CPP_BASE_CACHE & 0xFFF
-    src = f"""
-    wrapper:
-        sub sp, sp, #0x60
-        stp x29, x30, [sp, #0x10]
-        stp x19, x20, [sp, #0x20]
-        stp x21, x22, [sp, #0x30]
-        bl {CAVE_VADDR:#x}
-        mov w21, w0
-        adrp x19, {cache_page}
-        ldr x19, [x19, #{cache_off}]
-        cbz x19, wrapper_done
-        movz w1, #0x6690
-        movk w1, #0x01AB, lsl #16
-        movz x8, #0x0050
-        movk x8, #0x5800, lsl #16
-        movk x8, #0x0200, lsl #32
-        movk x8, #0xd61f, lsl #48
-        adr x9, rank_body
-        stp x8, x9, [sp]
-        mov x0, x19
-        adr x2, rank_expected
-        mov x3, sp
-        mov w4, #4
-        adr x5, rank_tag
-        bl {PATCH_IL2CPP_HELPER:#x}
-    wrapper_done:
-        mov w0, w21
-        ldp x29, x30, [sp, #0x10]
-        ldp x19, x20, [sp, #0x20]
-        ldp x21, x22, [sp, #0x30]
-        add sp, sp, #0x60
-        ret
-    rank_body:
-        ldr w17, [x8, #0x10]
-        movz w16, #0x1010
-        movk w16, #0x12, lsl #16
-        sub w17, w17, w16
-        cmp w17, #2
-        b.hi rank_normal
-        mov w6, wzr
-        b rank_continue
-    rank_normal:
-        sub w6, w20, w26
-    rank_continue:
-        sub w2, w22, w23
-        mov x0, x19
-        mov w1, w21
-        adrp x16, {cache_page}
-        ldr x16, [x16, #{cache_off}]
-        movz w17, #0x66A0
-        movk w17, #0x01AB, lsl #16
-        add x16, x16, x17
-        br x16
-    rank_tag:
-        .asciz "rank91"
-        .balign 4
-    rank_expected:
-        .word 0x4b1a0286
-        .word 0x4b1702c2
-        .word 0xaa1303e0
-        .word 0x2a1503e1
-    """
-    code = _asm(src, SOLO_STORY_RANK_CAVE_VADDR)
-    if len(code) > SOLO_STORY_RANK_CAVE_SIZE:
-        raise RuntimeError(
-            f"solo-story rank wrapper overflow: {len(code)} > "
-            f"{SOLO_STORY_RANK_CAVE_SIZE}"
-        )
-    return code
-
 
 def build_friend_delete_limit_cave() -> tuple[bytes, bytes, bytes]:
     """Return ``(hook_bl, friend_cave_bytes, rank_wrapper_bytes)``."""
@@ -219,7 +157,9 @@ def build_friend_delete_limit_cave() -> tuple[bytes, bytes, bytes]:
     return hook_bl, blob, build_solo_story_rank_wrapper()
 
 
-CAVE_SIZE = len(build_friend_delete_limit_cave()[1])
+# Deterministic length of build_friend_delete_limit_cave()[1] (literal so
+# importing the module never assembles code or imports Keystone).
+CAVE_SIZE = 156
 
 
 def apply_friend_delete_limit(
@@ -239,16 +179,24 @@ def apply_friend_delete_limit(
             f"{current_hook.hex()}"
         )
     changed = 0
+    current_cave = bytes(buf[cave_off : cave_off + len(cave_blob)])
+    current_wrapper = bytes(buf[wrapper_off : wrapper_off + len(wrapper_blob)])
+    if current_cave != cave_blob and hashlib.sha256(current_cave).hexdigest() != STOCK_CAVE_SHA256:
+        raise ValueError(
+            f"Unexpected bytes in friend_delete_limit cave at 0x{CAVE_VADDR:x}; "
+            "refusing to overwrite an unknown patch"
+        )
+    if current_wrapper != wrapper_blob and hashlib.sha256(current_wrapper).hexdigest() != STOCK_WRAPPER_SHA256:
+        raise ValueError(
+            f"Unexpected bytes in friend_delete_limit rank wrapper at 0x{SOLO_STORY_RANK_CAVE_VADDR:x}; "
+            "refusing to overwrite an unknown patch"
+        )
     if current_hook != hook_bl:
         buf[hook_off : hook_off + 4] = hook_bl
         changed += 1
-    current_cave = bytes(buf[cave_off : cave_off + len(cave_blob)])
     if current_cave != cave_blob:
         buf[cave_off : cave_off + len(cave_blob)] = cave_blob
         changed += 1
-    current_wrapper = bytes(
-        buf[wrapper_off : wrapper_off + len(wrapper_blob)]
-    )
     if current_wrapper != wrapper_blob:
         buf[wrapper_off : wrapper_off + len(wrapper_blob)] = wrapper_blob
         if current_cave == cave_blob:

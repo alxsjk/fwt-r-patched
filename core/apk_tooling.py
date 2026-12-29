@@ -27,7 +27,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Optional
 
-from core.axml import patch_version_name
+from core.axml import patch_version_name, read_manifest_info
 from core.core_patches import (
     DEV_OUTPUT_SUFFIX,
     LIMIT_BREAK_FIXED_GOLD,
@@ -47,6 +47,7 @@ from core.core_patches import (
     PatchOptions,
     PatchResult,
     apply_all_patches,
+    is_dev_output_path,
     limit_break_step10_target,
     recycle_six_star_assignment,
 )
@@ -210,7 +211,18 @@ def limit_break_client_divisor(*, tenth: bool) -> int:
 
 
 def _decrypt_datatable(data: bytes) -> tuple[bytes, str, str]:
-    """Decrypts a UnityFS datatable, returning the key/IV that matched."""
+    """Decrypts a UnityFS datatable, returning the key/IV that matched.
+
+    Plaintext UnityFS bundles are accepted without configured AES credentials;
+    they return empty key/IV so ``_encrypt_datatable`` writes them back as-is.
+    """
+    if data.startswith(b"UnityFS"):
+        try:
+            keys = _datatable_crypto_keys()[0]
+            return data, keys[0], keys[1]
+        except ValueError:
+            return data, "", ""
+
     from cryptography.hazmat.primitives import padding
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
@@ -224,14 +236,13 @@ def _decrypt_datatable(data: bytes) -> tuple[bytes, str, str]:
                 return clear, key, iv
         except Exception:
             continue
-    if data.startswith(b"UnityFS"):
-        keys = _datatable_crypto_keys()[0]
-        return data, keys[0], keys[1]
     raise ValueError("Failed to decrypt UnityFS datatable: no known AES key matched")
 
 
 def _encrypt_datatable(clear: bytes, key: str, iv: str) -> bytes:
     """Re-encrypts a patched UnityFS datatable with the original key/IV."""
+    if not key and not iv:
+        return clear
     from cryptography.hazmat.primitives import padding
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
@@ -349,7 +360,10 @@ def _run_tool(
     timeout: int = 600,
 ) -> subprocess.CompletedProcess:
     """Runs an external tool and surfaces its stderr when it fails."""
-    needs_keystore_pass = any("FWT_KEYSTORE_PASS" in str(arg) for arg in args)
+    needs_keystore_pass = any(
+        str(arg) == "env:FWT_KEYSTORE_PASS" or str(arg) in ("-storepass:env", "-keypass:env")
+        for arg in args
+    )
     try:
         result = subprocess.run(
             args,
@@ -459,22 +473,33 @@ def ensure_local_keystore(keystore_path: Path, keytool_bin: str) -> None:
             ) from exc
         return
     keystore_path.parent.mkdir(parents=True, exist_ok=True)
-    _run_tool(
-        [
-            keytool_bin, "-genkeypair", "-v",
-            "-keystore", str(keystore_path),
-            "-storetype", "PKCS12",
-            "-alias", _keystore_alias(),
-            "-keyalg", "RSA",
-            "-keysize", "2048",
-            "-validity", "10000",
-            "-storepass:env", "FWT_KEYSTORE_PASS",
-            "-keypass:env", "FWT_KEYSTORE_PASS",
-            "-dname", "CN=FWT Reborn Patched, OU=Dev, O=Local, L=Local, S=Local, C=US",
-        ],
-        "keytool keystore generation",
-        timeout=120,
-    )
+    if keystore_path.is_file():
+        # A zero-byte file is a truncated/aborted keystore; keytool refuses to
+        # overwrite it, so remove it and generate a fresh one.
+        keystore_path.unlink()
+    old_umask: int | None = None
+    try:
+        with contextlib.suppress(OSError):
+            old_umask = os.umask(0o077)
+        _run_tool(
+            [
+                keytool_bin, "-genkeypair", "-v",
+                "-keystore", str(keystore_path),
+                "-storetype", "PKCS12",
+                "-alias", _keystore_alias(),
+                "-keyalg", "RSA",
+                "-keysize", "2048",
+                "-validity", "10000",
+                "-storepass:env", "FWT_KEYSTORE_PASS",
+                "-keypass:env", "FWT_KEYSTORE_PASS",
+                "-dname", "CN=FWT Reborn Patched, OU=Dev, O=Local, L=Local, S=Local, C=US",
+            ],
+            "keytool keystore generation",
+            timeout=120,
+        )
+    finally:
+        if old_umask is not None:
+            os.umask(old_umask)
     with contextlib.suppress(OSError):
         os.chmod(keystore_path, 0o600)
 
@@ -520,6 +545,17 @@ def _copy_range(
         remaining -= len(chunk)
 
 
+def _zip_extra_has_zip64(extra: bytes) -> bool:
+    """True when a ZIP extra field carries a ZIP64 (0x0001) record."""
+    pos = 0
+    while pos + 4 <= len(extra):
+        header_id, size = struct.unpack_from("<HH", extra, pos)
+        if header_id == 0x0001:
+            return True
+        pos += 4 + size
+    return False
+
+
 def _rewrite_zip_entries_to_file(
     raw_path: Path,
     replacements: dict[str, bytes],
@@ -531,169 +567,196 @@ def _rewrite_zip_entries_to_file(
     zlib implementation. Only the selected datatables change, so every other
     local record is copied verbatim from the source file and the central
     directory is rebuilt around them.
+
+    The output is written to a sibling temp file and atomically replaced only
+    after the rebuilt archive parses and matches every replacement, so a failed
+    rewrite never truncates an existing output (and ``raw_path == output_path``
+    is safe).
     """
-    with (
-        zipfile.ZipFile(raw_path, "r") as source,
-        raw_path.open("rb") as raw_file,
-        output_path.open("wb") as output,
-    ):
-        infos = source.infolist()
-        central_start = source.start_dir
-        available = {info.filename for info in infos}
-        missing = set(replacements) - available
-        if missing:
-            raise ValueError(
-                "Internal resource archive is missing expected entr(ies): "
-                + ", ".join(sorted(missing))
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        dir=str(output_path.parent),
+        prefix=f".{output_path.name}.",
+        suffix=".tmp",
+    )
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        with (
+            zipfile.ZipFile(raw_path, "r") as source,
+            raw_path.open("rb") as raw_file,
+            tmp_path.open("wb") as output,
+        ):
+            infos = source.infolist()
+            central_start = source.start_dir
+            available = {info.filename for info in infos}
+            missing = set(replacements) - available
+            if missing:
+                raise ValueError(
+                    "Internal resource archive is missing expected entr(ies): "
+                    + ", ".join(sorted(missing))
+                )
+
+            ordered = sorted(infos, key=lambda item: item.header_offset)
+            next_offsets = (
+                [item.header_offset for item in ordered[1:]] + [central_start]
+                if ordered
+                else []
             )
+            new_offsets: dict[int, int] = {}
+            output_size = 0
 
-        ordered = sorted(infos, key=lambda item: item.header_offset)
-        next_offsets = (
-            [item.header_offset for item in ordered[1:]] + [central_start]
-            if ordered
-            else []
-        )
-        new_offsets: dict[int, int] = {}
-        output_size = 0
-
-        for info, next_offset in zip(ordered, next_offsets, strict=True):
-            new_offsets[info.header_offset] = output_size
-            replacement = replacements.get(info.filename)
-            if replacement is None:
+            for info, next_offset in zip(ordered, next_offsets, strict=True):
+                new_offsets[info.header_offset] = output_size
                 size = next_offset - info.header_offset
-                _copy_range(raw_file, output, info.header_offset, size)
-                output_size += size
-                continue
+                if size < 0:
+                    raise ValueError(
+                        f"Invalid ZIP entry span for {info.filename}: {size} bytes"
+                    )
+                replacement = replacements.get(info.filename)
+                if replacement is None:
+                    if _zip_extra_has_zip64(info.extra):
+                        raise ValueError(
+                            f"ZIP64 extra field in {info.filename} is not supported by "
+                            "the raw-entry rewrite"
+                        )
+                    _copy_range(raw_file, output, info.header_offset, size)
+                    output_size += size
+                    continue
 
-            local_header = _read_at(raw_file, info.header_offset, 30)
-            (
-                signature,
-                version,
-                flags,
-                _method,
-                mod_time,
-                mod_date,
-                _crc,
-                _compressed_size,
-                _uncompressed_size,
-                name_length,
-                _extra_length,
-            ) = struct.unpack("<IHHHHHIIIHH", local_header)
-            if signature != 0x04034B50:
-                raise ValueError(f"Invalid local ZIP header for {info.filename}")
-            name_start = info.header_offset + 30
-            name = _read_at(raw_file, name_start, name_length)
-            # Strip extra consistently with the central directory so stale ZIP64 fields cannot remain.
-            extra = b""
-            crc = zlib.crc32(replacement) & 0xFFFFFFFF
-            # Preserve the UTF-8 flag, drop the data-descriptor flag and store
-            # the replacement uncompressed (platform-independent bytes).
-            flags &= 0x0800
-            blob = (
-                struct.pack(
-                    "<IHHHHHIIIHH",
-                    0x04034B50,
+                local_header = _read_at(raw_file, info.header_offset, 30)
+                (
+                    signature,
                     version,
                     flags,
-                    0,
+                    _method,
                     mod_time,
                     mod_date,
+                    _crc,
+                    _compressed_size,
+                    _uncompressed_size,
+                    name_length,
+                    _extra_length,
+                ) = struct.unpack("<IHHHHHIIIHH", local_header)
+                if signature != 0x04034B50:
+                    raise ValueError(f"Invalid local ZIP header for {info.filename}")
+                name_start = info.header_offset + 30
+                name = _read_at(raw_file, name_start, name_length)
+                # Strip extra consistently with the central directory so stale ZIP64 fields cannot remain.
+                extra = b""
+                crc = zlib.crc32(replacement) & 0xFFFFFFFF
+                # Preserve the UTF-8 flag, drop the data-descriptor flag and store
+                # the replacement uncompressed (platform-independent bytes).
+                flags &= 0x0800
+                blob = (
+                    struct.pack(
+                        "<IHHHHHIIIHH",
+                        0x04034B50,
+                        version,
+                        flags,
+                        0,
+                        mod_time,
+                        mod_date,
+                        crc,
+                        len(replacement),
+                        len(replacement),
+                        len(name),
+                        len(extra),
+                    )
+                    + name
+                    + extra
+                    + replacement
+                )
+                output.write(blob)
+                output_size += len(blob)
+
+            central_directory = bytearray()
+            for info in infos:
+                # Read the raw name length from the local header (preserves the
+                # original encoding, including non-ASCII names).
+                local_header = _read_at(raw_file, info.header_offset, 30)
+                name_length = struct.unpack_from("<H", local_header, 26)[0]
+                name = _read_at(raw_file, info.header_offset + 30, name_length)
+                replacement = replacements.get(info.filename)
+                if replacement is None:
+                    extra = info.extra
+                    flags = info.flag_bits
+                    method = info.compress_type
+                    crc = info.CRC
+                    compressed_size = info.compress_size
+                    uncompressed_size = info.file_size
+                else:
+                    # Zip64/extra size fields would be stale after the replacement.
+                    extra = b""
+                    flags = info.flag_bits & 0x0800
+                    method = 0
+                    crc = zlib.crc32(replacement) & 0xFFFFFFFF
+                    compressed_size = len(replacement)
+                    uncompressed_size = len(replacement)
+
+                comment = info.comment or b""
+                dos_time, dos_date = _dos_datetime(info.date_time)
+                central_directory += struct.pack(
+                    "<IHHHHHHIIIHHHHHII",
+                    0x02014B50,
+                    (info.create_system << 8) | info.create_version,
+                    info.extract_version,
+                    flags,
+                    method,
+                    dos_time,
+                    dos_date,
                     crc,
-                    len(replacement),
-                    len(replacement),
+                    compressed_size,
+                    uncompressed_size,
                     len(name),
                     len(extra),
+                    len(comment),
+                    info.volume,
+                    info.internal_attr,
+                    info.external_attr,
+                    new_offsets[info.header_offset],
                 )
-                + name
-                + extra
-                + replacement
-            )
-            output.write(blob)
-            output_size += len(blob)
+                central_directory += name + extra + comment
 
-        central_directory = bytearray()
-        for info in infos:
-            # Read the raw name length from the local header (preserves the
-            # original encoding, including non-ASCII names).
-            local_header = _read_at(raw_file, info.header_offset, 30)
-            name_length = struct.unpack_from("<H", local_header, 26)[0]
-            name = _read_at(raw_file, info.header_offset + 30, name_length)
-            replacement = replacements.get(info.filename)
-            if replacement is None:
-                extra = info.extra
-                flags = info.flag_bits
-                method = info.compress_type
-                crc = info.CRC
-                compressed_size = info.compress_size
-                uncompressed_size = info.file_size
-            else:
-                # Zip64/extra size fields would be stale after the replacement.
-                extra = b""
-                flags = info.flag_bits & 0x0800
-                method = 0
-                crc = zlib.crc32(replacement) & 0xFFFFFFFF
-                compressed_size = len(replacement)
-                uncompressed_size = len(replacement)
-
-            comment = info.comment or b""
-            dos_time, dos_date = _dos_datetime(info.date_time)
-            central_directory += struct.pack(
-                "<IHHHHHHIIIHHHHHII",
-                0x02014B50,
-                (info.create_system << 8) | info.create_version,
-                info.extract_version,
-                flags,
-                method,
-                dos_time,
-                dos_date,
-                crc,
-                compressed_size,
-                uncompressed_size,
-                len(name),
-                len(extra),
-                len(comment),
-                info.volume,
-                info.internal_attr,
-                info.external_attr,
-                new_offsets[info.header_offset],
-            )
-            central_directory += name + extra + comment
-
-        if (
-            len(infos) >= 0xFFFF
-            or output_size > 0xFFFFFFFF
-            or len(central_directory) > 0xFFFFFFFF
-        ):
-            raise ValueError(
-                "Internal resource archive requires ZIP64; raw-entry rewrite "
-                "is not supported"
-            )
-        central_offset = output_size
-        output.write(central_directory)
-        output.write(
-            struct.pack(
-                "<IHHHHIIH",
-                0x06054B50,
-                0,
-                0,
-                len(infos),
-                len(infos),
-                len(central_directory),
-                central_offset,
-                0,
-            )
-        )
-
-    # Fail early if the rebuilt archive cannot be parsed. Reading only the
-    # replacement entries keeps this validation cheap.
-    with zipfile.ZipFile(output_path, "r") as check:
-        if len(check.infolist()) != len(infos):
-            raise ValueError("Rebuilt resource archive lost entries")
-        for entry_name, expected in replacements.items():
-            if check.read(entry_name) != expected:
+            if (
+                len(infos) >= 0xFFFF
+                or output_size > 0xFFFFFFFF
+                or len(central_directory) > 0xFFFFFFFF
+            ):
                 raise ValueError(
-                    f"Rebuilt resource archive mismatches {entry_name}"
+                    "Internal resource archive requires ZIP64; raw-entry rewrite "
+                    "is not supported"
                 )
+            central_offset = output_size
+            output.write(central_directory)
+            output.write(
+                struct.pack(
+                    "<IHHHHIIH",
+                    0x06054B50,
+                    0,
+                    0,
+                    len(infos),
+                    len(infos),
+                    len(central_directory),
+                    central_offset,
+                    0,
+                )
+            )
+
+        # Fail early if the rebuilt archive cannot be parsed. Reading only the
+        # replacement entries keeps this validation cheap.
+        with zipfile.ZipFile(tmp_path, "r") as check:
+            if len(check.infolist()) != len(infos):
+                raise ValueError("Rebuilt resource archive lost entries")
+            for entry_name, expected in replacements.items():
+                if check.read(entry_name) != expected:
+                    raise ValueError(
+                        f"Rebuilt resource archive mismatches {entry_name}"
+                    )
+        os.replace(tmp_path, output_path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def _rewrite_zip_entries(raw_zip: bytes, replacements: dict[str, bytes]) -> bytes:
@@ -853,13 +916,13 @@ def inspect_sacred_lands_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
         return False, "; ".join(bundle_errors)
 
     lists_found = 0
+    stale: set[int] = set()
     list_name = "files/Resources/datatable/equipselectlist.unity3d"
     if list_name in names:
         try:
             clear, _key, _iv = _decrypt_datatable(archive.read(list_name))
             env = UnityPy.load(clear)
-            present = set()
-            stale = set()
+            present: set[int] = set()
             for obj in env.objects:
                 if obj.type.name != "MonoBehaviour":
                     continue
@@ -867,15 +930,16 @@ def inspect_sacred_lands_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
                 for row in rows:
                     list_id = int(row.get("_equipListId", -1))
                     code = int(row.get("_equipCode", -1))
-                    if code not in (SACRED_LANDS_SELECT_CODE, SACRED_LANDS_SET_GROUP):
-                        continue
-                    if list_id in SACRED_LANDS_LEGACY_TICKET_LISTS:
+                    if code == SACRED_LANDS_SET_GROUP:
+                        # Legacy decimal id written by the first build: the
+                        # client cannot resolve it, so it is always stale.
                         stale.add(list_id)
-                    else:
-                        present.add(list_id)
-            lists_found = sum(
-                1 for list_id in SACRED_LANDS_TICKET_LISTS if list_id in present
-            )
+                    elif code == SACRED_LANDS_SELECT_CODE:
+                        if list_id in SACRED_LANDS_LEGACY_TICKET_LISTS:
+                            stale.add(list_id)
+                        elif list_id in SACRED_LANDS_TICKET_LISTS:
+                            present.add(list_id)
+            lists_found = len(present)
         except Exception:
             lists_found = 0
 
@@ -1389,16 +1453,22 @@ def _rune_upgrade_profile_from_rows(rows: list[dict[str, Any]]) -> tuple[str | N
     digest = hashlib.sha256(repr(projection).encode("ascii")).hexdigest()
     if len(projection) != 3:
         return None, digest
-    profile = "stock"
+    stock_levels = 0
+    patched_levels = 0
     for level, failures, costs in projection:
         old_failures, old_costs = RUNE_UPGRADE_CLIENT_STOCK[level]
         if failures == old_failures and costs == old_costs:
+            stock_levels += 1
             continue
         if failures == (0,) * 6 and costs == tuple(value // 10 for value in old_costs):
-            profile = "patched"
+            patched_levels += 1
             continue
         return None, digest
-    return profile, digest
+    if patched_levels == len(projection):
+        return "patched", digest
+    if stock_levels == len(projection):
+        return "stock", digest
+    return None, digest
 
 
 def inspect_rune_upgrade_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
@@ -1554,14 +1624,41 @@ def _discount_client_price(value: int) -> int:
     return max(1, (value + 9) // 10)
 
 
-def _shop_contents_prices_patched(rows: list[dict[str, Any]]) -> bool:
-    """True when the campaign/event prices already carry the 90% discount.
+# Largest stock _purchaseNum observed per _content group in the reference
+# localized tables (Japanese content 2/6 uses larger values).  The 90%
+# discount divides these maxima by ten, which makes each group independently
+# detectable on re-runs even when only event or only campaign discount is on.
+SHOP_CONTENT_STOCK_MAX: dict[int, tuple[int, ...]] = {
+    1: (1500,),
+    2: (3000, 6000),
+    3: (60000,),
+    5: (900000,),
+    6: (10, 160),
+}
 
-    Every localized table ships a 900,000-price row; after the discount the
-    largest price is 90,000, which makes a reliable per-file marker.
+
+def _shop_contents_price_state(rows: list[dict[str, Any]], content: int) -> bool | None:
+    """Return True if ``content`` prices are discounted, False if stock.
+
+    ``None`` means the group does not match any known stock/discounted layout,
+    so the caller must fail closed instead of risking a double discount.
     """
-    prices = [int(row.get("_purchaseNum", 0)) for row in rows]
-    return bool(prices) and max(prices) == SHOP_CONTENTS_SENTINEL_DISCOUNTED
+    prices = [
+        int(row.get("_purchaseNum", 0))
+        for row in rows
+        if row.get("_content") == content
+    ]
+    if not prices:
+        return None
+    maxima = SHOP_CONTENT_STOCK_MAX.get(content)
+    if not maxima:
+        return None
+    top = max(prices)
+    if top in maxima:
+        return False
+    if top in {_discount_client_price(value) for value in maxima}:
+        return True
+    return None
 
 
 def _shop_contents_limits_patched(rows: list[dict[str, Any]]) -> bool:
@@ -1734,8 +1831,8 @@ def _patch_shop_contents_table(
         rows = tree.get("_data") or []
         if not rows:
             continue
-        prices_done = _shop_contents_prices_patched(rows)
         limits_done = _shop_contents_limits_patched(rows)
+        price_states: dict[object, bool | None] = {}
         for row in rows:
             content = row.get("_content")
             discount = bool(
@@ -1743,11 +1840,24 @@ def _patch_shop_contents_table(
                     options.event_discount and content == 2
                 )
             )
-            if discount and not prices_done:
-                price = int(row.get("_purchaseNum", 0))
-                if price > 0:
-                    row["_purchaseNum"] = _discount_client_price(price)
-                    changed += 1
+            if discount:
+                if content not in price_states:
+                    price_states[content] = (
+                        _shop_contents_price_state(rows, int(content))
+                        if isinstance(content, int)
+                        else None
+                    )
+                state = price_states[content]
+                if state is None:
+                    raise ValueError(
+                        f"Unrecognized shopcontents price profile for _content={content!r} "
+                        f"in {label}; refusing to risk a double discount"
+                    )
+                if not state:
+                    price = int(row.get("_purchaseNum", 0))
+                    if price > 0:
+                        row["_purchaseNum"] = _discount_client_price(price)
+                        changed += 1
             if (
                 options.event_limits_daily
                 and not limits_done
@@ -3500,6 +3610,52 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
     )
 
 
+_CORE_APK_ENTRIES = (
+    "AndroidManifest.xml",
+    "lib/arm64-v8a/libfwt_local_server.so",
+    "classes8.dex",
+    "assets/fwt_resources_v1.zip",
+)
+
+
+def _validate_so_page_alignment(so_bytes: bytes, minimum: int = 16384) -> None:
+    """Validates the patched ELF64/AArch64 PT_LOAD p_align (Android 16 guard)."""
+    if len(so_bytes) < 64 or bytes(so_bytes[:6]) != b"\x7fELF\x02\x01":
+        raise RuntimeError("Patched native library is not a little-endian ELF64 file")
+    if struct.unpack_from("<H", so_bytes, 18)[0] != 183:
+        raise RuntimeError("Patched native library is not AArch64")
+    phoff = struct.unpack_from("<Q", so_bytes, 32)[0]
+    entsize, count = struct.unpack_from("<HH", so_bytes, 54)
+    if entsize < 56 or not count or phoff + entsize * count > len(so_bytes):
+        raise RuntimeError("Patched native library has invalid program headers")
+    loads = 0
+    for index in range(count):
+        kind, _flags, _offset, _vaddr, _paddr, _filesz, _memsz, align = struct.unpack_from(
+            "<IIQQQQQQ", so_bytes, phoff + index * entsize
+        )
+        if kind != 1:
+            continue
+        loads += 1
+        if align < minimum:
+            raise RuntimeError(
+                f"Patched native library PT_LOAD p_align 0x{align:x} is below the "
+                f"required 0x{minimum:x} (Android 16 16 KB pages)"
+            )
+    if not loads:
+        raise RuntimeError("Patched native library has no PT_LOAD segments")
+
+
+def _verify_unique_core_entries(apk_path: Path) -> None:
+    """Rejects generated APKs with duplicate central-directory core entries."""
+    with zipfile.ZipFile(apk_path, "r") as archive:
+        names = archive.namelist()
+    duplicates = [entry for entry in _CORE_APK_ENTRIES if names.count(entry) > 1]
+    if duplicates:
+        raise RuntimeError(
+            "Generated APK contains duplicate core entries: " + ", ".join(duplicates)
+        )
+
+
 def repack_and_sign_apk(
     input_apk: Path,
     output_apk: Path,
@@ -3540,6 +3696,16 @@ def repack_and_sign_apk(
         )
     if not input_apk.is_file():
         raise FileNotFoundError(f"Base APK not found: {input_apk}")
+    if options.dev.enabled and not is_dev_output_path(output_apk):
+        raise ValueError(
+            "A dev build must be written to a '*"
+            f"{DEV_OUTPUT_SUFFIX}.apk' file so it can never be mistaken for a release."
+        )
+    if not options.dev.enabled and is_dev_output_path(output_apk):
+        raise ValueError(
+            "A release build cannot be written to a '-dev' output file; remove the "
+            "dev marker from the output name."
+        )
 
     input_size = input_apk.stat().st_size
     output_apk.parent.mkdir(parents=True, exist_ok=True)
@@ -3577,9 +3743,44 @@ def repack_and_sign_apk(
 
             raw_so = src_zf.read("lib/arm64-v8a/libfwt_local_server.so")
             raw_dex = src_zf.read("classes8.dex")
+            input_identity: str | None = None
+            if BUILD_IDENTITY_ENTRY in names:
+                recorded_identity = src_zf.read(BUILD_IDENTITY_ENTRY)
+                if recorded_identity == b"dev":
+                    input_identity = "dev"
+                else:
+                    try:
+                        parsed_identity = json.loads(recorded_identity)
+                        if isinstance(parsed_identity, dict):
+                            kind = parsed_identity.get("identity")
+                            if isinstance(kind, str):
+                                input_identity = kind
+                    except (ValueError, TypeError):
+                        input_identity = None
+            source_manifest = (
+                src_zf.read("AndroidManifest.xml")
+                if "AndroidManifest.xml" in names
+                else None
+            )
+            manifest_is_dev = False
+            if source_manifest is not None:
+                try:
+                    version_name = read_manifest_info(source_manifest).get("versionName")
+                    manifest_is_dev = isinstance(version_name, str) and bool(
+                        re.search(r"(?:^|-)dev(?=$|-)", version_name)
+                    )
+                except (KeyError, ValueError, IndexError, struct.error):
+                    manifest_is_dev = False
+            input_is_dev = input_identity == "dev" or manifest_is_dev
+            if input_is_dev and not options.dev.enabled:
+                raise RuntimeError(
+                    "Refusing to repack a dev build as a release; use the pristine "
+                    "base APK as the input instead."
+                )
             pristine_input = (
                 hashlib.sha256(raw_so).hexdigest() == REFERENCE_SO_SHA256
                 and hashlib.sha256(raw_dex).hexdigest() == REFERENCE_DEX_SHA256
+                and not input_is_dev
             )
             build_identity = "dev" if options.dev.enabled else (
                 "release" if pristine_input else "unverified"
@@ -3642,19 +3843,19 @@ def repack_and_sign_apk(
             for warning in result.warnings:
                 log(f"WARNING: {warning}")
 
+            if options.align_16k:
+                _validate_so_page_alignment(result.so_bytes)
             manifest_bytes: bytes | None = None
             if options.dev.enabled:
-                if "AndroidManifest.xml" not in names:
+                if source_manifest is None:
                     raise RuntimeError(
                         "Dev build requested but the base APK has no AndroidManifest.xml"
                     )
                 log("Patching dev manifest (versionName)...")
-                manifest_bytes = _patch_dev_manifest(
-                    src_zf.read("AndroidManifest.xml"), options, log
-                )
-            elif "AndroidManifest.xml" in names:
+                manifest_bytes = _patch_dev_manifest(source_manifest, options, log)
+            elif source_manifest is not None:
                 manifest_bytes, old_ver, new_ver = patch_version_name(
-                    src_zf.read("AndroidManifest.xml"), f"-{APP_VERSION}"
+                    source_manifest, f"-{APP_VERSION}"
                 )
                 if new_ver != old_ver:
                     log(f"Release manifest: android:versionName {old_ver} -> {new_ver}")
@@ -3716,6 +3917,8 @@ def repack_and_sign_apk(
                 identity_info, json.dumps(identity_payload, sort_keys=True, separators=(",", ":"))
             )
 
+        if resources_archive is not None:
+            resources_archive.unlink(missing_ok=True)
         check_cancel()
         # 2. Zipalign (16 KB page-alignment for Android 16)
         if options.align_16k:
@@ -3745,8 +3948,10 @@ def repack_and_sign_apk(
             "apksigner",
             timeout=600,
         )
+        aligned_apk.unlink(missing_ok=True)
 
         check_cancel()
+        _verify_unique_core_entries(signed_apk)
         log("Verifying the signed APK before replacing the previous build...")
         _run_tool(
             [apksigner, "verify", "--print-certs", str(signed_apk)],
@@ -3763,10 +3968,18 @@ def repack_and_sign_apk(
                 )
         check_cancel()
         # Atomic replace so a failure never leaves a truncated output APK.  Keep
-        # the previous good build as .prev so it remains recoverable.
-        if output_apk.exists():
-            output_apk.replace(output_apk.with_name(output_apk.name + ".prev"))
-        signed_apk.replace(output_apk)
+        # the previous good build as .prev so it remains recoverable, and roll
+        # back if moving the new build into place fails.
+        previous_path = output_apk.with_name(output_apk.name + ".prev")
+        had_previous = output_apk.exists()
+        if had_previous:
+            output_apk.replace(previous_path)
+        try:
+            signed_apk.replace(output_apk)
+        except Exception:
+            if had_previous and previous_path.exists() and not output_apk.exists():
+                previous_path.replace(output_apk)
+            raise
 
     out_mb = output_apk.stat().st_size / (1024 * 1024)
     log(f"Success! Output APK ready: {output_apk.name} ({out_mb:.1f} MiB)")
@@ -3893,10 +4106,15 @@ class AdbHelper:
         the pre-install save backup, so the three states are kept distinct.
         """
         code, out, _err = self.run_cmd(
-            ["-s", device_id, "shell", "pm", "path", PACKAGE_NAME], timeout=15
+            ["-s", device_id, "shell", "pm", "list", "packages", PACKAGE_NAME], timeout=15
         )
         if code == 0:
-            return "installed" if out.startswith("package:") else "not_installed"
+            lines = {line.strip() for line in out.splitlines()}
+            return (
+                "installed"
+                if f"package:{PACKAGE_NAME}" in lines
+                else "not_installed"
+            )
         return "unknown"
 
     def is_package_installed(self, device_id: str) -> bool:

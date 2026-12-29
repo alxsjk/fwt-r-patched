@@ -62,6 +62,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
+from core.arm64_asm import assemble as _asm
+from core.datatable_io import f32 as _f32
+
 FEATURE_ID_CONSISTENCY = "15.01"
 FEATURE_ID_PHAMISE = "15.02"
 
@@ -160,10 +163,6 @@ ROUTE_DATA_PATH = "files/Resources/datatable/routedata.unity3d"
 MISSION_DATA_PATH = "files/Resources/datatable/missiondata.unity3d"
 
 SERVER_CONSISTENCY_PATCH_COUNT = 96 + 16
-
-
-def _f32(value: float) -> float:
-    return float(struct.unpack("<f", struct.pack("<f", value))[0])
 
 
 def _stage_base(region: int, stage: int) -> int:
@@ -898,7 +897,7 @@ def _build_phamise_difficulty_bundle(
 def _decode_bundle_rows(raw_bundle: bytes, path: str) -> list[dict[str, Any]]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, _key, _iv = _decrypt_datatable(raw_bundle)
     env = UnityPy.load(clear)
@@ -923,7 +922,8 @@ def _mutate_bundle_data(
 ) -> bytes | None:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
+    from core.datatable_io import encrypt_datatable as _encrypt_datatable
 
     clear, key, iv = _decrypt_datatable(raw_bundle)
     env = UnityPy.load(clear)
@@ -1172,17 +1172,6 @@ def _arm64_branch(source: int, target: int, *, link: bool = False) -> bytes:
         raise ValueError(f"branch out of range: 0x{source:x} -> 0x{target:x}")
     opcode = 0x94000000 if link else 0x14000000
     return struct.pack("<I", opcode | ((delta >> 2) & 0x03FFFFFF))
-
-
-def _asm(source: str, address: int) -> bytes:
-    from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
-    encoding, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(
-        source, addr=address
-    )
-    if count == 0:
-        raise ValueError("empty ARM64 cave assembly")
-    return bytes(encoding)
 
 
 def _adrp_add(register: str, target: int) -> str:

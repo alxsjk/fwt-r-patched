@@ -249,7 +249,7 @@ def collect_indirect_references(
         _address, data = section_bytes(elf, name)
         if not data:
             continue
-        for offset in range(0, len(data) - 8, 8):
+        for offset in range(0, len(data) - 7, 8):
             value = struct.unpack_from("<Q", data, offset)[0]
             if text_start <= value < text_end:
                 literals.add(value)
@@ -371,7 +371,7 @@ def build_map(
             "candidates": [asdict(candidate) for candidate in candidates],
             "candidate_bytes": sum(candidate.size for candidate in candidates),
         }
-    aggressive_reached = profile_reports[next(iter(profiles))]["reachable"]
+    aggressive_reached = profile_reports[list(profiles)[-1]]["reachable"]
 
     # Bytes in .text that no FUNC symbol claims (alignment gaps, unreachable tails).
     gaps: list[tuple[int, int]] = []

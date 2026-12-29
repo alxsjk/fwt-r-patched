@@ -2,10 +2,15 @@
 from __future__ import annotations
 
 import hashlib
+import sys
 from pathlib import Path
 
 from capstone import CS_ARCH_ARM64, CS_MODE_ARM, Cs
 from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 CAVE = 0xB2B098
 LATE_HOOK = 0xAB3370
@@ -20,7 +25,6 @@ RVA_CONVERT_TO_INT32 = 0x011A9864
 RVA_CONVERT_HEX_RET_OK = 0x0181179C
 RVA_CONVERT_HEX_RET_NEG1 = 0x018117A0
 
-
 def _imm32(reg: str, value: int) -> str:
     lo = value & 0xFFFF
     hi = (value >> 16) & 0xFFFF
@@ -29,11 +33,9 @@ def _imm32(reg: str, value: int) -> str:
         lines.append(f"movk {reg}, #{hi:#x}, lsl #16")
     return "\n        ".join(lines)
 
-
 def _call_rva(rva: int, *, link: bool) -> str:
     op = "bl" if link else "b"
     return f"{_imm32('x17', rva)}\n        {op} call_rva"
-
 
 def generate() -> bytes:
     """Assemble the 0xB2B098 installer + runtime ConvertHexU32 non-hex guard cave."""
@@ -118,7 +120,6 @@ def generate() -> bytes:
         raise RuntimeError("Keystone assembly failed")
     return bytes(raw)
 
-
 def main() -> None:
     payload = generate()
     print(f"CAVE=0x{CAVE:x} size={len(payload)} end=0x{CAVE + len(payload):x}")
@@ -139,7 +140,6 @@ def main() -> None:
         off = translate_vaddr(read_load_segments(so), CAVE)
         orig = so[off : off + len(payload)]
         print(f"ORIG_SHA256={hashlib.sha256(orig).hexdigest()}")
-
 
 if __name__ == "__main__":
     main()

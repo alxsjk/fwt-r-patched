@@ -208,6 +208,18 @@ def test_gui_defaults_collect_valid_conflict_free_patch_options(
     assert options.worldboss_full_ship_repair is True
 
 
+def test_gui_defaults_match_cli_all_for_every_field(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from fwt_patcher import build_patch_options_from_args
+
+    window = _build_headless_window(monkeypatch)
+    gui_options = window._collect_patch_options()
+    cli_options, _dev = build_patch_options_from_args(build_parser().parse_args(["--all"]))
+    for field in dataclasses.fields(PatchOptions):
+        assert getattr(gui_options, field.name) == getattr(cli_options, field.name), field.name
+
+
 def test_gui_option_vars_wire_all_features_and_preserve_exclusions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

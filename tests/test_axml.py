@@ -76,6 +76,16 @@ def test_reference_manifest_is_aligned(reference_manifest):
     assert struct.unpack_from("<I", manifest, 4)[0] == len(manifest)
 
 
+def test_truncated_manifest_fails_closed(reference_manifest):
+    manifest, _arsc = reference_manifest
+    truncated = bytearray(manifest[: len(manifest) // 2])
+    # Even with a self-consistent outer size, parsing must raise instead of
+    # silently returning a partial element list.
+    struct.pack_into("<I", truncated, 4, len(truncated))
+    with pytest.raises(ValueError, match="AXML|Truncated|Invalid"):
+        AxmlDocument(bytes(truncated))
+
+
 # -- debuggable -----------------------------------------------------------
 def test_patch_debuggable_flips_the_boolean(reference_manifest):
     manifest, _arsc = reference_manifest

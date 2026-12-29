@@ -299,13 +299,14 @@ IMPLEMENTED_DEV_INSTRUMENTATION: frozenset[str] = frozenset(
 
 
 def is_dev_output_path(path: str | Path) -> bool:
-    """True when the file name carries the dev marker anywhere in its stem.
+    """True when the file name carries the ``-dev`` build-kind marker.
 
-    The marker is checked anywhere (not just at the end) because
-    ``versioned_output_path`` appends the app version after it, producing names
-    like ``FWT-Reborn-Patched-dev-2.5.26.apk``.
+    The marker must stand alone (at the end of the stem or before another
+    dash) because ``versioned_output_path`` appends the app version after it,
+    producing names like ``FWT-Reborn-Patched-dev-2.5.26.apk``.  This keeps
+    unrelated names such as ``my-device.apk`` from being treated as dev builds.
     """
-    return DEV_OUTPUT_SUFFIX in Path(path).stem
+    return re.search(r"-dev(?=$|-)", Path(path).stem) is not None
 
 
 def seg_offset(vaddr: int) -> int:
@@ -2610,10 +2611,15 @@ class DevOptions:
                 f"dev instrumentation ({names}) requires the dev master switch; "
                 "pass --dev (CLI) or enable the Development card (GUI)."
             )
-        if not self.enabled and (self.keep_version or self.log_commands.strip()):
+        if not self.enabled and (
+            self.keep_version
+            or self.log_commands.strip()
+            or self.log_body_limit != 1024
+        ):
             raise ValueError(
-                "dev options (keep_version / log_commands) require the dev master switch; "
-                "pass --dev (CLI) or enable the Development card (GUI)."
+                "dev options (keep_version / log_commands / log_body_limit) require "
+                "the dev master switch; pass --dev (CLI) or enable the Development "
+                "card (GUI)."
             )
         if self.log_body_limit < 0 or self.log_body_limit > 0xFFFF:
             raise ValueError("dev log_body_limit must be between 0 and 65535")
@@ -4342,6 +4348,16 @@ def validate_cave_layout() -> None:
         ("g_stub_state_transaction_mutex", 0xBE2F70, 0xBE2F98),
     ]
     _assert_disjoint_scratch_ram(scratch_ranges)
+    # The last RW page of LOAD[4] is only mapped to 0xBE7000 on 4 KB kernels
+    # (p_memsz ends at 0xBE6268; the tail is loader padding).  A scratch slot
+    # that crosses 0xBE7000 would segfault on those kernels even though a
+    # 16 KB kernel maps the page to 0xBE8000, so fail closed in layout checks.
+    for name, start, end in scratch_ranges:
+        if 0xBE6000 <= start < 0xBE7000 and end > 0xBE7000:
+            raise RuntimeError(
+                f"Scratch RAM {name} 0x{start:x}..0x{end:x} crosses the 4 KB RW "
+                "page limit 0xBE7000"
+            )
 
 
 def _build_gold_cave(base: int) -> bytes:
@@ -8158,6 +8174,25 @@ def validate_patch_options(options: PatchOptions) -> None:
     if options.hero_flat_rebalance and options.allow_unknown:
         raise ValueError("Hero flat rebalance requires the reference client")
 
+    reference_only_flags = (
+        "basic_skill_max",
+        "equipment_guaranteed_10",
+        "rune_reveal",
+        "rune_max_upgrade",
+        "rune_guaranteed_15",
+        "soulgear_enhance_max",
+        "soulgear_upgrade_max",
+        "costume_enchant_max",
+        "costume_upgrade_max",
+    )
+    if options.allow_unknown:
+        blocked = [name for name in reference_only_flags if getattr(options, name)]
+        if blocked:
+            raise ValueError(
+                "These features require the exact reference build and cannot be used "
+                "with --force: " + ", ".join(blocked)
+            )
+
     if options.rune_quality_factor < 0:
         raise ValueError("rune_quality_factor must be >= 0")
 
@@ -8452,7 +8487,7 @@ def apply_all_patches(
         record("alchemy_points_half", apply_alchemy_points_half(so_buf))
 
     if options.fast_inventory_expansion:
-        record("fast_inventory_expansion", apply_fast_inventory_expansion(so_buf))
+        record("fast_inventory_expansion", apply_fast_inventory_expansion(so_buf, seg_offset))
 
     if options.costume_packages_all:
         record("costume_packages_all", apply_costume_packages(so_buf, seg_offset))
@@ -8630,17 +8665,6 @@ def apply_all_patches(
             apply_alex_heros_mark_so(so_buf, seg_offset),
         )
 
-    if options.sione_heros_mark:
-        from core.sione_heros_mark import apply_sione_heros_mark_native
-
-        so_buf[:] = apply_sione_heros_mark_native(canonical_before, bytes(so_buf))
-        record("sione_heros_mark", 5)
-    if options.kitty_heros_mark:
-        from core.kitty_heros_mark import apply_kitty_heros_mark_native
-
-        so_buf[:] = apply_kitty_heros_mark_native(canonical_before, bytes(so_buf))
-        record("kitty_heros_mark", 6)
-
     if options.mp_gem_bonus:
         record("mp_gem_bonus", apply_mp_gem_bonus(so_buf, seg_offset))
 
@@ -8738,13 +8762,28 @@ def apply_all_patches(
     if options.event_perfect_gene_1000:
         record("event_perfect_gene_1000", apply_perfect_gene_shop(so_buf))
 
+    post_projection_features = (
+        "alex_awakening",
+        "sione_awakening",
+        "kitty_awakening",
+        "awake_animation_clips",
+        "basic_skill_max",
+        "rune_reveal",
+        "rune_max_upgrade",
+        "rune_guaranteed_15",
+        "equipment_guaranteed_10",
+        "soulgear_enhance_max",
+        "soulgear_upgrade_max",
+        "costume_enchant_max",
+        "costume_upgrade_max",
+        "sione_heros_mark",
+        "kitty_heros_mark",
+    )
     for dev_key, dev_value in apply_dev_instrumentation(
         so_buf,
         options.dev,
         patch_count=len(applied)
-        + (1 if options.alex_awakening else 0)
-        + (1 if options.sione_awakening else 0)
-        + (1 if options.kitty_awakening else 0),
+        + sum(1 for name in post_projection_features if getattr(options, name)),
     ).items():
         record(dev_key, dev_value)
 
@@ -8764,6 +8803,18 @@ def apply_all_patches(
         )
 
     patched_so = project_segments(so_bytes, canonical_before, so_buf, segment_mappings)
+    if options.sione_heros_mark:
+        from core.sione_heros_mark import apply_sione_heros_mark_native
+
+        updated_so = apply_sione_heros_mark_native(so_bytes, patched_so)
+        record("sione_heros_mark", 0 if updated_so == patched_so else 5)
+        patched_so = updated_so
+    if options.kitty_heros_mark:
+        from core.kitty_heros_mark import apply_kitty_heros_mark_native
+
+        updated_so = apply_kitty_heros_mark_native(so_bytes, patched_so)
+        record("kitty_heros_mark", 0 if updated_so == patched_so else 6)
+        patched_so = updated_so
     if options.alex_awakening:
         from core.alex_awakening import apply_alex_awakening
 
@@ -8847,6 +8898,11 @@ def apply_all_patches(
 
         patched_so = apply_costume_upgrade_max(so_bytes, patched_so)
         record("costume_upgrade_max", 1)
+    if len(patched_so) != len(so_bytes):
+        raise RuntimeError(
+            "Post-projection native patch resized the ELF; refusing to emit a corrupt "
+            f"shared library (SO {len(so_bytes)} -> {len(patched_so)})"
+        )
     return PatchResult(
         so_bytes=patched_so,
         dex_bytes=bytes(dex_buf),

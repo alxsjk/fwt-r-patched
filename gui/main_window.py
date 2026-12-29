@@ -205,6 +205,11 @@ class MainWindow(tk.Tk):
         self._ui_queue.put((callback, args, kwargs))
 
     def _drain_ui_queue(self) -> None:
+        # Reschedule before running callbacks: a modal dialog opens a nested
+        # Tk event loop, and the queue must keep draining (e.g. to release the
+        # busy flag) even while that dialog is on screen.
+        with contextlib.suppress(tk.TclError):
+            self.after(50, self._drain_ui_queue)
         try:
             while True:
                 callback, args, kwargs = self._ui_queue.get_nowait()
@@ -214,8 +219,6 @@ class MainWindow(tk.Tk):
                     self.log_viewer.log(f"UI callback error: {exc}", "error")
         except queue.Empty:
             pass
-        with contextlib.suppress(tk.TclError):
-            self.after(50, self._drain_ui_queue)
 
     def _init_styles(self):
         style = ttk.Style(self)
@@ -368,7 +371,17 @@ class MainWindow(tk.Tk):
         window.minsize(600, 420)
         window.configure(bg=BG_MAIN)
         window.transient(self)
+        previous_grab = self.grab_current()
+        if previous_grab is not None and previous_grab is not window:
+            previous_grab.grab_release()
         window.grab_set()
+
+        def _close_changelog() -> None:
+            if previous_grab is not None and previous_grab.winfo_exists():
+                previous_grab.grab_set()
+            window.destroy()
+
+        window.protocol("WM_DELETE_WINDOW", _close_changelog)
 
         text = tk.Text(
             window,
@@ -758,7 +771,7 @@ class MainWindow(tk.Tk):
             (self.var_expedition, "10x Expedition Rewards", "Multiplies hero XP and settlement rewards by 10x (crystals, mana, coins, genes, items)"),
             (self.var_english, "English Localization Unlock", "Sets US Locale, translates server loading/bootstrap UI, and bypasses Korean string table and message box gates"),
             (self.var_event_discount, "90% Event Shop Discount", "Reduces regular Event Shop coin costs by 90% and divides Special Product tab prices by 100 from stock (1/10 of previous 90% off)"),
-            (self.var_event_gene_unlimited, "Unlimited Event Shop Genes", "Sets hero-gene offers to 1,000 per purchase with unlimited repeat purchases"),
+            (self.var_event_gene_unlimited, "Unlimited Event Shop Genes", "Sets hero-gene packs to 98x Event / 10x Honor+Ancient with a 232/day limit and fixes the Unknown Paradise 6105 unlimited lock"),
             (self.var_event_limits_daily, "Daily Event Shop Limits", "Converts event-limited items (3 per event, etc.) to daily resets while keeping their original per-day quantity"),
             (self.var_mythical_stone_shop, "Mythical Stone in Event Shop", "Offers Mythical Stone for 5 event coins, 100 per day; Balance Jade remains available 20 times daily"),
             (self.var_hero_shop_offers, "Evan and Alex Shop Offers", "Unlimited Evan genes for 5 event coins and Alex genes for 1 medal; 100 Diamonds"),
@@ -781,13 +794,13 @@ class MainWindow(tk.Tk):
             (self.var_hp_percent_buff_caps, "HP-Percent Buff Caps (Attack ×25, Defense ×2)", "Raises the %HP Attack/Defense buff caps with the flat-attribute rule: Lucas Skill 2 / Valkyrie Attack 15,000→375,000, Pink Bean / Dojin / set Attack 10,000→250,000, Valkyrie Defense 5,000→10,000, set Defense 6,000→12,000 (bosses keep the stock caps)"),
             (self.var_equipment_flat_rebalance, "Equipment Set Flat-Attribute Rebalance (issue #21)", "Rescales every equipment set flat bonus with the issue #21 multipliers (Attack ×25, HP ×28, Defense/Crit/Dodge ×2, Hit ×1.5, MP and MP regen ×3, Final Power ×50) times the star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) and rounds each value and stacking cap up to the next multiple of 50 (Flat MP and MP regen use the next multiple of 10): 378 set effect rows and 32 caps in the 8 locales, with 5 clones so sets sharing a row keep their own tier (03.18)"),
             (self.var_equipment_mastery_counter_rebalance, "Equipment Set Mastery & Counter-Attack Rebalance (issue #23)", "Rescales the remaining flat set bonuses with ×2 times the star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up to the next multiple of 50: Mastery, Counter-attack rate and Counter-attack damage, 27 rows in 19 sets + 1 cap across the 8 locales (03.19)"),
-            (self.var_set_ticket_completion, "Set Selection Ticket Completion — Standard Sets (issue #19)", "Adds the 19 standard icon-bearing sets with no shop or other acquisition source (7 ★4, 12 ★5; no ★6) to the matching Event and Set Selection Ticket lists 10001-10006, so each can be selected as a full set; 1504 Here Comes the Super Rookie! is sold in the Gemstone Shop and stays out; hero-exclusive sets are opt-in via 03.22 and the four icon-less cut-content sets stay out (03.20)"),
-            (self.var_hero_exclusive_set_tickets, "Hero-Exclusive Set Ticket Completion (issue #26, opt-in)", "Adds the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 ★4, 6 ★5, 2 ★6) to the matching Event and Set Selection Ticket lists; stock tickets intentionally exclude these sets, so this option is off by default and NOT included in --all (03.22)"),
+            (self.var_set_ticket_completion, "Set Selection Ticket Completion — Standard Sets (issue #19)", "Adds the 27 icon-bearing sets with no shop or other acquisition source (7 ★4, 18 ★5, 2 ★6) to the matching Event and Set Selection Ticket lists 10001-10006, so each can be selected as a full set; 1504 Here Comes the Super Rookie! is sold in the Gemstone Shop and stays out; hero-exclusive sets are opt-in via 03.22 and the four icon-less cut-content sets stay out (03.20)"),
+            (self.var_hero_exclusive_set_tickets, "Hero-Exclusive Set Ticket Completion (issue #26, opt-in)", "Adds the 6 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 ★4, 5 ★5) to the matching Event and Set Selection Ticket lists; stock tickets intentionally exclude these sets, so this option is off by default and NOT included in --all (03.22)"),
             (self.var_equipment_book_all_sets, "Equipment Book: Show Hidden Sets (issue #19)", "Clears the collection-hide flag in equiphidetable only for the five hidden sets with icon art (3801, 4009, 4108, 4113, 5010); the five icon-less cut-content sets (1106, 2107, 3119, 3148, 4801) stay hidden and the loading-screen flag is unchanged (03.21)"),
             (self.var_transcend_4_5_star_26, "4★/5★ Equipment Transcend to +26 (issue #18)", "Raises transcendtable _transcendMax from 10 to 16 for 4★/5★ equipment and clones the 594 6★ +16..+26 transcendenchant rows at the stock 60%/75% scaling ratios (1,188 added rows, keeping 4★ <= 5★ <= 6★) (03.31)"),
-            (self.var_summon_pool_completion, "Server Summon Pool Completion (issue #24)", "Appends the 24 missing non-hero-exclusive, icon-bearing sets (7 ★4 + 17 ★5) to both the normal and bonus server summon pools, and adds the 3 remaining non-hero ★6 sets to the rotation (58 -> 60 pairs), preserving each category's weight total and keeping every hero-exclusive set out; 1504 is sold in the Gemstone Shop and stays out (03.23)"),
+            (self.var_summon_pool_completion, "Server Summon Pool Completion (issue #24)", "Appends the 24 missing non-hero-exclusive, icon-bearing sets (7 ★4 + 17 ★5) to both the normal and bonus server summon pools, preserving each category's weight total and keeping every hero-exclusive set out; 1504 is sold in the Gemstone Shop and stays out. Six-star rotation pairs are controlled by 03.24 (03.23)"),
 
-            (self.var_tod_hell_six_star_sets, "Tower-of-Dawn 6★ Rotation Sets (opt-in)", "Adds the three Tower-of-Dawn-exclusive ★★6 sets (5505 Oblivious Past, 5506 Progressive Present, 5507 Changing Future) to the six-star rotation catalogue (58 -> 60 pairs). These sets belong to the Tower-of-Dawn selection ticket and are not meant to be summonable, so this option is off by default, requires Server Summon Pool Completion and is NOT included in --all (03.24)"),
+            (self.var_tod_hell_six_star_sets, "Tower-of-Dawn 6★ Rotation Sets (opt-in)", "Adds the three Tower-of-Dawn-exclusive ★6 sets (5505 Oblivious Past, 5506 Progressive Present, 5507 Changing Future) to the six-star rotation catalogue (58 -> 60 pairs). These sets belong to the Tower-of-Dawn selection ticket and are not meant to be summonable, so this option is off by default, requires Server Summon Pool Completion and is NOT included in --all (03.24)"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (
                 self.var_alchemy_points_half,
@@ -814,7 +827,7 @@ class MainWindow(tk.Tk):
                 "Ark (First Continent): Hard/Hell",
                 "Adds Normal/Hard/Hell to the first continent (11 combat regions, 123 stages): 246 dungeon rows, 246 routes, difficulty mission rows, rewards with the Sia package and 50-crystal first clears. Existing stock Hard/Hell maps keep their layouts; the 45 missing bundles reuse the Normal map with Hard/Hell monster ids; enemy levels and HP/AP rates follow the Sia curve, and recommended CP is 2.5x Normal on Hard and 3.0x Normal on Hell (16.01)",
             ),
-            (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
+            (self.var_awake_animation_clips, "Alex, Sione & Kitty Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
             (self.var_rune_reveal, "Rune Attribute Reveal (+12)", "4★ runes arrive at Pink +12 with all 4 attributes revealed and +% Boss Damage guaranteed once in slots 1–3 (1★–3★ stay stock)"),
             (self.var_rune_max_upgrade, "Rune Max-Level Gold Upgrade", "Normal gold rune upgrade jumps straight to 5★ +15 with forced success at single-step cost (guaranteed upgrade stays +12)"),
@@ -895,7 +908,7 @@ class MainWindow(tk.Tk):
             (self.var_multi_extraction_expanded, "Multi Extraction Expanded (4★/5★ + Unique/Legendary, Cap 99)", "Adds 4-star and 5-star grade filter rows and all five quality rows (Normal, Rare, Epic, Unique, Legendary) to the Multi Extraction popup and raises the batch limit from 25 to 99 items; locked equipment stays excluded"),
             (self.var_single_gem_fang, "Single Dragon Fang Opens All 3 Gem Slots", "Uses one Dragon Fang to open all 3 gem slots on an equipment at once while keeping existing gems (also relaxes the client-side 2/3-fang inventory gate)"),
             (self.var_upgrade_no_fail_above_20, "No Upgrade Failure Above +20", "Makes +21..+26 equipment upgrades always succeed, so no insurance card is needed"),
-            (self.var_sacred_lands_restore, "Restore Sacred Lands Set", "Fixes the Sacred Lands (Support, slot IV) client grade and adds it back to the ★4 set selection tickets and rotation"),
+            (self.var_sacred_lands_restore, "Restore Sacred Lands Set", "Fixes the Sacred Lands (Support, slot IV) client grade and adds it back to the ★6 set selection tickets (lists 10003/10006) and rotation"),
             (self.var_coocoo_exp_x2, "Coocoo EXP x2 Always", "Always applies the x2 EXP bonus when leveling heroes with coocoo experience items"),
             (self.var_coocoo_level_x2, "Coocoo Level x2", "Doubles the coocoo levels dropped by all 30 Coocoo Garden / Pit of Nephthys stages (final stage 220 -> 440)"),
             (self.var_ship_parts_90_off, "90% Off Battleship Parts (Unknown Paradise)", "Applies a 90% discount to every battleship part gold upgrade in Unknown Paradise"),
@@ -1580,35 +1593,56 @@ class MainWindow(tk.Tk):
         )
         if not ip_port:
             return
+        ip_port = ip_port.strip()
+        if not ip_port or ip_port.startswith("-") or any(ch.isspace() for ch in ip_port):
+            messagebox.showerror(
+                "Invalid ADB target",
+                "Enter an IP address (optionally with :port), without spaces or leading '-'.",
+                parent=self,
+            )
+            return
         self._connecting_adb = True
 
         def _task():
+            outcome: tuple[str, str, str] | None = None
             try:
                 self.log_viewer.log(f"Connecting to ADB target: {ip_port}...")
                 ok, msg = self.adb.connect(ip_port)
                 if ok:
                     self.log_viewer.log(f"Connected: {msg}", "success")
-                    self.post_ui(self.refresh_devices)
+                    outcome = ("ok", "", "")
                 else:
                     self.log_viewer.log(f"Connection failed: {msg}", "error")
-                    self.post_ui(messagebox.showerror, "Connection Failed", msg)
+                    outcome = ("error", "Connection Failed", msg)
+            except Exception as exc:
+                self.log_viewer.log(f"Connection failed: {exc}", "error")
+                outcome = ("error", "Connection Failed", str(exc))
             finally:
-                self.post_ui(lambda: setattr(self, "_connecting_adb", False))
+                def _finish() -> None:
+                    self._connecting_adb = False
+                    if outcome is not None:
+                        kind, title, message = outcome
+                        if kind == "ok":
+                            self.refresh_devices()
+                        else:
+                            messagebox.showerror(title, message, parent=self)
+                self.post_ui(_finish)
 
         threading.Thread(target=_task, daemon=True).start()
 
-    def _get_selected_device_id(self) -> Optional[str]:
+    def _get_selected_device_id(self, *, show_warning: bool = True) -> Optional[str]:
         val = self.device_combo_var.get()
         if not val:
             return None
         dev_id = val.split()[0]
         for dev in getattr(self, "devices", []):
             if dev.get("id") == dev_id and dev.get("state") not in (None, "device"):
-                messagebox.showwarning(
-                    "Device Not Ready",
-                    f"Device {dev_id} is currently '{dev.get('state')}'. Authorize or reconnect it first.",
-                    parent=self,
-                )
+                if show_warning:
+                    messagebox.showwarning(
+                        "Device Not Ready",
+                        f"Device {dev_id} is currently '{dev.get('state')}'. Authorize or reconnect it first.",
+                        parent=self,
+                    )
                 return None
         return dev_id
 
@@ -1636,21 +1670,33 @@ class MainWindow(tk.Tk):
         backup_file = self.backups_dir / f"fwt_server_state_v1_{ts}.json"
 
         def _task():
+            outcome: tuple[str, str, str] | None = None
             try:
                 self.log_viewer.log(f"Backing up savegame from device {dev_id}...")
                 ok, msg = self.adb.backup_save(dev_id, backup_file)
                 if ok:
                     self.log_viewer.log(f"Savegame backup created: {backup_file.name} ({msg})", "success")
-                    self.post_ui(
-                        messagebox.showinfo,
+                    outcome = (
+                        "info",
                         "Backup Successful",
                         f"Savegame safely backed up to:\n{backup_file}",
                     )
                 else:
                     self.log_viewer.log(f"Backup failed: {msg}", "error")
-                    self.post_ui(messagebox.showerror, "Backup Failed", msg)
+                    outcome = ("error", "Backup Failed", msg)
+            except Exception as exc:
+                self.log_viewer.log(f"Backup failed: {exc}", "error")
+                outcome = ("error", "Backup Failed", str(exc))
             finally:
-                self.post_ui(self._end_device_op)
+                def _finish() -> None:
+                    self._end_device_op()
+                    if outcome is not None:
+                        kind, title, message = outcome
+                        if kind == "info":
+                            messagebox.showinfo(title, message, parent=self)
+                        else:
+                            messagebox.showerror(title, message, parent=self)
+                self.post_ui(_finish)
 
         threading.Thread(target=_task, daemon=True).start()
 
@@ -1676,17 +1722,29 @@ class MainWindow(tk.Tk):
             return
 
         def _task():
+            outcome: tuple[str, str, str] | None = None
             try:
                 self.log_viewer.log(f"Restoring save to {dev_id}...")
                 ok, msg = self.adb.restore_save(dev_id, Path(backup_file))
                 if ok:
                     self.log_viewer.log(f"Restore successful: {msg}", "success")
-                    self.post_ui(messagebox.showinfo, "Restore Successful", msg)
+                    outcome = ("info", "Restore Successful", msg)
                 else:
                     self.log_viewer.log(f"Restore failed: {msg}", "error")
-                    self.post_ui(messagebox.showerror, "Restore Failed", msg)
+                    outcome = ("error", "Restore Failed", msg)
+            except Exception as exc:
+                self.log_viewer.log(f"Restore failed: {exc}", "error")
+                outcome = ("error", "Restore Failed", str(exc))
             finally:
-                self.post_ui(self._end_device_op)
+                def _finish() -> None:
+                    self._end_device_op()
+                    if outcome is not None:
+                        kind, title, message = outcome
+                        if kind == "info":
+                            messagebox.showinfo(title, message, parent=self)
+                        else:
+                            messagebox.showerror(title, message, parent=self)
+                self.post_ui(_finish)
 
         threading.Thread(target=_task, daemon=True).start()
 
@@ -1706,26 +1764,39 @@ class MainWindow(tk.Tk):
             return
 
         def _task():
+            outcome: tuple[str, str, str] | None = None
             try:
                 self.log_viewer.log(f"Uninstalling com.nexon.fwar from {dev_id}...")
                 ok, msg = self.adb.uninstall_apk(dev_id)
                 if ok:
                     self.log_viewer.log(f"Uninstall successful: {msg}", "success")
-                    self.post_ui(messagebox.showinfo, "Uninstall Successful", msg)
-                    self.refresh_devices()
+                    outcome = ("info", "Uninstall Successful", msg)
                 else:
                     self.log_viewer.log(f"Uninstall failed: {msg}", "error")
-                    self.post_ui(messagebox.showerror, "Uninstall Failed", msg)
+                    outcome = ("error", "Uninstall Failed", msg)
+            except Exception as exc:
+                self.log_viewer.log(f"Uninstall failed: {exc}", "error")
+                outcome = ("error", "Uninstall Failed", str(exc))
             finally:
-                self.post_ui(self._end_device_op)
+                def _finish() -> None:
+                    self._end_device_op()
+                    if outcome is not None:
+                        kind, title, message = outcome
+                        if kind == "info":
+                            messagebox.showinfo(title, message, parent=self)
+                        else:
+                            messagebox.showerror(title, message, parent=self)
+                    self.refresh_devices()
+                self.post_ui(_finish)
 
         threading.Thread(target=_task, daemon=True).start()
 
     def inspect_base_apk(self):
         if getattr(self, "_inspecting_base", False):
             return
-        apk_path = Path(self.in_picker.get_path()).expanduser()
-        if not apk_path.is_file():
+        raw_path = self.in_picker.get_path()
+        apk_path = Path(raw_path).expanduser() if raw_path else Path()
+        if not raw_path or not apk_path.is_file():
             messagebox.showwarning("File Missing", f"Base APK file not found:\n{apk_path}", parent=self)
             return
 
@@ -1748,6 +1819,11 @@ class MainWindow(tk.Tk):
 
             def _update_ui():
                 self._inspecting_base = False
+                current_raw = self.in_picker.get_path()
+                current = Path(current_raw).expanduser() if current_raw else None
+                if current != apk_path:
+                    # The user picked another file while this inspection ran.
+                    return
                 if not rep.is_valid_apk:
                     self.lbl_inspection_status.config(text="Invalid APK file", fg=ACCENT_RED)
                     self.log_viewer.log(
@@ -1796,9 +1872,24 @@ class MainWindow(tk.Tk):
         threading.Thread(target=_task, daemon=True).start()
 
     def _update_apk_info(self):
-        p = self.in_picker.get_path()
-        if p and Path(p).is_file():
-            self.lbl_inspection_status.config(text="File selected. Click 'Inspect' to verify.", fg=TEXT_SECONDARY)
+        raw = self.in_picker.get_path()
+        if raw:
+            p = Path(raw).expanduser()
+            if p.is_file():
+                self.lbl_inspection_status.config(
+                    text="File selected. Click 'Inspect' to verify.",
+                    fg=TEXT_SECONDARY,
+                )
+            else:
+                self.lbl_inspection_status.config(
+                    text="Base APK file not found.",
+                    fg=ACCENT_AMBER,
+                )
+        else:
+            self.lbl_inspection_status.config(
+                text="No base APK selected.",
+                fg=TEXT_MUTED,
+            )
 
     def _poll_close_when_idle(self) -> None:
         if not self.is_busy and not bool(self.__dict__.get("device_op_active", False)):
@@ -1995,8 +2086,13 @@ class MainWindow(tk.Tk):
         if not output_text.lower().endswith(".apk"):
             messagebox.showerror("Error", "The output file must have the .apk extension.")
             return
-        in_apk = Path(input_text)
-        out_apk = Path(output_text)
+        in_apk = Path(input_text).expanduser()
+        out_apk = Path(output_text).expanduser()
+        if out_apk.suffix.lower() != ".apk":
+            messagebox.showerror("Error", "The output file must have the .apk extension.")
+            return
+        out_apk = versioned_output_path(out_apk, dev=bool(self.var_dev_enabled.get()))
+        self.out_picker.var.set(str(out_apk))
         if self.var_dev_enabled.get() and not is_dev_output_path(out_apk):
             suggested = out_apk.with_name(
                 f"{out_apk.stem}{DEV_OUTPUT_SUFFIX}{out_apk.suffix}"
@@ -2017,9 +2113,10 @@ class MainWindow(tk.Tk):
             )
             return
 
-        dev_id = self._get_selected_device_id()
+        dev_id = self._get_selected_device_id() if install_after else None
         if install_after and not dev_id:
-            messagebox.showerror("Error", "No ADB device selected for installation.")
+            if not self.device_combo_var.get().strip():
+                messagebox.showerror("Error", "No ADB device selected for installation.")
             return
 
         lan_redirect = self.net_mode_var.get() == "lan"
@@ -2098,6 +2195,7 @@ class MainWindow(tk.Tk):
 
         def _task():
             staged_reports: list[InspectionReport] = []
+            outcome: tuple[str, str, str] | None = None
             try:
                 # 1. Auto-backup save if requested. A failed backup aborts the
                 # install: overwriting the app with a new signature can wipe data.
@@ -2109,8 +2207,8 @@ class MainWindow(tk.Tk):
                             "install instead of overwriting an unbacked-up save.",
                             "error",
                         )
-                        self.post_ui(
-                            messagebox.showerror,
+                        outcome = (
+                            "error",
                             "Install aborted",
                             "Could not determine whether the game is installed. "
                             "Reconnect the device and try again.",
@@ -2128,8 +2226,8 @@ class MainWindow(tk.Tk):
                         ok, msg = self.adb.backup_save(dev_id, backup_file)
                         if not ok:
                             self.log_viewer.log(f"Auto-backup failed: {msg}", "error")
-                            self.post_ui(
-                                messagebox.showerror,
+                            outcome = (
+                                "error",
                                 "Backup Failed — Install Aborted",
                                 "The pre-install save backup failed, so installation was aborted.\n\n"
                                 f"{msg}\n\n"
@@ -2177,8 +2275,8 @@ class MainWindow(tk.Tk):
                     if problems:
                         for problem in problems:
                             self.log_viewer.log(f"Verification error: {problem}", "error")
-                        self.post_ui(
-                            messagebox.showerror,
+                        outcome = (
+                            "error",
                             "Verification Failed",
                             "The generated APK did not pass verification:\n\n"
                             + "\n".join(f"• {problem}" for problem in problems),
@@ -2193,7 +2291,15 @@ class MainWindow(tk.Tk):
                     "success",
                 )
 
-                # 4. Install via ADB if requested
+                # 4. Install via ADB if requested (never install after a cancel)
+                if self._cancel_event.is_set():
+                    self.log_viewer.log("Build cancelled by user.", "warn")
+                    outcome = (
+                        "info",
+                        "Cancelled",
+                        "The build was cancelled. No output APK was replaced.",
+                    )
+                    return
                 if install_after and dev_id:
                     self.log_viewer.log(f"Initiating ADB installation on {dev_id}...", "bold")
                     inst_ok, inst_msg = self.adb.install_apk(
@@ -2202,37 +2308,47 @@ class MainWindow(tk.Tk):
                         log_fn=lambda msg: self.log_viewer.log(msg),
                     )
                     if inst_ok:
-                        self.post_ui(
-                            messagebox.showinfo,
+                        outcome = (
+                            "info",
                             "Success",
                             f"Patched APK successfully built and installed on {dev_id}!",
                         )
                     else:
-                        self.post_ui(
-                            messagebox.showerror,
+                        outcome = (
+                            "error",
                             "Install Failed",
                             f"Installation failed:\n{inst_msg}",
                         )
                 else:
-                    self.post_ui(
-                        messagebox.showinfo,
+                    outcome = (
+                        "info",
                         "Success",
                         f"Patched APK successfully created at:\n{out_apk}",
                     )
 
             except Exception as exc:
-                if "cancelled" in str(exc).lower():
+                if self._cancel_event.is_set() or "cancelled" in str(exc).lower():
                     self.log_viewer.log("Build cancelled by user.", "warn")
-                    self.post_ui(
-                        messagebox.showinfo,
+                    outcome = (
+                        "info",
                         "Cancelled",
                         "The build was cancelled. No output APK was replaced.",
                     )
                 else:
                     self.log_viewer.log(f"Error during patch process: {exc}", "error")
-                    self.post_ui(messagebox.showerror, "Error", f"Patching failed:\n{exc}")
+                    outcome = ("error", "Error", f"Patching failed:\n{exc}")
             finally:
-                self.post_ui(self._set_busy, False)
+                def _finish() -> None:
+                    # Release the busy flag before any modal dialog so closing
+                    # the window or draining the UI queue never stalls behind it.
+                    self._set_busy(False)
+                    if outcome is not None:
+                        kind, title, message = outcome
+                        if kind == "info":
+                            messagebox.showinfo(title, message, parent=self)
+                        else:
+                            messagebox.showerror(title, message, parent=self)
+                self.post_ui(_finish)
 
         threading.Thread(target=_task, daemon=True).start()
 

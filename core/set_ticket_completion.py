@@ -10,25 +10,26 @@ Five audited sets have no icon bundle for any of their items: standard groups
 
 The original 105-set audit splits into:
 
-* 24 standard sets (11 x 4-star, 13 x 5-star) — four icon-less groups
-  (``1106``, ``2107``, ``3119``, ``4801``) are cut content and ``1504``
-  Here Comes the Super Rookie! is sold in the Gemstone Shop, leaving **19**
-  standard sets (7 x 4-star, 12 x 5-star) added by this default feature;
+* 24 standard sets (11 x 4-star, 13 x 5-star, 2 x 6-star) — four icon-less
+  groups (``1106``, ``2107``, ``3119``, ``4801``) are cut content and ``1504``
+  Here Comes the Super Rookie! is sold in the Gemstone Shop; the three sets
+  with no shop row at all (``4107`` 5-star, ``5141``/``5142`` 6-star) moved
+  from the opt-in scope into this default feature, leaving **27** standard
+  sets (7 x 4-star, 18 x 5-star, 2 x 6-star);
 * 81 hero-exclusive sets (1 x 4-star, 11 x 5-star, all 69 x 6-star),
   identified by ``setitemtable._setPreconditionid == 101`` ("Ildo only",
   "Taehwa only", ...).  The rule is: include every hero-exclusive set with
-  icon art that is not sold in the Premium Shop or any other shop.  This adds
-  the six audited hero-exclusive sets with no shop source (``2105`` 4-star,
-  ``3521``/``3522``/``4107`` 5-star, ``5141``/``5142`` 6-star) plus three
-  outside-audit 5-star groups that also have no shop entry (``3504`` Mad
-  Scientist, ``3505`` Vivid Claw Mark, ``3507`` Heir of Flesh and Blood) to
-  the opt-in feature 03.22: **9 hero-exclusive sets**.  ``3148`` has no icon
-  art, ``4106`` is a 3-star set with no 3-star ticket tier, and the other 74
-  hero-exclusive sets have a Premium Shop or coin-shop source, so they stay
-  out.
+  icon art that is not sold in the Premium Shop or any other shop.  The
+  opt-in feature 03.22 keeps **6 hero-exclusive sets** (1 x 4-star ``2105``;
+  5 x 5-star ``3504``/``3505``/``3507``/``3521``/``3522``) after the move.
+  ``3148`` has no icon art, ``4106`` is a 3-star set with no 3-star ticket
+  tier, and the other hero-exclusive sets have a Premium Shop or coin-shop
+  source, so they stay out.
 
 The stock ticket lists intentionally contain no hero-exclusive sets, so this
-split restores that behaviour for the default build.  The server-side summon
+split restores that behaviour for the default build.  Retired ID ``03.25``
+(an abandoned attempt to repoint three unused shop rows for Camilla's duplicated
+crystal pack) is never reused.  The server-side summon
 pool and rotation catalogs were extended separately by the summon-pool
 feature; this module remains datatable-only.
 
@@ -62,10 +63,10 @@ TICKET_LISTS_BY_STAR: dict[int, tuple[int, int]] = {
 
 #: Default 03.20 scope: sets with no shop or other acquisition source and icon
 #: art (1504 is sold in the Gemstone Shop; the four icon-less cut-content
-#: groups are excluded).  03.25 could not free three unused shop rows to
-#: repoint Camilla's duplicated crystal pack, so the hero-exclusive sets that
-#: have no shop row at all (4107 Yeka, 5141 Nana, 5142 Camilla) moved here from
-#: the opt-in 03.22 scope instead.
+#: groups are excluded).  Retired ID 03.25 could not free three unused shop
+#: rows to repoint Camilla's duplicated crystal pack, so the hero-exclusive
+#: sets that have no shop row at all (4107 Yeka, 5141 Nana, 5142 Camilla)
+#: moved here from the opt-in 03.22 scope instead; 03.25 is never reused.
 MISSING_SETS_BY_STAR: dict[int, tuple[int, ...]] = {
     4: (
         2501, 2504, 2505, 3508, 4503, 5503, 5504
@@ -290,7 +291,7 @@ def prepare_set_ticket_completion_assets(
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
     """Prepares ``equipselectlist.unity3d`` for feature 03.20."""
-    from core.alex_rebalance import _save_and_verify_bundle
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     if EQUIP_SELECT_PATH not in archive.namelist():
         raise ValueError(f"missing {EQUIP_SELECT_PATH} in the resource archive")
@@ -318,7 +319,7 @@ def prepare_set_ticket_completion_assets(
 def _load_rows(source: bytes) -> list[dict[str, Any]]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, _key, _iv = _decrypt_datatable(source)
     objects = [o for o in UnityPy.load(clear).objects if o.type.name == "MonoBehaviour"]

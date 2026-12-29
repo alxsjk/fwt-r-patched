@@ -51,7 +51,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+from core.arm64_asm import assemble as _asm
 
 # ---------------------------------------------------------------------------
 # Native cave layout and hook sites (reference libfwt_local_server.so 0.682)
@@ -141,13 +141,6 @@ def _branch(site: int, target: int, *, link: bool = False) -> bytes:
         raise ValueError(f"Branch 0x{site:x} -> 0x{target:x} is out of range or unaligned")
     word = (0x94000000 if link else 0x14000000) | ((offset >> 2) & 0x03FFFFFF)
     return struct.pack("<I", word)
-
-
-def _asm(source: str, address: int) -> bytes:
-    enc, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or enc is None:
-        raise RuntimeError(f"Keystone failed to assemble summon_pool_completion at 0x{address:x}")
-    return bytes(enc)
 
 
 def _reg_addr(register: str, target: int) -> str:

@@ -16,8 +16,7 @@ from __future__ import annotations
 import hashlib
 import struct
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
+from core.arm64_asm import assemble as _asm
 from core.elf_mapping import read_load_segments, translate_vaddr
 
 # Sub-slice inside parseTemplateParamDecl (0xB35DE4..0xB362C8)
@@ -52,13 +51,6 @@ STEP9_DECIDED_ROWS: tuple[tuple[int, int, int], ...] = (
     (4, 9, 506534),
     (5, 9, 746718),
 )
-
-
-def _asm(source: str, address: int) -> bytes:
-    code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or code is None:
-        raise ValueError(f"Keystone failed to assemble equipment_guaranteed_10 at {address:#x}")
-    return bytes(code)
 
 
 def build_extended_decided_table(stock_table_bytes: bytes) -> bytes:

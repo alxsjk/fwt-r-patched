@@ -42,7 +42,8 @@ jobs:
               cleaned = re.sub(r"<!--.*?-->", " ", body or "", flags=re.S)
               pattern = re.compile(
                   rf"https?://github\.com/{re.escape(repo)}/issues/(?P<url>\d+)\b"
-                  r"|(?:^|[\s(\[/:])#(?P<short>\d+)\b"
+                  r"|(?:^|[\s(\[/:])#(?P<short>\d+)\b",
+                  re.IGNORECASE,
               )
               numbers: list[int] = []
               seen: set[int] = set()
@@ -54,8 +55,6 @@ jobs:
                   if num > 0 and num not in seen:
                       seen.add(num)
                       numbers.append(num)
-                      if len(numbers) >= 10:
-                          break
               return numbers
 
 
@@ -155,15 +154,30 @@ jobs:
                   required_label=required_label,
               )
 
-              _, comments = api_fn(
+              comment_status, comments = api_fn(
                   "GET", f"/repos/{repo}/issues/{pr_number}/comments?per_page=100", None
               )
+              if comment_status != 200 or not isinstance(comments, list):
+                  raise RuntimeError(
+                      f"Could not list PR comments (HTTP {comment_status})"
+                  )
               existing_id: int | None = None
-              if isinstance(comments, list):
-                  for item in comments:
-                      if isinstance(item, dict) and MARKER in str(item.get("body") or ""):
-                          existing_id = int(item["id"])
-                          break
+              for item in comments:
+                  if not isinstance(item, dict):
+                      continue
+                  author_info = item.get("user")
+                  login = (
+                      str(author_info.get("login") or "")
+                      if isinstance(author_info, dict)
+                      else ""
+                  )
+                  if login == "github-actions[bot]" and MARKER in str(item.get("body") or ""):
+                      existing_id = int(item["id"])
+                      break
+
+              def _require_ok(action: str, status: int) -> None:
+                  if not 200 <= status < 300:
+                      raise RuntimeError(f"{action} failed (HTTP {status})")
 
               if ok:
                   if existing_id is None:
@@ -173,11 +187,12 @@ jobs:
                       f"✅ {reason} — PR policy check passed. "
                       f"Waiting for @{maintainer} review and CI."
                   )
-                  api_fn(
+                  status, _ = api_fn(
                       "PATCH",
                       f"/repos/{repo}/issues/comments/{existing_id}",
                       {"body": comment_body},
                   )
+                  _require_ok("Updating PR policy comment", status)
                   return
 
               comment_body = (
@@ -193,17 +208,19 @@ jobs:
                   "3. Reference that open issue in this PR description (for example `Closes #123`) and update the PR.\n"
               )
               if existing_id is not None:
-                  api_fn(
+                  status, _ = api_fn(
                       "PATCH",
                       f"/repos/{repo}/issues/comments/{existing_id}",
                       {"body": comment_body},
                   )
+                  _require_ok("Updating PR policy comment", status)
               else:
-                  api_fn(
+                  status, _ = api_fn(
                       "POST",
                       f"/repos/{repo}/issues/{pr_number}/comments",
                       {"body": comment_body},
                   )
+                  _require_ok("Posting PR policy comment", status)
 
 
           def main() -> int:

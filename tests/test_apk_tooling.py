@@ -486,7 +486,7 @@ def test_repack_patches_resources_for_limit_break_cost_tenth_alone(
     repack_and_sign_apk(
         in_apk,
         out_apk,
-        PatchOptions(limit_break_cost_tenth=True),
+        PatchOptions(limit_break_cost_tenth=True, align_16k=False),
         tools,
         keystore,
     )
@@ -555,7 +555,7 @@ def test_repack_verification_hook_blocks_output_replacement(
         repack_and_sign_apk(
             in_apk,
             out_apk,
-            PatchOptions(),
+            PatchOptions(align_16k=False),
             tools,
             keystore,
             verification_fn=_verify,

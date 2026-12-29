@@ -38,7 +38,8 @@ jobs:
               cleaned = re.sub(r"<!--.*?-->", " ", body or "", flags=re.S)
               pattern = re.compile(
                   rf"https?://github\.com/{re.escape(repo)}/issues/(?P<url>\d+)\b"
-                  r"|(?:^|[\s(\[/:])#(?P<short>\d+)\b"
+                  r"|(?:^|[\s(\[/:])#(?P<short>\d+)\b",
+                  re.IGNORECASE,
               )
               numbers: list[int] = []
               seen: set[int] = set()
@@ -50,8 +51,6 @@ jobs:
                   if num > 0 and num not in seen:
                       seen.add(num)
                       numbers.append(num)
-                      if len(numbers) >= 10:
-                          break
               return numbers
 
 

@@ -11,10 +11,16 @@ import argparse
 import re
 import struct
 import subprocess
+import sys
+from pathlib import Path
 
 from capstone import CS_ARCH_ARM64, CS_MODE_ARM, Cs
 from unicorn import UC_ARCH_ARM64, UC_MODE_ARM, Uc
 from unicorn.arm64_const import UC_ARM64_REG_SP, UC_ARM64_REG_X0, UC_ARM64_REG_X22, UC_ARM64_REG_X23
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 _RANGES = {
     "AttackState.get_animationType": (0x1867BEC, 40),
@@ -38,7 +44,6 @@ _RANGES = {
     "Skill.IsInRange.jump_table": (0x2F9FFFC, 84),
     "ResourceTemplate.GetAnimationName": (0x168C950, 152),
 }
-
 
 def inspect(adb: str, serial: str) -> None:
     if serial.startswith("-"):
@@ -118,8 +123,8 @@ def inspect(adb: str, serial: str) -> None:
             raise ValueError(f"Range predicate returned unexpected result for {value}")
     print("Range audit: live instructions emulated for range 0 and invalid sentinel 255.")
 
-
 if __name__ == "__main__":
+
     from core.apk_tooling import locate_tools
 
     parser = argparse.ArgumentParser(description=__doc__)

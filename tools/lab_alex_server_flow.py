@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import io
 import struct
+import sys
 from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
@@ -63,6 +64,10 @@ from tools.lab_alex_skill_server import (
     prototype,
 )
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
 _LOOKUP = 0x902920
 _MISS = 0x9029B8
 _RETURN = 0xC10000
@@ -73,7 +78,6 @@ _CAVE_HASH = "a0905ad8aa1789b5f7d4cc4eb8ada9f0a4026fd37715b53733f6189b31ba2dd4"
 _SKILL_CAVE_HASH = "f7d9bfc0d3807a6612f1fbf33498e7c04692cc12482773ad95e3d621196d1e7d"
 _BACKWALK_CAVE_HASH = "ede02cdd0a16cfdcd3853fa6b39dc2e4b77ccb9f17d45f2422358d0709a38066"
 _CANDIDATE_COST_HASH = "fae6324032ae44c1e97b723f207a97e888aeaddb6f69b3e1fb6451a974208ace"
-
 
 def _candidate_in_memory(original: bytes) -> bytes:
     """Model the ELF header, hook and cave changes without writing an ELF."""
@@ -183,7 +187,6 @@ def _candidate_in_memory(original: bytes) -> bytes:
             or int(changed_segment["p_align"]) != int(segment["p_align"])):
         raise ValueError("Candidate program header did not round-trip")
     return candidate
-
 
 def exercise(server: Path, base: int = 0) -> None:
     candidate = _candidate_in_memory(server.read_bytes())
@@ -374,7 +377,6 @@ def exercise(server: Path, base: int = 0) -> None:
 
     print(f"Evolution, backwalk, skill recognition and cost branches passed at {base:#x}; "
           "no binary changed.")
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

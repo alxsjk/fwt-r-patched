@@ -273,7 +273,8 @@ def prepare_guild_raid_boss_resist_assets(archive, existing_replacements=None):
 
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
+    from core.datatable_io import encrypt_datatable as _encrypt_datatable
 
     existing_replacements = existing_replacements or {}
     pattern = re.compile(r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d$")

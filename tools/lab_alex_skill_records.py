@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import copy
 import re
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -17,10 +18,13 @@ import UnityPy
 
 from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
 _SKILL = 0x100185
 _DAMAGE = 0x10018501
 _SWAP = 21172225
-
 
 def _prepare_asset(archive: zipfile.ZipFile, name: str, category: str) -> tuple[int, bytes]:
     source = archive.read(f"files/Resources/datatable/{name}.unity3d")
@@ -121,12 +125,10 @@ def _prepare_asset(archive: zipfile.ZipFile, name: str, category: str) -> tuple[
         raise ValueError(f"Candidate did not round-trip in {name}")
     return len(decoded), encoded
 
-
 def _roundtrip(archive: zipfile.ZipFile, name: str, category: str) -> int:
     """Validate the fixture without saving any output."""
     count, _ = _prepare_asset(archive, name, category)
     return count
-
 
 def prepare_assets(archive: zipfile.ZipFile) -> dict[str, bytes]:
     """Prepare the unvalidated fixture in memory, rejecting incomplete archives.
@@ -158,7 +160,6 @@ def prepare_assets(archive: zipfile.ZipFile) -> dict[str, bytes]:
         raise ValueError(f"Expected 26 localized and shared assets, found {len(result)}")
     return result
 
-
 def probe(resources: Path) -> dict[str, int]:
     result: dict[str, int] = {}
     with zipfile.ZipFile(resources) as archive:
@@ -182,7 +183,6 @@ def probe(resources: Path) -> dict[str, int]:
     if len(result) != 26:
         raise ValueError(f"Expected 26 localized and shared assets, found {len(result)}")
     return result
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

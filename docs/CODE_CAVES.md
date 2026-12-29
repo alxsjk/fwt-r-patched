@@ -190,6 +190,15 @@ and generated map details are in [ARK_REMEDIATION.md](ARK_REMEDIATION.md).
   `FwtDungeonRewardRow` scratch.  The reward fallback fills it from the
   transformed Normal row, applies the Sia package and the item-table switch,
   and the stock copy path reads it within the same request.
+  **Margin warning:** only 948 bytes remain before the 4 KB page end
+  `0xBE7000` (`0xBE6C4C..0xBE7000`); `validate_cave_layout()` now rejects any
+  scratch range crossing `0xBE7000`, because 4 KB kernels map only up to that
+  boundary (16 KB kernels map to `0xBE8000`).  Any further allocation must
+  extend `PT_LOAD.p_memsz` (and keep `alex_awakening`'s `== 0xBE6268` guard
+  consistent) instead of packing into this tail.  The `0xBE6BC0` buffer is a
+  single global with no lock; the embedded local server serves requests
+  serially, so concurrent requests would race on this scratch and are not
+  supported.
 - `0xB3BD40..0xB3BD7C` (60 B inside `guild_raid_mercenary_gems` cave on single
   16 KB page `0xB38000`, temporarily flipped `PROT_READ|PROT_WRITE|PROT_EXEC`
   via `mprotect` PLT `0xB476D0` during boot installation and restored to

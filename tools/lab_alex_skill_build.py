@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import io
 import json
+import sys
 import zipfile
 from collections.abc import Callable
 from dataclasses import replace
@@ -25,7 +26,7 @@ from core.core_patches import PatchOptions, PatchResult
 from core.dex_smali import ResourceContract
 from core.elf_mapping import read_load_segments, translate_vaddr
 from core.version import APP_VERSION
-from tools.lab_alex_awake_gate import _PATH, _patch_gate
+from tools.lab_alex_awake_gate import _PATH, _lab_options, _patch_gate
 from tools.lab_alex_evolution_build import _evolution_only
 from tools.lab_alex_server_flow import _candidate_in_memory
 from tools.lab_alex_server_rule import _BACKWALK_CAVE, _BACKWALK_STRIDE, BACKWALK_SPECS
@@ -38,6 +39,9 @@ from tools.lab_alex_skill_client import (
 from tools.lab_alex_skill_records import prepare_assets
 from tools.lab_alex_skill_server import _CANDIDATE_COST, CANDIDATE_COST_ROW
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 def _client_ranges(reference: bytes) -> list[tuple[int, int]]:
     late_branch, cave_bytes = assemble_client_cave()
@@ -46,7 +50,6 @@ def _client_ranges(reference: bytes) -> list[tuple[int, int]]:
         (translate_vaddr(loads, CLIENT_CAVE_START, len(cave_bytes)), len(cave_bytes)),
         (translate_vaddr(loads, RELEASE_LATE_HOOK_SITE, len(late_branch)), len(late_branch)),
     ]
-
 
 def _server_ranges(reference: bytes) -> list[tuple[int, int]]:
     elf = ELFFile(io.BytesIO(reference))
@@ -70,7 +73,6 @@ def _server_ranges(reference: bytes) -> list[tuple[int, int]]:
         for address, size in specs
     ]
 
-
 def _compose_server(reference: bytes, patched: bytes) -> bytes:
     """Compose the full synthetic fixture, rejecting overlapping patch ranges."""
     if len(reference) != len(patched):
@@ -93,7 +95,6 @@ def _compose_server(reference: bytes, patched: bytes) -> bytes:
     output[cave_off:cave_off + cave_size] = cave_bytes
     output[late_off:late_off + late_size] = late_branch
     return bytes(output)
-
 
 def verify_artifact(reference_apk: Path, release_apk: Path, lab_apk: Path) -> None:
     """Verify the skill fixture independently of the build process."""
@@ -130,7 +131,6 @@ def verify_artifact(reference_apk: Path, release_apk: Path, lab_apk: Path) -> No
     else:
         raise ValueError("Server composition did not reject a conflict")
     print("DEV identity, 27 client assets, server/client fixtures and conflict guard verified.")
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -184,11 +184,10 @@ def main() -> int:
     apk_tooling._patch_resources_zip_file = lab_resources
     apk_tooling.apply_all_patches = lab_patches
     try:
-        return fwt_patcher.run_cli(args)
+        return fwt_patcher.run_cli(args, options_modifier=_lab_options)
     finally:
         apk_tooling._patch_resources_zip_file = original_resources
         apk_tooling.apply_all_patches = original_patches
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

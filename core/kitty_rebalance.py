@@ -28,9 +28,12 @@ from __future__ import annotations
 
 import copy
 import re
-import struct
 import zipfile
 from typing import Any
+
+from core.datatable_io import f32 as _f32
+from core.datatable_io import patch_single_table as _patch_table
+from core.datatable_io import read_source as _read_source
 
 KITTY_CREATURE_IDS = (
     0x110061,
@@ -123,10 +126,6 @@ KITTY_PASSIVE_TOOLTIP = (
 )
 
 
-def _f32(value: float) -> float:
-    return float(struct.unpack("<f", struct.pack("<f", value))[0])
-
-
 def _lv_curve(bounds: tuple[float, float]) -> tuple[float, float]:
     """Return ``(_effectValue, _effectValueFactor)`` for a ``(Lv 1, Lv 10)`` pair.
 
@@ -145,46 +144,6 @@ def _s2_slots() -> dict[str, int]:
         "_effect03": KITTY_S2_STUN_EFF,
         "_effect04": KITTY_S2_DMG_EFF,
     }
-
-
-def _read_source(
-    archive: zipfile.ZipFile,
-    path: str,
-    existing_replacements: dict[str, bytes] | None,
-) -> bytes:
-    if existing_replacements and path in existing_replacements:
-        return existing_replacements[path]
-    return archive.read(path)
-
-
-def _patch_table(source: bytes, path: str, mutate_fn: Any) -> bytes:
-    import UnityPy
-
-    from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
-
-    clear, key, iv = _decrypt_datatable(source)
-    env = UnityPy.load(clear)
-    objects = [obj for obj in env.objects if obj.type.name == "MonoBehaviour"]
-    if len(objects) != 1:
-        raise ValueError(f"Unexpected MonoBehaviour count in {path}: {len(objects)}")
-    obj = objects[0]
-    tree = obj.read_typetree()
-    rows: list[dict[str, Any]] = tree.get("_data") or []
-    expected_rows = mutate_fn(rows, path)
-    obj.save_typetree(tree)
-    raw_saved = bytes(getattr(env.file, "save")(packer="original"))  # noqa: B009
-    encoded = _encrypt_datatable(raw_saved, key, iv)
-
-    decoded, _, _ = _decrypt_datatable(encoded)
-    round_rows = [
-        row
-        for o in UnityPy.load(decoded).objects
-        if o.type.name == "MonoBehaviour"
-        for row in (o.read_typetree().get("_data") or [])
-    ]
-    if round_rows != expected_rows:
-        raise ValueError(f"Round-trip mismatch in {path}")
-    return encoded
 
 
 def _mutate_creature(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
@@ -412,7 +371,7 @@ def inspect_kitty_rebalance_assets(archive: zipfile.ZipFile) -> bool:
     """Verify all 24 Kitty Rebalance datatables inside a patched resources zip."""
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     def _rows(path: str) -> list[dict[str, Any]]:
         clear, _, _ = _decrypt_datatable(archive.read(path))

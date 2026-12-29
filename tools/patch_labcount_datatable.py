@@ -162,7 +162,6 @@ def _find_adb(explicit: str | None) -> str:
         os.environ.get("ADB"),
         located_adb,
         shutil.which("adb"),
-        r"C:\Program Files\Netease\MuMuPlayer\nx_main\adb.exe",
         "/usr/bin/adb",
         str(Path.home() / "Android" / "Sdk" / "platform-tools" / "adb"),
     ]

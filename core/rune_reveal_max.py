@@ -27,8 +27,7 @@ from __future__ import annotations
 
 import hashlib
 
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
+from core.arm64_asm import assemble as _asm
 from core.elf_mapping import read_load_segments, translate_vaddr
 
 # Sub-slices inside parseTemplateParamDecl (0xB35DE4..0xB362C8)
@@ -59,13 +58,6 @@ FN_NORMALIZE_RUNE_ROW = 0x914828
 FN_RUNE_DECIDED_GOLD = 0x914DC4
 FN_REPLACE_RAW_VALUE = 0x880C20
 FN_ROLL_RUNE_OPTIONS = 0xA2E65C
-
-
-def _asm(source: str, address: int) -> bytes:
-    code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or code is None:
-        raise ValueError(f"Keystone failed to assemble rune_reveal_max at {address:#x}")
-    return bytes(code)
 
 
 def _mov64(reg: str, value: int) -> str:

@@ -452,11 +452,16 @@ def _replace_const_wide_literal(text: str, old_hex: str, value: int) -> str:
     def replace(match: re.Match[str]) -> str:
         if value <= 0x7FFF:
             prefix = "const-wide/16"
+            suffix = ""
         elif value <= 0x7FFFFFFF:
             prefix = "const-wide/32"
+            suffix = ""
         else:
+            # Smali literals without the ``L`` suffix are 32-bit signed; wide
+            # constants need the explicit long suffix to survive apktool assemble.
             prefix = "const-wide"
-        return f"{prefix}{match.group(1)}0x{value:x}"
+            suffix = "L"
+        return f"{prefix}{match.group(1)}0x{value:x}{suffix}"
 
     text = pattern.sub(replace, text)
     # Static final field initializers keep their long suffix.

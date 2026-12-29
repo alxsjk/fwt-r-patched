@@ -1,6 +1,7 @@
 """Unit and Unicorn ARM64 emulation tests for Feature 01.11 (story_skip_button)."""
 from __future__ import annotations
 
+import hashlib
 import struct
 
 import pytest
@@ -36,7 +37,14 @@ def test_cave_layout_and_bounds() -> None:
     assert int(insns[0].op_str.lstrip("#"), 16) == layout["installer_entry_vaddr"]
 
 
-def test_apply_inspect_idempotent_and_fail_closed() -> None:
+def test_apply_inspect_idempotent_and_fail_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        ssb,
+        "STOCK_CAVE_SHA256",
+        hashlib.sha256(bytes(ssb.CAVE_SIZE)).hexdigest(),
+    )
     buf = bytearray(0x2000)
     hook_off = 0x100
     cave_off = 0x400

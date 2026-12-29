@@ -33,6 +33,10 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
 # Both logcat layouts are accepted because they carry different fields:
 #
 #   -v threadtime:  11-11 22:00:24.856  15837 15950 I FWTR-DEV-v2.5.26: 1 {...}
@@ -59,7 +63,6 @@ MARKER_BODY = re.compile(
 )
 COUNTER_BODY = re.compile(r"^(?P<counter>\d+)\s(?P<payload>.*)$", re.DOTALL)
 TIMING_BODY = re.compile(r"^(?P<micros>\d+)\s+us$")
-
 
 @dataclass
 class Record:
@@ -99,7 +102,6 @@ class Record:
             out.update(self.marker)
         return out
 
-
 def _try_json(text: str) -> object | None:
     try:
         parsed: object = json.loads(text)
@@ -107,13 +109,11 @@ def _try_json(text: str) -> object | None:
         return None
     return parsed
 
-
 def _payload_is_truncated(payload: str) -> bool:
     """A `%.*s` cut leaves the JSON unbalanced; the cave caps at --dev-log-limit."""
     if not payload.strip().startswith(("{", "[")):
         return False
     return payload.count("{") != payload.count("}") or payload.count("[") != payload.count("]")
-
 
 def parse_line(line: str) -> Record | None:
     """Parses one logcat line. Anything that is not a dev line returns None."""
@@ -199,7 +199,6 @@ def parse_line(line: str) -> Record | None:
 
     return None
 
-
 def parse_capture(text: str) -> list[Record]:
     records: list[Record] = []
     for line in text.splitlines():
@@ -207,7 +206,6 @@ def parse_capture(text: str) -> list[Record]:
         if record is not None:
             records.append(record)
     return records
-
 
 @dataclass
 class Summary:
@@ -255,7 +253,6 @@ class Summary:
                 else:
                     lines.append(f"{name.ljust(width)}  {count:5d}        -        -        -")
         return "\n".join(lines)
-
 
 def summarize(records: list[Record]) -> Summary:
     marker = next((r.marker for r in records if r.kind == "marker"), None)
@@ -310,7 +307,6 @@ def summarize(records: list[Record]) -> Summary:
         timings_by_command=timings_by_command,
     )
 
-
 def build_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser for dev_log_parse."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -324,7 +320,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="comma-separated command names to filter (e.g. REQ_STAGE_VICTORY,REQ_SELL_ITEM)",
     )
     return parser
-
 
 def _filter_records_by_command(records: list[Record], allowed_cmds: set[str]) -> list[Record]:
     """Filter parsed records to matching commands while preserving marker/pairing."""
@@ -357,7 +352,6 @@ def _filter_records_by_command(records: list[Record], allowed_cmds: set[str]) ->
             if matched:
                 filtered.append(record)
     return filtered
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
@@ -395,7 +389,6 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quiet:
         print(rendered)
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

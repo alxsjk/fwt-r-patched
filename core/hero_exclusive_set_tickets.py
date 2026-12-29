@@ -9,17 +9,18 @@ contain no precondition-101 rows.
 Issue #26 established the cut-content rule: a set is never exposed without
 icon art.  The all-shop rule excludes every hero-exclusive set sold in the
 Premium Shop or any other shop (packs, Gemstone Shop, ancient-coin shop and
-the other shop rows).  The opt-in scope is therefore **9 hero-exclusive
-sets**:
+the other shop rows).  The opt-in scope is therefore **6 hero-exclusive
+sets** (after the 03.20 audit moved the three sets with no shop row -- 4107,
+5141 and 5142 -- into the default scope):
 
 * 1 x 4-star (``2105``);
-* 6 x 5-star (``3504``, ``3505``, ``3507``, ``3521``, ``3522``, ``4107``);
-* 2 x 6-star (``5141``, ``5142``).
+* 5 x 5-star (``3504``, ``3505``, ``3507``, ``3521``, ``3522``);
+* 0 x 6-star.
 
 ``3504`` Mad Scientist, ``3505`` Vivid Claw Mark and ``3507`` Heir of Flesh
 and Blood are outside the original 105-set audit but have no Premium Shop or
 other shop entry, so they join the hero-exclusive ticket scope.  ``3148`` has no
-icon art, ``4106`` is a 3-star set (no 3-star ticket tier), and the other 74
+icon art, ``4106`` is a 3-star set (no 3-star ticket tier), and the other
 hero-exclusive sets retain their shop sources.  Existing rows and the 03.20
 standard rows are preserved, and the two features compose when both are
 enabled.
@@ -59,7 +60,7 @@ def prepare_hero_exclusive_set_tickets_assets(
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
     """Prepares ``equipselectlist.unity3d`` for the opt-in feature 03.22."""
-    from core.alex_rebalance import _save_and_verify_bundle
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     if EQUIP_SELECT_PATH not in archive.namelist():
         raise ValueError(f"missing {EQUIP_SELECT_PATH} in the resource archive")

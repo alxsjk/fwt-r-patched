@@ -66,6 +66,13 @@ def canonicalize_segments(
     Returns the canonical buffer and (canonical offset, input offset, size)
     mappings. Virtual ranges must match the supported reference; file offsets
     are taken from the input's own PT_LOAD headers.
+
+    The PT_LOAD program headers inside the canonical buffer intentionally keep
+    the input file's ``p_offset`` values, because the ELF header lives inside
+    the first mapped segment and is projected back to the input unchanged.
+    Callers must therefore resolve virtual addresses either through the
+    canonical ``seg_offset`` helper or from the original bytes, never by
+    passing the canonical buffer to :func:`read_load_segments`.
     """
     if not reference:
         raise ValueError("Reference ELF segment mapping cannot be empty")

@@ -21,9 +21,10 @@ Every stock value is asserted before the edit and the patched bundle is re-read 
 from __future__ import annotations
 
 import re
-import struct
 import zipfile
 from typing import Any
+
+from core.datatable_io import f32 as _f32
 
 SKILLEFFECT_PATH_RE = re.compile(
     r"files/Resources/datatable/skilleffecttable([a-z]*)\.unity3d"
@@ -97,10 +98,6 @@ EXPECTED_ROW_SPEC: dict[int, tuple[int, int, int]] = {
     153096311: (90, 255, 4),
     26284034: (90, 255, 4),
 }
-
-
-def _f32(value: float) -> float:
-    return float(struct.unpack("<f", struct.pack("<f", value))[0])
 
 
 def _close(actual: Any, expected: float) -> bool:
@@ -179,7 +176,7 @@ def prepare_equipment_mastery_counter_rebalance_assets(
     existing_replacements: dict[str, bytes] | None = None,
 ) -> dict[str, bytes]:
     """Prepare the eight localized effect tables for feature 03.19."""
-    from core.alex_rebalance import _save_and_verify_bundle
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     names = archive.namelist()
     effect_paths = sorted(p for p in names if SKILLEFFECT_PATH_RE.fullmatch(p))
@@ -210,7 +207,7 @@ def prepare_equipment_mastery_counter_rebalance_assets(
 def _load_rows(source: bytes) -> list[dict[str, Any]]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, _key, _iv = _decrypt_datatable(source)
     objects = [o for o in UnityPy.load(clear).objects if o.type.name == "MonoBehaviour"]

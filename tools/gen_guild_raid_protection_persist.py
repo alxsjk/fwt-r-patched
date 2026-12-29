@@ -24,10 +24,15 @@ from __future__ import annotations
 
 import hashlib
 import struct
+import sys
 from pathlib import Path
 
 from capstone import CS_ARCH_ARM64, CS_MODE_ARM, Cs
 from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 CAVE = 0xB2AE18  # free tail of AbstractManglingParser::parseType (0xB2AE18..0xB2B098)
 LATE_HOOK = 0xAB32F4  # `mov w8, #1` on the flow's common exit path (before the cbz at 0xAB3304)
@@ -51,7 +56,6 @@ EXPIRY_ID_RVA = 0x1BAA318  # b.ne #0x1baa334 inside GuildSkillEffect::OnEndTurnC
 EXPIRY_ID_EXPECTED = 0x540000E1
 ARM64_NOP = 0xD503201F
 
-
 def _branch_word(source: int, target: int, *, link: bool) -> int:
     diff = target - source
     if diff % 4 or not -(1 << 27) <= diff < (1 << 27):
@@ -59,16 +63,13 @@ def _branch_word(source: int, target: int, *, link: bool) -> int:
     opcode = 0x94000000 if link else 0x14000000
     return opcode | ((diff >> 2) & 0x03FFFFFF)
 
-
 def expected_client_word() -> int:
     """Stock word at the client site: bl RemoveMultiTarget."""
     return _branch_word(CLIENT_RVA, REMOVE_MULTI_TARGET, link=True)
 
-
 def replacement_client_word() -> int:
     """Patched word at the client site: bl GetMultiTarget."""
     return _branch_word(CLIENT_RVA, GET_MULTI_TARGET, link=True)
-
 
 def generate() -> bytes:
     """Assemble the self-healing installer cave (mid-function bl hook).
@@ -199,7 +200,6 @@ def generate() -> bytes:
         raise RuntimeError("Keystone assembly failed")
     return bytes(raw)
 
-
 def main() -> None:
     payload = generate()
     print(f"CAVE=0x{CAVE:x} size={len(payload)} end=0x{CAVE + len(payload):x}")
@@ -233,7 +233,6 @@ def main() -> None:
             data = live.read_bytes()
             client = struct.unpack_from("<I", data, CLIENT_RVA)[0]
             print(f"CLIENT_WORD_LIVE_0682={client:#010x} (expect {expected_client_word():#010x})")
-
 
 if __name__ == "__main__":
     main()

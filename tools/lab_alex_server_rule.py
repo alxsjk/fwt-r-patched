@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import struct
+import sys
 from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
@@ -23,6 +24,10 @@ from unicorn.arm64_const import (
 )
 
 from core.core_patches import REFERENCE_SO_SHA256
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 _CODE = 0xB34D44
 _DONE = 0x9029BC
@@ -42,13 +47,11 @@ BACKWALK_SPECS: tuple[tuple[str, int, str, str, str, str, int, int, int], ...] =
     ("achievement", 0xA11EF4, "94e200b1", "x22", "x23", "x20", 0xA11EFC, 0xA11F3C, 0xA11F50),
 )
 
-
 def _constant(reg: str, value: int) -> str:
     instructions = [f"movz {reg}, #{value & 0xffff}"]
     instructions.extend(f"movk {reg}, #{(value >> shift) & 0xffff}, lsl #{shift}"
                         for shift in (16, 32, 48))
     return "\n".join(instructions)
-
 
 def make_stub() -> bytes:
     """Assemble a candidate only; output is never installed into an ELF."""
@@ -102,7 +105,6 @@ def make_stub() -> bytes:
         raise RuntimeError("Could not assemble prototype")
     return bytes(code)
 
-
 def make_backwalk_stubs() -> bytes:
     """Assemble backward rebirth-table stubs mapping 00130186 -> 00130185."""
     ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
@@ -134,7 +136,6 @@ def make_backwalk_stubs() -> bytes:
         chunks.extend(code)
     return bytes(chunks)
 
-
 def _reference_donor_tail(path: Path) -> bytes:
     if hashlib.sha256(path.read_bytes()).hexdigest() != REFERENCE_SO_SHA256:
         raise ValueError("Server is not the supported original reference SO")
@@ -151,7 +152,6 @@ def _reference_donor_tail(path: Path) -> bytes:
     if len(tail) != 40 or struct.unpack_from("<II", tail) != (5, 70):
         raise ValueError("Unexpected reference donor rule")
     return tail
-
 
 def exercise(server: Path | None = None) -> None:
     """Check match, non-match, durable strings and reuse with synthetic data."""
@@ -226,7 +226,6 @@ def exercise(server: Path | None = None) -> None:
     assert bytes(vm.mem_read(_SCRATCH + 64, 9)) == b"00130185\0"
     assert bytes(vm.mem_read(_SCRATCH + 80, 9)) == b"00130186\0"
     print(f"Synthetic lookup prototype passed; {len(code)} code bytes. No game files changed.")
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

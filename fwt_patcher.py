@@ -15,6 +15,7 @@ import importlib.util
 import ipaddress
 import os
 import sys
+from collections.abc import Callable
 from dataclasses import fields
 from datetime import datetime
 from pathlib import Path
@@ -160,137 +161,12 @@ def resolve_feature_enabled(args: argparse.Namespace, field: str) -> bool:
     return bool(args.all or getattr(args, field))
 
 
-def run_cli(args: argparse.Namespace) -> int:
-    tools = locate_tools()
-    adb = AdbHelper(tools.adb)
-
-    # 0. Toolchain preflight
-    if args.check_tools:
-        print("FWT Reborn tool check")
-        print(f"  zipalign : {tools.zipalign or 'MISSING'}")
-        print(f"  apksigner: {tools.apksigner or 'MISSING'}")
-        print(f"  keytool  : {tools.keytool or 'MISSING'}")
-        print(f"  adb      : {tools.adb or 'not found (optional for APK-only builds)'}")
-        for module in ("dotenv", "UnityPy", "cryptography", "PIL", "elftools", "capstone", "keystone"):
-            state = "installed" if importlib.util.find_spec(module) else "MISSING"
-            print(f"  python {module:<12}: {state}")
-        if tools.has_packaging_tools:
-            print("Packaging tools: READY")
-            return 0
-        print(describe_missing_packaging_tools(tools), file=sys.stderr)
-        return 1
-
-    # 1. Inspection mode
-    if args.inspect:
-        target_path = Path(args.inspect).expanduser()
-        print(f"Inspecting APK: {target_path}...")
-        rep = inspect_apk(target_path)
-        if not rep.is_valid_apk:
-            print(f"Error: {rep.error_message or rep.alignment_details}", file=sys.stderr)
-            return 1
-        _print_inspection(rep, target_path)
-        return 0
-
-    # 1b. Standalone .so inspection
-    if args.inspect_so:
-        target_path = Path(args.inspect_so).expanduser()
-        if not target_path.is_file():
-            print(f"Error: shared library not found at {target_path}", file=sys.stderr)
-            return 1
-        so_bytes = target_path.read_bytes()
-        print(f"\n--- Native SO Report: {target_path.name} ---")
-        print(f"Size: {len(so_bytes) / (1024 * 1024):.1f} MiB")
-        print(f"SO SHA-256: {hashlib.sha256(so_bytes).hexdigest()}")
-        print(f"Legacy cave overlap: {detect_cave_overlap(so_bytes)}")
-        print("\nFeatures:")
-        for feat in inspect_native_so(so_bytes).values():
-            status_tag = "[ACTIVE]  " if feat.active else "[INACTIVE]"
-            print(
-                f"  {status_tag} {_cli_text(feat.name)}: "
-                f"{_cli_text(feat.status)} ({_cli_text(feat.details)})"
-            )
-        print("--------------------------------------------------\n")
-        return 0
-
-    # 2. Save backup mode
-    if args.backup:
-        dev_id, error = _resolve_device(adb, args.device)
-        if not dev_id:
-            print(f"Error: {error}", file=sys.stderr)
-            return 1
-        backup_path = _backup_path()
-        print(f"Backing up savegame from {dev_id} to {backup_path}...")
-        ok, msg = adb.backup_save(dev_id, backup_path)
-        if ok:
-            print(f"Success: {msg}")
-            return 0
-        print(f"Error: {msg}", file=sys.stderr)
-        return 1
-
-    # 3. Restore mode (standalone)
-    if args.restore and not args.install:
-        dev_id, error = _resolve_device(adb, args.device)
-        if not dev_id:
-            print(f"Error: {error}", file=sys.stderr)
-            return 1
-        ok, msg = adb.restore_save(dev_id, Path(args.restore).expanduser())
-        if ok:
-            print(f"Success: {msg}")
-            return 0
-        print(f"Error: {msg}", file=sys.stderr)
-        return 1
-
-    # 4. Uninstall mode (standalone)
-    if args.uninstall and not args.install:
-        dev_id, error = _resolve_device(adb, args.device)
-        if not dev_id:
-            print(f"Error: {error}", file=sys.stderr)
-            return 1
-        ok, msg = adb.uninstall_apk(dev_id)
-        if ok:
-            print(f"Success: {msg}")
-            return 0
-        print(f"Error: {msg}", file=sys.stderr)
-        return 1
-
-    # 5. Patch & Build mode
-    def _resolve_cfg_path(raw: str | None, env_key: str, default_rel: str) -> Path:
-        val = (raw or os.environ.get(env_key) or default_rel).strip()
-        p = Path(val).expanduser()
-        return p if p.is_absolute() else (PROJECT_ROOT / p)
-
-    input_apk = _resolve_cfg_path(args.input, "FWT_SOURCE_APK", "source/fwt_0.682_offline_v1574.apk")
-    output_apk = versioned_output_path(
-        _resolve_cfg_path(args.output, "FWT_OUTPUT_APK", "output/FWT-Reborn-Patched.apk"),
-        dev=args.dev,
-    )
-    if output_apk.suffix.lower() != ".apk":
-        print("Error: the output file must have the .apk extension.", file=sys.stderr)
-        return 2
-
-    if args.dev:
-        if not is_dev_output_path(output_apk):
-            suggested = output_apk.with_name(
-                f"{output_apk.stem}{DEV_OUTPUT_SUFFIX}{output_apk.suffix}"
-            )
-            print(
-                "Error: a dev build must be written to a '*"
-                f"{DEV_OUTPUT_SUFFIX}.apk' file so it can never be mistaken for a "
-                f"release. Try: {suggested}",
-                file=sys.stderr,
-            )
-            return 2
-        print(
-            "*** DEV BUILD: reverse-engineering instrumentation enabled — "
-            "do not distribute this APK ***"
-        )
-    if input_apk.resolve() == output_apk.resolve():
-        print("Error: input and output APK paths are identical.", file=sys.stderr)
-        return 1
-    if not input_apk.is_file():
-        print(f"Error: Input APK not found at {input_apk}", file=sys.stderr)
-        return 1
-
+def build_patch_options_from_args(
+    args: argparse.Namespace,
+    *,
+    dev_options: DevOptions | None = None,
+) -> tuple[PatchOptions, DevOptions]:
+    """Builds PatchOptions and DevOptions from parsed CLI arguments."""
     lan_redirect = args.lan is not None
     lan_ip, lan_port = args.lan if args.lan else ("127.0.0.1", 8010)
 
@@ -313,7 +189,7 @@ def run_cli(args: argparse.Namespace) -> int:
     limit_cost_tenth = bool(args.limit_break_cost_tenth)
     limit_cost_fixed = bool(args.limit_break_cost_fixed or (args.all and not limit_cost_tenth))
 
-    try:
+    if dev_options is None:
         dev_options = DevOptions(
             enabled=args.dev,
             keep_version=args.dev_keep_version,
@@ -326,10 +202,7 @@ def run_cli(args: argparse.Namespace) -> int:
             log_responses=args.dev_log_response,
             dev_endpoint=args.dev_endpoint,
         )
-        dev_options.validate()
-    except ValueError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 2
+    dev_options.validate()
 
     opts = PatchOptions(
         campaign_gold=(args.all or args.campaign_gold),
@@ -469,6 +342,162 @@ def run_cli(args: argparse.Namespace) -> int:
         allow_unknown=args.force,
         dev=dev_options,
     )
+    return opts, dev_options
+
+
+def run_cli(
+    args: argparse.Namespace,
+    *,
+    options_modifier: Callable[[PatchOptions], PatchOptions] | None = None,
+) -> int:
+    tools = locate_tools()
+    adb = AdbHelper(tools.adb)
+
+    # 0. Toolchain preflight
+    if args.check_tools:
+        print("FWT Reborn tool check")
+        print(f"  zipalign : {tools.zipalign or 'MISSING'}")
+        print(f"  apksigner: {tools.apksigner or 'MISSING'}")
+        print(f"  keytool  : {tools.keytool or 'MISSING'}")
+        print(f"  adb      : {tools.adb or 'not found (optional for APK-only builds)'}")
+        missing_modules: list[str] = []
+        for module in ("dotenv", "UnityPy", "cryptography", "PIL", "elftools", "capstone", "keystone"):
+            present = importlib.util.find_spec(module) is not None
+            if not present:
+                missing_modules.append(module)
+            print(f"  python {module:<12}: {'installed' if present else 'MISSING'}")
+        if tools.has_packaging_tools and not missing_modules:
+            print("Packaging tools: READY")
+            return 0
+        if not tools.has_packaging_tools:
+            print(describe_missing_packaging_tools(tools), file=sys.stderr)
+        if missing_modules:
+            print(
+                "Missing Python dependencies: "
+                + ", ".join(missing_modules)
+                + " (install with: pip install '.[assets]')",
+                file=sys.stderr,
+            )
+        return 1
+
+    # 1. Inspection mode
+    if args.inspect:
+        target_path = Path(args.inspect).expanduser()
+        print(f"Inspecting APK: {target_path}...")
+        rep = inspect_apk(target_path)
+        if not rep.is_valid_apk:
+            print(f"Error: {rep.error_message or rep.alignment_details}", file=sys.stderr)
+            return 1
+        _print_inspection(rep, target_path)
+        return 0
+
+    # 1b. Standalone .so inspection
+    if args.inspect_so:
+        target_path = Path(args.inspect_so).expanduser()
+        if not target_path.is_file():
+            print(f"Error: shared library not found at {target_path}", file=sys.stderr)
+            return 1
+        so_bytes = target_path.read_bytes()
+        print(f"\n--- Native SO Report: {target_path.name} ---")
+        print(f"Size: {len(so_bytes) / (1024 * 1024):.1f} MiB")
+        print(f"SO SHA-256: {hashlib.sha256(so_bytes).hexdigest()}")
+        print(f"Legacy cave overlap: {detect_cave_overlap(so_bytes)}")
+        print("\nFeatures:")
+        for feat in inspect_native_so(so_bytes).values():
+            status_tag = "[ACTIVE]  " if feat.active else "[INACTIVE]"
+            print(
+                f"  {status_tag} {_cli_text(feat.name)}: "
+                f"{_cli_text(feat.status)} ({_cli_text(feat.details)})"
+            )
+        print("--------------------------------------------------\n")
+        return 0
+
+    # 2. Save backup mode
+    if args.backup:
+        dev_id, error = _resolve_device(adb, args.device)
+        if not dev_id:
+            print(f"Error: {error}", file=sys.stderr)
+            return 1
+        backup_path = _backup_path()
+        print(f"Backing up savegame from {dev_id} to {backup_path}...")
+        ok, msg = adb.backup_save(dev_id, backup_path)
+        if ok:
+            print(f"Success: {msg}")
+            return 0
+        print(f"Error: {msg}", file=sys.stderr)
+        return 1
+
+    # 3. Restore mode (standalone)
+    if args.restore and not args.install:
+        dev_id, error = _resolve_device(adb, args.device)
+        if not dev_id:
+            print(f"Error: {error}", file=sys.stderr)
+            return 1
+        ok, msg = adb.restore_save(dev_id, Path(args.restore).expanduser())
+        if ok:
+            print(f"Success: {msg}")
+            return 0
+        print(f"Error: {msg}", file=sys.stderr)
+        return 1
+
+    # 4. Uninstall mode (standalone)
+    if args.uninstall and not args.install:
+        dev_id, error = _resolve_device(adb, args.device)
+        if not dev_id:
+            print(f"Error: {error}", file=sys.stderr)
+            return 1
+        ok, msg = adb.uninstall_apk(dev_id)
+        if ok:
+            print(f"Success: {msg}")
+            return 0
+        print(f"Error: {msg}", file=sys.stderr)
+        return 1
+
+    # 5. Patch & Build mode
+    def _resolve_cfg_path(raw: str | None, env_key: str, default_rel: str) -> Path:
+        val = (raw or os.environ.get(env_key) or default_rel).strip()
+        p = Path(val).expanduser()
+        return p if p.is_absolute() else (PROJECT_ROOT / p)
+
+    input_apk = _resolve_cfg_path(args.input, "FWT_SOURCE_APK", "source/fwt_0.682_offline_v1574.apk")
+    output_apk = versioned_output_path(
+        _resolve_cfg_path(args.output, "FWT_OUTPUT_APK", "output/FWT-Reborn-Patched.apk"),
+        dev=args.dev,
+    )
+    if output_apk.suffix.lower() != ".apk":
+        print("Error: the output file must have the .apk extension.", file=sys.stderr)
+        return 2
+
+    if args.dev:
+        if not is_dev_output_path(output_apk):
+            suggested = output_apk.with_name(
+                f"{output_apk.stem}{DEV_OUTPUT_SUFFIX}{output_apk.suffix}"
+            )
+            print(
+                "Error: a dev build must be written to a '*"
+                f"{DEV_OUTPUT_SUFFIX}.apk' file so it can never be mistaken for a "
+                f"release. Try: {suggested}",
+                file=sys.stderr,
+            )
+            return 2
+        print(
+            "*** DEV BUILD: reverse-engineering instrumentation enabled — "
+            "do not distribute this APK ***"
+        )
+    if input_apk.resolve() == output_apk.resolve():
+        print("Error: input and output APK paths are identical.", file=sys.stderr)
+        return 1
+    if not input_apk.is_file():
+        print(f"Error: Input APK not found at {input_apk}", file=sys.stderr)
+        return 1
+
+    try:
+        opts, dev_options = build_patch_options_from_args(args)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    if options_modifier is not None:
+        opts = options_modifier(opts)
 
     try:
         validate_patch_options(opts)
@@ -713,11 +742,11 @@ def build_parser() -> argparse.ArgumentParser:
         "six-star rotation catalogue (03.24). Opt-in, requires --summon-pool-completion, "
         "NOT included in --all.",
     )
-    parser.add_argument("--summon-pool-completion", action="store_true", help="Append the 24 missing non-hero 4-star/5-star sets (7 + 17) to the normal and bonus server summon pools and add 3 non-hero six-star sets to the rotation (03.23)")
+    parser.add_argument("--summon-pool-completion", action="store_true", help="Append the 24 missing non-hero 4-star/5-star sets (7 + 17) to the normal and bonus server summon pools (03.23)")
     parser.add_argument("--expeditions", action="store_true", help="Enable 10x Expedition Rewards")
     parser.add_argument("--english", action="store_true", help="Enable English Localization")
     parser.add_argument("--event-discount", action="store_true", help="Enable 90%% Event Shop Discount")
-    parser.add_argument("--event-gene-unlimited", action="store_true", help="Remove Event Shop gene purchase limits (unlimited)")
+    parser.add_argument("--event-gene-unlimited", action="store_true", help="Set hero-gene packs to 98x Event / 10x Honor+Ancient with a 232/day limit and fix the Unknown Paradise 6105 unlimited lock (02.04)")
     parser.add_argument("--event-limits-daily", action="store_true", help="Convert event-limited shop items (limit_type=3) to daily limits")
     parser.add_argument("--mythical-stone-shop", action="store_true", help="Add Mythical Stone to the Event Shop and increase the Balance Jade daily limit")
     parser.add_argument("--hero-shop-offers", action="store_true", help="Offer Evan and Alex genes and increase the Honor Shop diamond bundle")
@@ -738,13 +767,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hp-percent-buff-caps", action="store_true", help="Raise the caps of the %%HP Attack/Defense buffs with the flat-attribute rule (Attack x25, Defense x2: 375,000 / 250,000 / 10,000 / 12,000) (13.07)")
     parser.add_argument("--equipment-flat-rebalance", action="store_true", help="Rebalance every equipment set flat bonus with the issue #21 multipliers and the star factor (Attack x25, HP x28, Defense/Crit/Dodge x2, Hit x1.5, MP and MP regen x3, Final Power x50; 3/4-star 0.60, 5-star 0.75, 6-star 1.00), rounded up to the next multiple of 50 (Flat MP and MP regen: next multiple of 10) (03.18)")
     parser.add_argument("--equipment-mastery-counter-rebalance", action="store_true", help="Rebalance the remaining flat set bonuses (Mastery, Counter-attack rate and Counter-attack damage x2 times the star factor), rounded up to the next multiple of 50: 27 rows in 19 sets and 1 cap (03.19)")
-    parser.add_argument("--set-ticket-completion", action="store_true", help="Add the 19 standard icon-bearing sets with no shop or other acquisition source (7 x 4-star, 12 x 5-star) to the matching Event and Set Selection Ticket lists 10001-10006; hero-exclusive sets are opt-in via --hero-exclusive-set-tickets (03.20)")
+    parser.add_argument("--set-ticket-completion", action="store_true", help="Add the 27 icon-bearing sets with no shop or other acquisition source (7 x 4-star, 18 x 5-star, 2 x 6-star) to the matching Event and Set Selection Ticket lists 10001-10006; hero-exclusive sets are opt-in via --hero-exclusive-set-tickets (03.20)")
     parser.add_argument("--alchemy-points-half", action="store_true", help="Halve the alchemy points a recycled equipment gives (kBase/kBonus tables at 0x674E48/0x674F68): with recycle_six_star the loop returned ~5 six-star pieces per 8 recycled, this cuts it to ~2 (03.29)")
     parser.add_argument("--fast-inventory-expansion", action="store_true", help="Grant +100 inventory slots per purchase for 100 crystals up to the stock caps: Equipment 1,000, Monster 600, Rune 200, Friend 500 (03.30, included in --all)")
     parser.add_argument("--sia-difficulty-consistency", action="store_true", help="Normalize Sia Hard/Hell rewards, CP/levels and Geumhwa first clears/monster composition to the complete-island package (15.01, included in --all)")
     parser.add_argument("--phamise-hard-hell", action="store_true", help="Keep the solo Hella stage 9-1 at stock strength and add the island's 16 Hard/Hell stages, 132 monsters, 16 client map bundles, routes, rewards and first clears (15.02, included in --all)")
     parser.add_argument("--ark-hard-hell", action="store_true", help="Add Normal/Hard/Hell for the first continent (Ark): 123 stages, 246 difficulty rows and rewards, routes, first clears, and reuse the Normal map for the missing difficulty bundles while scaling enemies and drops (16.01, included in --all)")
-    parser.add_argument("--hero-exclusive-set-tickets", action="store_true", help="Add the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 x 4-star, 6 x 5-star, 2 x 6-star) to the matching Event and Set Selection Ticket lists; opt-in and NOT included in --all (03.22)")
+    parser.add_argument("--hero-exclusive-set-tickets", action="store_true", help="Add the 6 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 x 4-star, 5 x 5-star) to the matching Event and Set Selection Ticket lists; opt-in and NOT included in --all (03.22)")
     parser.add_argument("--equipment-book-all-sets", action="store_true", help="Clear the collection-hide flag in equiphidetable for the 5 icon-bearing sets (leaving the 5 icon-less cut-content sets hidden) so they are listed in the Equipment Book (03.21)")
     parser.add_argument("--transcend-4-5-star-26", action="store_true", help="Allow 4-star and 5-star equipment to transcend from +15 to +26 by raising transcendtable _transcendMax to 16 and cloning the 594 6-star +16..+26 transcendenchant rows at stock 60%%/75%% scaling (1,188 added rows) (03.31)")
     parser.add_argument("--kitty-rebalance", action="store_true", help="Rebalance Kitty Skills 1-3, Passive (+0.5%%-5%% Atk/enemy, +1%%-10%% on Lava terrain, 2%%-20%% MAX HP heal every turn) and add Lava terrain advantage")
@@ -887,9 +916,52 @@ def _launch_gui() -> int:
     except Exception as exc:
         print(f"Error: could not start GUI: {exc}", file=sys.stderr)
         return 1
-    app = MainWindow(project_root=PROJECT_ROOT)
-    app.mainloop()
+    try:
+        app = MainWindow(project_root=PROJECT_ROOT)
+        app.mainloop()
+    except Exception as exc:
+        print(
+            f"Error: could not start GUI: {exc} "
+            "(is a graphical display available? Use the CLI flags for headless builds.)",
+            file=sys.stderr,
+        )
+        return 1
     return 0
+
+
+_STANDALONE_MODE_DESTS = frozenset({
+    "help",
+    "restore",
+    "uninstall",
+    "device",
+    "gui",
+    "version",
+    "check_tools",
+    "inspect",
+    "inspect_so",
+    "backup",
+})
+
+
+def _standalone_mode_conflict(args: argparse.Namespace, parser: argparse.ArgumentParser) -> str | None:
+    """Refuses build/feature flags combined with standalone --uninstall/--restore."""
+    if not ((args.uninstall or args.restore) and not args.install):
+        return None
+    if args.restore and args.uninstall:
+        return "--restore and --uninstall cannot be combined without --install."
+    for action in parser._actions:
+        dest = action.dest
+        if dest in _STANDALONE_MODE_DESTS:
+            continue
+        value = getattr(args, dest, None)
+        if value != action.default and value not in (None, False, ""):
+            flag = "--" + dest.replace("_", "-")
+            mode = "--restore" if args.restore else "--uninstall"
+            return (
+                f"{flag} cannot be combined with standalone {mode}; "
+                f"add --install to rebuild and install the APK."
+            )
+    return None
 
 
 def main() -> int:
@@ -900,6 +972,10 @@ def main() -> int:
         return _launch_gui()
 
     args = parser.parse_args()
+    conflict = _standalone_mode_conflict(args, parser)
+    if conflict:
+        print(f"Error: {conflict}", file=sys.stderr)
+        return 2
     if not args.device:
         args.device = os.environ.get("FWT_DEVICE") or None
     if args.gui:

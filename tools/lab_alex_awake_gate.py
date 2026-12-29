@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import sys
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -17,14 +19,28 @@ import UnityPy
 
 import core.apk_tooling as apk_tooling
 import fwt_patcher
+from core.core_patches import PatchOptions
 from core.dex_smali import ResourceContract
 from core.version import APP_VERSION
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+def _lab_options(options: PatchOptions) -> PatchOptions:
+    """Disable release features that would collide with the lab fixtures."""
+    return replace(
+        options,
+        alex_awakening=False,
+        sione_awakening=False,
+        kitty_awakening=False,
+        awake_animation_clips=False,
+    )
 
 _PATH = "files/Resources/datatable/creaturerebirth.unity3d"
 _REFERENCE_SHA256 = "45dd51a62066ed7aa5b09e172c45271dd3e283c11df9ebe29c29203f3ef36206"
 _ALEX_FIVE = 0x130185
 _ALEX_SIX = 0x130186
-
 
 def _patch_gate(data: bytes) -> bytes:
     if hashlib.sha256(data).hexdigest() != _REFERENCE_SHA256:
@@ -55,7 +71,6 @@ def _patch_gate(data: bytes) -> bytes:
         raise ValueError("Alex client rule did not survive the asset round-trip")
     return encoded
 
-
 def main() -> int:
     """Create a DEV-identified, uninstalled, client-gate-only lab APK."""
     import argparse
@@ -82,10 +97,9 @@ def main() -> int:
 
     apk_tooling._patch_resources_zip_file = lab_resources
     try:
-        return fwt_patcher.run_cli(args)
+        return fwt_patcher.run_cli(args, options_modifier=_lab_options)
     finally:
         apk_tooling._patch_resources_zip_file = original
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

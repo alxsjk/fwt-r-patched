@@ -8,14 +8,10 @@ from __future__ import annotations
 import copy
 import hashlib
 import re
-import struct
 import zipfile
 from typing import Any
 
-
-def _f32(value: float) -> float:
-    return float(struct.unpack("<f", struct.pack("<f", value))[0])
-
+from core.datatable_io import f32 as _f32
 
 # Medians across 27 stock combatType=3 Awakened heroes: _hpf x3.9902, _apf x3.9375
 _ALEX_SIX_HPF = 347
@@ -71,7 +67,8 @@ _SWAP = 21172225
 def _prepare_asset(archive: zipfile.ZipFile, name: str, category: str) -> tuple[int, bytes]:
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
+    from core.datatable_io import encrypt_datatable as _encrypt_datatable
 
     source = archive.read(f"files/Resources/datatable/{name}.unity3d")
     clear, key, iv = _decrypt_datatable(source)
@@ -204,7 +201,7 @@ def inspect_alex_awakening_assets(archive: zipfile.ZipFile) -> tuple[bool, str]:
     except ImportError:
         return False, "Optional dependencies (UnityPy/cryptography) not available"
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     def rows(path: str) -> list[dict[str, Any]]:
         clear, _, _ = _decrypt_datatable(archive.read(path))

@@ -26,6 +26,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from core.arm64_asm import assemble as _asm_arm64
+
 
 def _f32(value: float) -> float:
     """Round a Python float to IEEE-754 float32 precision."""
@@ -656,7 +658,7 @@ def prepare_alex_heros_mark_assets(
     """Patch all mark-related bundles and return (replacements, additions)."""
     import re
 
-    from core.alex_rebalance import _save_and_verify_bundle  # reuse the proven round-trip helper
+    from core.datatable_io import save_and_verify_bundle as _save_and_verify_bundle
 
     names = archive.namelist()
 
@@ -804,16 +806,6 @@ CLIENT_GET_COOLTIME_EXPECTED_WORDS: tuple[int, int, int, int] = (
 )
 PATCH_IL2CPP_HELPER = 0xAB575C
 IL2CPP_BASE_CACHE = 0xBE3798
-
-
-def _asm_arm64(source: str, base_addr: int) -> bytes:
-    from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
-
-    ks = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN)
-    encoding, _ = ks.asm(source, base_addr)
-    if encoding is None:
-        raise RuntimeError(f"Keystone failed to assemble at {base_addr:#x}")
-    return bytes(encoding)
 
 
 def build_alex_heros_mark_server_cave() -> tuple[list[tuple[int, bytes, bytes]], bytes]:

@@ -86,7 +86,8 @@ def patch_laboratorytimezone_bundle(raw_bundle: bytes) -> tuple[bytes, int]:
     """Patch ``laboratorytimezone.unity3d`` end hours from 15/21 to 17/23."""
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable, _encrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
+    from core.datatable_io import encrypt_datatable as _encrypt_datatable
 
     clear, key, iv = _decrypt_datatable(raw_bundle)
     env = UnityPy.load(clear)
@@ -141,7 +142,7 @@ def inspect_laboratorytimezone_bundle(raw_bundle: bytes) -> tuple[bool, str]:
     """Verify whether ``laboratorytimezone.unity3d`` has 5-hour windows (12–17, 18–23)."""
     import UnityPy
 
-    from core.apk_tooling import _decrypt_datatable
+    from core.datatable_io import decrypt_datatable as _decrypt_datatable
 
     clear, _, _ = _decrypt_datatable(raw_bundle)
     env = UnityPy.load(clear)

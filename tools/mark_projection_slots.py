@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from core.core_patches import (  # noqa: E402
+    GUILD_RAID_MERCENARY_CAVE_BYTES,
     GUILD_RAID_MERCENARY_CAVE_VADDR,
     GUILD_RAID_MERCENARY_EPILOGUE,
 )
@@ -68,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", dest="output_path", required=True)
     parser.add_argument(
         "--block",
-        default="0xB34980",
+        default=hex(GUILD_RAID_MERCENARY_CAVE_VADDR + len(GUILD_RAID_MERCENARY_CAVE_BYTES)),
         help="where to place the marker block (after the current cave, inside the same dead function)",
     )
     args = parser.parse_args(argv)
@@ -79,10 +80,11 @@ def main(argv: list[str] | None = None) -> int:
     segments = read_load_segments(buf)
 
     # the current cave ends with "b epilogue": redirect it to the new marker block
-    cave = translate_vaddr(segments, GUILD_RAID_MERCENARY_CAVE_VADDR, 0x200)
-    window = bytes(buf[cave:cave + 0x200])
+    cave_size = len(GUILD_RAID_MERCENARY_CAVE_BYTES)
+    cave = translate_vaddr(segments, GUILD_RAID_MERCENARY_CAVE_VADDR, cave_size)
+    window = bytes(buf[cave:cave + cave_size])
     target_off = None
-    for i in range(0, len(window) - 4, 4):
+    for i in range(0, len(window), 4):
         # b <epilogue>: opcode 0x14000000 + imm26
         value = int.from_bytes(window[i:i + 4], "little")
         if value >> 26 != 0b000101:

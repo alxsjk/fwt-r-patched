@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import zipfile
 from pathlib import Path
 
@@ -19,6 +20,9 @@ from core.alex_rebalance import (
 )
 from core.version import APP_VERSION
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 def verify_only(reference_apk: Path) -> None:
     """Run in-memory datatable rebalance and round-trip verification."""
@@ -31,7 +35,6 @@ def verify_only(reference_apk: Path) -> None:
         if len(replacement) != 16:
             raise ValueError(f"Expected 16 rebalanced bundles, got {len(replacement)}")
     print(f"Verified 8 skilldata + 8 skilleffecttable bundles in memory from {reference_apk}.")
-
 
 def verify_apk(lab_apk: Path) -> None:
     """Verify the built DEV lab APK's build identity and rebalanced tables."""
@@ -47,7 +50,6 @@ def verify_apk(lab_apk: Path) -> None:
         if not ok:
             raise ValueError(msg)
     print(f"Verified DEV identity and {msg} in {lab_apk}.")
-
 
 def build_lab_apk(input_apk: Path, output_path: Path) -> int:
     """Build the dedicated Alex rebalance DEV test APK using Feature 12.02."""
@@ -68,7 +70,6 @@ def build_lab_apk(input_apk: Path, output_path: Path) -> int:
     if rc == 0:
         verify_apk(output_path)
     return rc
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -94,7 +95,6 @@ def main() -> int:
         verify_apk(parsed.output)
         return 0
     return build_lab_apk(parsed.input, parsed.output)
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

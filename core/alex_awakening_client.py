@@ -7,9 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from capstone import CS_ARCH_ARM64, CS_MODE_ARM, Cs
-from capstone.arm64 import ARM64_OP_IMM
-from keystone import KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN, Ks
+from core.arm64_asm import assemble as _asm
 
 SKILL_ID = 0x100185
 
@@ -198,12 +196,6 @@ def _add_rva(dst: str, base_reg: str, rva: int) -> str:
     if base_reg in ("x17", "w17"):
         raise ValueError("base_reg cannot be x17")
     return "\n        ".join((_mov32("w17", rva), f"add {dst}, {base_reg}, w17, uxtw"))
-
-def _asm(source: str, address: int) -> bytes:
-    code, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(source, addr=address)
-    if not count or code is None:
-        raise ValueError(f"Keystone failed to assemble at {address:#x}")
-    return bytes(code)
 
 def _load_il2cpp_base(reg: str) -> str:
     page = IL2CPP_BASE_CACHE & ~0xFFF
@@ -939,6 +931,9 @@ def assemble_client_cave(
     if not diagnostics:
         # Preserve the original late-initializer log call. The remaining calls
         # are DEV-only telemetry and must not execute in a release build.
+        from capstone import CS_ARCH_ARM64, CS_MODE_ARM, Cs
+        from capstone.arm64 import ARM64_OP_IMM
+
         decoder = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
         decoder.detail = True
         log_calls = [
