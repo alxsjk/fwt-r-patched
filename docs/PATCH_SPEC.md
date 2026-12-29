@@ -20,7 +20,7 @@ and are no longer selectable in the CLI or GUI.
 - Added/changed: `gold_cylinder_x10`, `mana_cylinder_x10`; the client hooks for
   `single_gem_fang` (RVA `0x1DCACEC`) and the campaign/event shop client tables;
   `no_win_box` is now an unconditional bug fix.
-- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. As of `2.5.75`, the authoritative `--all` set is the **105** rows marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`86` at the end of this document.
+- The release line is still `--all` plus the numeric factors; at `2.5.35`, `--all` covered 50 active features. The authoritative `--all` set is every row marked `Yes` in [FEATURE_CATALOG.md](FEATURE_CATALOG.md) (plus default 16 KB alignment and the 10 always-on baseline fixes listed in `BASELINE_BUGFIX_KEYS`). The December 2026 additions are the technical entries `66`–`91` at the end of this document.
 
 ## Original hero modifications (12.01–12.12)
 
@@ -322,7 +322,7 @@ Status legend:
 | 71 | `basic_skill_max` | Basic Skills 1-4 One-Click Max Upgrade | SO | `SKILL_LEVELUP_CREATURE` call `0x800E40` -> `level_up` `0x8C4A54`; gene split `0x8C4CF0`; cave `0xB3B608..0xB3BA84` (1,148 B) | Active (`13.06`, 2.5.65) |
 | 72 | `event_shop_always_open` | Event Shop Always Open | SO (`.rodata` JSON) | 4,409 `"start_date":"2026-06-01 00:00:00"` -> `2000-01-01` and 4,356 `"end_date":"2026-12-31 23:59:59"` -> `2099-12-31` (byte-length preserving, no cave) | Always-on bug fix (`08.13`) |
 | 73 | `endorsi_reflect_duration` | Endorsi Skill 2 Reflect Duration (2 turns) | assets (8 `skilldata*.unity3d`) | `_turnEnd` 0 -> 1 on skills `1052739` / `3149891`; stock `_effect01` `19206208` / `19206210` verified; tooltip `@0-1` renders `_turnEnd + 1` | Active (`12.12`, included in `--all`) |
-| 74 | `friend_delete_limit` | Unlimited Daily Friend Deletions | SO (post-Covault client installer) | `0xAB0118` (`bl 0xAB575C`) -> cave `0xB3D544` (156 B, `FunctionType::printRight`): replays the stock helper and rewrites client RVAs `0x1C3F904` / `0x1C40938` (`cmp w0/w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER` | Always-on bug fix (`08.14`) |
+| 74 | `friend_delete_limit` | Unlimited Daily Friend Deletions | SO (post-Covault client installer) | `0xAB0118` (`bl 0xAB575C`) -> wrapper cave `0xB2B650` (256 B, `parseName` free tail) calls the friend-delete installer `0xB3D544` (156 B, `FunctionType::printRight`), which replays the stock helper and rewrites client RVAs `0x1C3F904` / `0x1C40938` (`cmp w0/w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER`; the wrapper then installs a 4-word stub at client `0x1AB6690` (`ScoreManager.CalculateFinalScoreGrade`) whose body sets `deadMemberCount=0` only for story 9-1 (`0x121010`-`0x121012`) and otherwise replays the four stock instructions before resuming at `0x1AB66A0` | Always-on bug fix (`08.14`; also carries the solo-story 9-1 rank correction) |
 | 75 | `guild_raid_set_buffs` | Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Hail 2pc `154145081` 3% -> 5%; 3pc `154145088` 800 -> 8,000 Attack and `154145089` 8% -> 10%; Peace 2pc `155193478` type 56 -> 36 (30,000 Defense ignore, value type 4); 3pc keeps `155193479` (+2 turns) and binds new reflection effect `155193482` (type 24, 0.4, precondition 74/7.0); Peace tooltips updated in the six localized text bundles, German/Spanish `-1` placeholders kept | Runtime pending (`03.17`, included in `--all`; no client-code changes) |
 | 76 | `hp_percent_buff_caps` | HP-Percent Buff Caps (Attack ×25, Defense ×2) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | Caps `37163009` / `37031937` 15,000 -> 375,000; `37163010` / `37163012` / `156242021` 10,000 -> 250,000; `37097473` 5,000 -> 10,000; `156242020` 6,000 -> 12,000; clones `37163013` / `37031938` / `37097474` for playable-only (`1083155` / `2299025` keep the stock rows); cap literals rewritten in the ten affected tooltips per locale (German/Spanish placeholders kept) | Active (`13.07`, included in `--all`; no client-code changes) |
 | 77 | `equipment_flat_rebalance` | Equipment Flat-Attribute Rebalance (sets ×25/×28/×2/×1.5/×3/×50) | assets (8 `skilleffecttable*.unity3d`, 8 `skilldata*.unity3d`) | 378 flat set effect rows in 266 sets rescaled by family multiplier and star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up in display units to the next multiple of 50 (Flat MP and MP regen: next multiple of 10), plus the 32 `_maxParameterValue` stacking caps (rounded with their row); five shared rows cloned (`161026100`-`161026104`) so each tier keeps its factor | Full `--all` (03.18; rounding added for 2.5.73) |
@@ -335,9 +335,17 @@ Status legend:
 | 84 | `equipment_maze_drops` | Equipment Maze Drops: Equipment Only (full tier pool) | SO | Stage table `0x71D900` rows 786-795 (`_rewardItemChance` 750 -> -1, `_rewardEquipChance` 150 -> 1000); embedded `equipreward` table `0x639760` (13,011 rows, 12-byte `(weight_no, weight_value, equip_code)`) weight tables 47-56 rewritten to the floor's star tier pool (★1 90, ★2 90, ★3 780, ★4 855, ★5 990 pieces; qualities 46303/1933/97/13/7; hero-exclusive `_setPreconditionid` 101 groups excluded): 5,610 rows taken from the 12,201 rows no `dungeonreward` row references | Full `--all` (03.27) |
 | 85 | `set_ticket_whitelist` | Set Tickets Redeem Every Listed Set | SO | Site `0xA3FB60` (`fwt_equip_select_entry_enabled`, called from the mail claim at `0x9046D4` via PLT `0xB46D30`): prologue `stp x29, x30, [sp, #-0x20]! ; stp x20, x19, [sp, #0x10]` → `mov w0, #1 ; ret`, so the compiled stock whitelist stops refusing the sets `03.20`/`03.22` add to the ticket lists (`invalid_selection` on claim); the group still has to expand through `selector_group_equipment_codes` (every `equiptable` group, five qualities) | Full `--all` (03.28) |
 | 86 | `alchemy_points_half` | Alchemy Recycle Points Halved | SO | `kBase` at `0x674E48` (36 int64) and the set-piece `kBonus` at `0x674F68` (144 int64) floor-halved in place (125 of 180 slots); `kMaxPoint` (`0x675558`) and the reward weights stay stock | Full `--all` (03.29) |
-| 87 | `hero_flat_rebalance` | Hero Flat-Attribute Rebalance (13.08) | assets | 8 localized creature, skill and effect table sets | Opt-in (13.08) |
+| 87 | `hero_flat_rebalance` | Hero Flat-Attribute Rebalance (13.08) | assets | 8 localized creature, skill and effect table sets | Full `--all` (13.08) |
 | 88 | `transcend_4_5_star_26` | 4★/5★ Equipment Transcend to +26 (issue #18) | assets (`transcendtable.unity3d`, `transcendenchant.unity3d`) | Raises `_transcendMax` 10 → 16 for `_secretGrade` 1 and 2 (4★/5★) and clones the 594 6★ `+16..+26` `transcendenchant` rows at the stock `0.60`/`0.75` scaling ratios (1,188 added rows, total 3,132); `transcendovertable.unity3d`, 3★, Runes and 6★ stay stock | Full `--all` (03.31) |
+| 89 | `fast_inventory_expansion` | Fast Inventory Expansion (+100 slots, 100 crystals) | SO | Six in-place instruction blocks: `0x88C4C4` generic next capacity from 5-slot to 100-slot arithmetic; `0x7EEBDC`/`0x7F470C` Rune price 100 and next capacity 200; `0x7EFB64`/`0x7F5CFC` Friend price 100 and next capacity +100 bounded by 500; `0x7EFB1C` removes the Friend expected-code equality check so the client's sequential codes reach the cap; stock caps stay Equipment 1,000 / Monster 600 / Rune 200 / Friend 500 | Full `--all` (03.30) |
+| 90 | `sia_difficulty_consistency` | Sia Difficulty Consistency (15.01) | SO + assets (`dungeondata*`, `dungeonreward`, `firstrewarddata`, `monsterdata`) | All eight completed Sia islands: Hard/Hell EXP (+3000/+10 Hard, +5000/+20 Hell), mana x2, stage 4/8 energy x2 and 50 first-clear crystals; Hard/Hell recommended CP is 2.5x / 3.0x Normal (rounded half-up), `_recomLevel` unchanged; monster levels Normal+250 (Hard) / Normal+500 (Hell); Geumhwa first clears corrected from 5 to 50, Hell stage 2 extra creature (ordinal 17) removed, Hell stage 3 rebuilt from 7 Hard creatures. 112 server edits (96 reward rows + 16 first-clear rows); all seven difficulty rows per stage on the client. See [SIA_REMEDIATION.md](SIA_REMEDIATION.md) | Full `--all` (15.01) |
+| 91 | `phamise_hard_hell` | Phamise (Island 9) Hard/Hell (15.02) | SO (3 lookup hooks and 16 reward/first-clear rows in dead demangler caves) + assets (all locales: `dungeondata*`, `monsterdata`, `dungeonreward`, `firstrewarddata`, `routedata`, `missiondata`, plus 16 new `gamedata/region-121` map bundles) | Stage 9-1 (solo Hella without equipment) keeps its stock level-10 monsters and HP/AP rates in Normal, Hard and Hell; adds 16 Hard/Hell stages, 132 monster rows (level +250 per step, HP x1.8, AP x1.2 like Geumhwa on stages 9-2..9-8, recommended CP 2.5x/3.0x Normal), 16 client `gamedata` map bundles (`_sub00` Hard / `_sub01` Hell) generated in the stock Geumhwa layout with per-difficulty `GameEventBattle` and `MonsterList`, 16 map routes (`0x121011`-`0x121082`, inserted after region 289's Normal routes with the stock Hard-to-Hell chain), 16 mission rows (Normal clones with only `_missionId` changed) and 16 reward rows (15.01 package, Balance Jade table 114 with Normal-11/-7 item weight on item-bearing stages) plus 16 first-clear rows of 50 crystals; Normal stage 1's leftover `_missionLevel` 5 is normalized to -1. The `_turnlimit` of 34 is unchanged. The always-on client rank correction for 9-1 is described under `friend_delete_limit` (74). Stock 942-row reward and 916-row first-clear server arrays are not resized; hooks at `0x8CEE88`/`0x8CD6C4`/`0x981A44` fall back to 16 rows in caves `0xB2D984`, `0xB3101C`, `0xB36EE4`, `0xB39444`. See [SIA_REMEDIATION.md](SIA_REMEDIATION.md) | Full `--all` (15.02) |
+| 92 | `ark_hard_hell` | Ark (First Continent) Hard/Hell (16.01) | SO (3 runtime fallbacks and a 140-byte RW scratch) + assets (8 `dungeondata*`, `monsterdata`, `dungeonreward`, `firstrewarddata`, `routedata`, `missiondata`, plus 45 new `gamedata/region-101..104` bundles) | 11 combat regions (0x101-0x109, 0x110, 0x111), 123 stages: 246 dungeon rows, 246 route rows (Hard/Hell chains after each normal block, preserving the post-game 0x108160 route), 246 reward rows (Sia package), 246 first-clear rows (50 crystals), existing Hard/Hell monster stats scaled to Hard+250/Hell+500 levels and HP x1.8/AP x1.2 (stock composition preserved; Normal -1 rates treated as default 1.0 before scaling), recommended CP 2.5x/3.0x Normal, 45 missing map bundles generated from Normal maps; 201 stock Hard/Hell bundles kept. Server fallbacks at 0x8CD6C4/0x8CEE88/0x981A44 in cave 0xB3ED94 accept the Ark ids, synthesize rewards from the transformed Normal row into 0xBE6BC0 and return 50-crystal first clears; composition with Phamise (chain), `campaign_xp`, `campaign_gold`, `no_equip_drops` and `gene_priority` is preserved. See [ARK_REMEDIATION.md](ARK_REMEDIATION.md) | Full `--all` (16.01) |
+| 93 | `multi_extraction_expanded` | Multi Extraction Expansion (03.32, issue #28) | SO (1 cave + 1 hook) + assets (`stringtable.unity3d`, `stringtableenglish.unity3d`, `datapack.unity3d` prefab surgery) | Multi Extraction popup gains 4★/5★ grade rows and Unique/Legendary quality rows (5 grade + 5 quality), batch cap 25 → 99 with locked equipment excluded. Runtime cave `0xB2A75C..0xB2A7CC` hooks common-exit boot word `0xAB32EC`, rewrites client RVAs `0x1CE95F8`/`0x1CE9648` via `patch_words` `0xAB575C`; stringtable rows 98388 (25 → 99) and 98389 (Select All → Unique) in KR and EN; `datapack.unity3d` clones Grade3/Epic row subtrees (Grade4/5, Unique/Legendary, star sprites, quality-tag colours), compresses row pitch 79.55 → 47.0 and checkbox scale 0.8 → 0.7, extends controller PPtr arrays 4 → 6 with Select All last. Surgery idempotent/fail-closed; inspector requires datapack surgery, stringtables alone report Partial. | Full `--all` (03.32) |
+
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
+
+Permanent fixes with no toggle (listed in [PERMANENT_FEATURES.md](PERMANENT_FEATURES.md)): `equipment_lock_fix` (03.03), `set_ticket_whitelist` (03.28), `battle_arena_fix` (07.01), `battle_arena_save_fix` (07.02), `guild_raid_score_fix` (07.05), `guild_raid_skill_turn_gate` (07.10), `guild_raid_mercenary_gems` (07.14) and the existing 08.03/08.06-08.14 fixes. 07.09 `guild_raid_protection_persist` remains an option; 02.04's Unknown Paradise lock fix is still mixed into that economy option.
 
 ### 3.1 Per-Patch Details
 
@@ -565,6 +573,93 @@ bootstrap's integrity contract must be updated in the same build:
 - Item-based transcendence advances +10..+14 to +15, +15..+19 to +20 and +20..+25 to +26. One appropriate hammer is consumed; existing gold and eligibility checks still apply.
 - The success mutation at `0xA188BC` branches to `0xB2A700`; the runtime client installer at `0xAB3394` uses `0xB2A800` for confirmation, stat preview, selection refresh and hammer-count checks. Original bytes and cave hashes are validated before mutation.
 - The option also enables the existing single-black-hammer cost and high-tier success rules. They remain independently selectable.
+
+#### Multi Extraction expansion — `multi_extraction_expanded` (03.32)
+
+- The Multi Extraction popup (`일괄 추출`; `EquipmentMenuGUI::BlockSelect`,
+  client function start `0x1CE9214` — the same function the retired
+  `select_all_4_5` hook targeted) caps a batch at 25 items. Two `cmp` words
+  enforce the cap: client RVA `0x1CE95F8` (`cmp w28, #0x19`, item-scan
+  iteration bound) and `0x1CE9648` (`cmp w23, #0x18`, selection-count limit),
+  linked by `b.eq` at `0x1CE9628`.
+- The installer cave `0xB2A75C..0xB2A7CC` (112 B, the *Gap A* slice between
+  the two `equipment_tier_upgrades` caves; the 52-byte tail `0xB2A7CC..0xB2A800`
+  stays free) hooks the common-exit boot word `0xAB32EC` (`mov x0, x21` →
+  `b 0xB2A75C`). The cave reads the cached client base from `0xBE3798`,
+  rewrites both comparisons to `#0x63`/`#0x62` (99/98) via `patch_words`
+  (`0xAB575C`), replays the boot word, and rejoins at `0xAB32F0`
+  (`bl fclose`). The `patch_words` epilogue preserves `x19`-`x26`, so the
+  common-exit counters and the `fclose` argument survive.
+- The cap sentence (stringtable row 98388) is rewritten from "25" to "99"
+  (byte-length identical) in both `stringtable.unity3d` (KR) and
+  `stringtableenglish.unity3d` (EN); the EN table is patched independently
+  of `english_localization`.
+- The 4★/5★ grade rows and the Unique/Legendary quality rows are added by
+  prefab surgery on `datapack.unity3d` (a plaintext UnityFS bundle whose
+  `resources.assets` serialized file holds the popup prefab) at build time:
+  - The Grade3 row subtree (GO 20309) is cloned into Grade4/Grade5 and the
+    Epic row subtree (GO 20257) into Unique/Legendary. New pathIDs start at
+    300000 (stock pathIDs end at 146144). Every component backlink
+    (Transform↔GameObject, parent `m_Children`) and every row-MB /
+    button-MB / label-MB PPtr is remapped to the clones; the row MBs carry
+    no embedded row index, so the runtime identifies rows by their position
+    in the controller arrays.
+  - Labels are rewritten inline (label MB script 4980): Grade4/Grade5 read
+    `유니크`/`레전더리` (their label components stay hidden behind the star
+    sprites). The runtime writes four hardcoded stringtable ids into rows 0..3
+    by array position and leaves every later row on its inline text (verified
+    on device 2026-12-28: Korean inline labels leaked through on the English
+    build before the fix). Because Select All now sits at the last array
+    index it loses that override, so the surgery repurposes the fourth id
+    (98389) to `Unique`/`유니크` in both stringtables for the Unique row, and
+    rewrites the two Select All rows' inline labels to English `Select All`.
+    The KR build therefore shows the English words on rows without an
+    override (accepted compromise). The cloned Unique/Legendary label colours
+    (RGBA float field at 0x74) are set to the game's own quality-tag colours
+    `[FF8C42]`/`[FF87E2]` (stringtable rows 36945/38146). The inline-string
+    rebuild preserves the trailing int and the whole field tail after it, so
+    longer texts shift the tail instead of corrupting it. Grade4/Grade5 star
+    containers gain +1/+2 cloned star sprites extending leftwards from the
+    stock three-star arrangement.
+  - The row layout is compressed in place: pitch 79.55 -> 47.0 (Grade2/Rare
+    y=50.81, Grade3/Epic y=3.81; the new Grade4/Unique y=-43.19 and
+    Grade5/Legendary y=-90.19), every row checkbox scales 0.8 -> 0.7, and
+    CheckAll keeps its stock y=-153.80. The runtime never repositions rows —
+    prefab positions are the layout.
+  - The controller MB (pathID 119835) grows 260 B -> 308 B: the grade and
+    quality arrays each extend from 4 to 6 entries with the two new PPtrs
+    inserted **before** the CheckAll entry, so Select All ends up at the last
+    array index (5). Device experiments (2026-12-28, controlled taps plus
+    screenshot diffs) showed the runtime's row handler is position-keyed:
+    pressing index 5 sets every row of the column (and Select All) to the new
+    state, while pressing any other row toggles that row and, when the result
+    is unchecked, also unchecks index 5. With Select All last, pressing it
+    therefore toggles the whole column as expected; unchecking any individual
+    row also unchecks Select All (documented in KNOWN_BUGS as KB-002). Visual
+    row order is independent of array order (prefab transforms place the new
+    rows between Epic and CheckAll). The quality count offset is dynamic
+    (`0x8C + 4 + 12*grade_count`). Row bounds decode at runtime from the
+    array length, so no code patch is needed for the row count.
+  - The surgery is idempotent (a second pass over a 6/6 controller with all
+    four row names present returns the bundle unchanged) and fails closed on
+    unexpected layouts. The patch inspector verifies the controller counts
+    and the four new row MB→GO names; a datapack without the surgery keeps
+    the feature at "Original / Partial" even when the stringtables are
+    patched.
+- Wiring: `PatchOptions.multi_extraction_expanded`, CLI
+  `--multi-extraction-expanded`, included in `--all`, GUI default on,
+  `EXPECTED_PATCH_COUNTS["multi_extraction_expanded"] = 2`,
+  `IDEMPOTENT_PATCHES`, `needs_resource_archive_patch`, expected datatables,
+  the `inspect_native_so` + `_inspect_apk_resources` entries and the GUI
+  catalog row `03.32`. The datapack is patched during APK repack and read by
+  `inspect_apk` for the combined report.
+- Tests: `tests/test_multi_extraction_expanded.py` (cave/hook atomicity,
+  apply + inspector, stringtable fail-closed and idempotency, datapack
+  controller layout and row labels, reference-APK stringtable round-trip and
+  datapack surgery/inspection). Status: **Issue branch device-validated
+  2026-12-28; this integrated 2.5.78 build inspector-validated, device
+  validation pending.**
+- Reference count: **2** (1 cave + 1 hook).
 
 #### 15. `single_gem_fang` — 1 Dragon Fang Opens All 3 Gem Slots
 
@@ -1330,7 +1425,7 @@ bootstrap's integrity contract must be updated in the same build:
 
 #### 57. `merlin_auto_support` — Merlin Slot-1 Auto Support (Magic infusion)
 
-- Post-Covault runtime client installer at `0xAB3300` (`stlrb w8, [x9]` -> `bl 0xB2B1B4`, between `0xAB32F4` and `0xAB3304`) inside the unused `AbstractManglingParser::parseName` tail (`0xB2B1B4..0xB2B530`, 892 B), plus a 48 B awake-cooldown trampoline cave at `0xB2B620..0xB2B650` in the same function's remaining free tail.
+- Post-Covault runtime client installer at `0xAB3300` (`stlrb w8, [x9]` -> `bl 0xB2B1B4`, between `0xAB32F4` and `0xAB3304`) inside the unused `AbstractManglingParser::parseName` tail (`0xB2B1B4..0xB2B530`, 892 B), plus a 48 B awake-cooldown trampoline cave at `0xB2B620..0xB2B650` in the same function's tail.
 - Installs four 4-word absolute trampolines into `libil2cpp.so` via `PATCH_IL2CPP_HELPER` (`0xAB575C`, reading `IL2CPP_BASE_CACHE` at `0xBE3798`):
   - `AIStatePhaseFindSupport::IsUseSupportSkillState` (`0x20EDBCC`)
   - `AIStatePhaseFindSupportInPlace::IsUseSupportSkillState` (`0x20F1AF0`)
@@ -2209,21 +2304,41 @@ handling.
   `LimitCountManager::ResetDaliyData+0x60` (`0x19CCEB8`) has the same
   immediate but iterates the limit-type table and is left untouched.
 - `libil2cpp.so` ships with Covault-encrypted (zeroed) method bodies, so the
-  rewrite is installed at runtime. The installer chains into the second
-  `patch_words` call of `patch_offline_convenience_flow` (`0xAB0118`,
-  `bl 0xAB575C` -> `bl 0xB3D544`), replays the original helper call (keeping
-  `w0` for the caller), then rewrites both comparison immediates to 500
-  through `PATCH_IL2CPP_HELPER` (`0xAB575C`), which fails closed per site when
-  the runtime bytes differ.
-- Cave: `0xB3D544..0xB3D5E0` (156 B) inside the unused
+  rewrite is installed at runtime. The second `patch_words` call of
+  `patch_offline_convenience_flow` (`0xAB0118`, originally `bl 0xAB575C`) now
+  branches to a 212-byte wrapper in the 256-byte `parseName` free tail at
+  `0xB2B650`. The wrapper first calls the friend-delete installer at
+  `0xB3D544`, preserves its return value, loads the client base from
+  `0xBE3798`, and installs the solo-story rank hook through the same
+  `PATCH_IL2CPP_HELPER` (`0xAB575C`). The friend installer replays the
+  original helper call and rewrites both comparison immediates to 500 through
+  the helper, which fails closed per site when the runtime bytes differ.
+- Friend-delete cave: `0xB3D544..0xB3D5E0` (156 B) inside the unused
   `itanium_demangle::FunctionType::printRight` body (1,208 B, demangler-only
   profile from `tools/dead_code_map.py`); registered in
   `validate_cave_layout()`. 500 is 100x the stock cap and fits the 12-bit
   `cmp` immediate.
+- Solo-story rank correction (always on, not a separate option): the wrapper
+  writes a 16-byte absolute trampoline (`ldr x16, #8; br x16; .quad body`)
+  at client RVA `0x1AB6690`, the dead-member count in
+  `ScoreManager.CalculateFinalScoreGrade`. `PATCH_IL2CPP_HELPER` verifies the
+  stock words `0x4B1A0286, 0x4B1702C2, 0xAA1303E0, 0x2A1503E1`
+  (`sub w6, w20, w26; sub w2, w22, w23; mov x0, x19; mov w1, w21`) before
+  installing it. In the body, `x8` points at `DungeonManager.currentDungeonData`
+  and `[x8+0x10]` is the dungeon id. For `0x121010`, `0x121011` and
+  `0x121012` (Phamise stage 9-1 Normal/Hard/Hell, the scripted Hella-only
+  battle) it sets `w6=0`; every other stage executes `sub w6, w20, w26`.
+  Both paths then replay the remaining three displaced instructions and
+  resume at client RVA `0x1AB66A0`. The wrapper cave occupies
+  `0xB2B650..0xB2B750` (256 B reserved, 212 B used) and is registered in
+  `validate_cave_layout()`. Unicorn tests cover the wrapper chain (friend
+  installer call, helper arguments, stub words, return value and register/
+  stack preservation) and the body decision for 9-1 and neighboring ids.
 - Server side needs no change: `REQ_REMOVE_FRIEND` accepts every request and
   the embedded state counter is advanced by the client's confirmed deletions.
-- Reference count: 2 (hook + cave); the patch is idempotent and listed in
-  `IDEMPOTENT_PATCHES`.
+- Reference count: 2 (boot hook + code-cave group; the wrapper and friend
+  installer are installed together and inspected individually). The patch is
+  idempotent and listed in `IDEMPOTENT_PATCHES`.
 
 #### 75. `guild_raid_set_buffs` — Guild Raid Set Buffs (`03.17`)
 
@@ -2640,9 +2755,10 @@ handling.
   authoritative; the grant side is unchanged — `selector_group_equipment_codes` still expands the
   group (every `equiptable` group, five qualities, `fwt_selector_groups.generated.hpp`) and a
   selection that does not expand still ends in `invalid_selection`, so no item can be invented.
-- Wiring: `PatchOptions.set_ticket_whitelist`, CLI `--set-ticket-whitelist`, `--all` includes it,
-  `EXPECTED_PATCH_COUNTS["set_ticket_whitelist"] = 1`, `IDEMPOTENT_PATCHES`, an `inspect_native_so`
-  block plus `expected_feature_keys` entry and the GUI catalog row `03.28`.
+- Wiring: permanent (no `PatchOptions` field, CLI flag or GUI toggle); applied unconditionally in
+  every build.  `EXPECTED_PATCH_COUNTS["set_ticket_whitelist"] = 1`, `IDEMPOTENT_PATCHES`,
+  `core/permanent_features.py`, an `inspect_native_so` block plus the always-on inspector entry and
+  the GUI catalog row `03.28`.
 - Tests: `tests/test_set_ticket_whitelist.py` (site constants, the stock whitelist checked against
   `source/libfwt_local_server_v1574_source.zip` proving the added groups are missing while the stock
   rows are present, reference-library apply/idempotence, options + inspector + expected keys).
@@ -2672,6 +2788,40 @@ handling.
 - Tests: `tests/test_alchemy_points_half.py` (table shape, halved values, thresholds untouched,
   reference-library apply/idempotence, options + inspector + expected keys).  Status: **Runtime
   pending** — recycling a batch of 6★ pieces on device must return about half the pieces.
+
+#### 89. `fast_inventory_expansion` — Fast Inventory Expansion (`03.30`)
+
+- Implementation: [`core/fast_inventory_expansion.py`](../core/fast_inventory_expansion.py);
+  `apply_fast_inventory_expansion()` rewrites six validated instruction blocks and
+  `inspect_fast_inventory_expansion()` verifies them.
+- Patch (stock `libfwt_local_server.so`, no code cave):
+  - `0x88C4C4` (inside `inventory_expansion_next_capacity`) replaces the 5-slot
+    divisor/multiply arithmetic with `min(100 * max(buy_count, 1), remaining)` slots.
+  - `0x7EEBDC` changes both Rune price immediates from 40/50 to 100 crystals.
+  - `0x7F470C` changes the successful Rune next-capacity calculation from
+    `100 + stage * 10` to the stock 200 cap.
+  - `0x7EFB64` changes the Friend price from `stage * 5` to 100 crystals.
+  - `0x7F5CFC` changes the Friend capacity from the stock +5 computation to
+    `min(current + 100, 500)`.
+  - `0x7EFB1C` NOPs the Friend expected-code equality branch. The stock helper jumps to
+    the repeatable `160010` once capacity reaches 95, while the client's +100
+    progression requests `160002`, `160003`, ...; stage validation, the single-purchase
+    check, the non-empty-expected check and the 500 cap remain.
+- Caps stay stock: Equipment 1,000, Monster 600, Rune 200, Friend 500. The stock shop-list
+  generator already contains the complete expansion table (100 Equipment, 100 Monster,
+  10 Rune and 10 Friend rows), so no table or code-cave change is required.
+- Client UI: this is a server-side change only. The stock client's expansion labels and
+  static ShopData price fields are not rewritten; the server deducts 100 crystals per
+  purchase. This matches the private 03.30 server-side purchase behavior.
+- Wiring: `PatchOptions.fast_inventory_expansion`, CLI `--fast-inventory-expansion`,
+  `--all` includes it, GUI default on, `EXPECTED_PATCH_COUNTS["fast_inventory_expansion"] = 6`,
+  `IDEMPOTENT_PATCHES`, an `inspect_native_so` block plus `expected_feature_keys` entry and
+  the GUI catalog row `03.30`.
+- Tests: `tests/test_fast_inventory_expansion.py` (Keystone assembly, stock cap table,
+  Unicorn block semantics, CLI/`--all`, reference apply/idempotence, inspector and
+  invalid-site atomicity). Status: **Build/inspector validated; device validation pending**
+  — build and inspect an APK, buy each expansion once and check +100 slots for 100 crystals
+  up to the caps, and verify all five Friend purchases reach 500.
 
 
 ## 87. 2.5.75 — ticket slot-block ordering and the opt-in ToD rotation (03.24)
@@ -2805,7 +2955,7 @@ handling.
 
 ## Hero flat bonuses (13.08, issue 22)
 
-The opt-in `--hero-flat-rebalance` changes 82 fixed bonuses in the eight localized effect tables. It preserves each locale's original inputs, including the Vietnamese variation of 22482967. Scale base and positive stacking caps in display units, rounding upward to a multiple of 50 (10 for MP and regeneration). Scale per-level growth without the display ceiling. The exact roster and multipliers are in [the inventory](FLAT_REBALANCE_HERO_SKILLS.md).
+The `--hero-flat-rebalance` option (included in `--all`) changes 82 fixed bonuses in the eight localized effect tables. It preserves each locale's original inputs, including the Vietnamese variation of 22482967. Scale base and positive stacking caps in display units, rounding upward to a multiple of 50 (10 for MP and regeneration). Scale per-level growth without the display ceiling. The exact roster and multipliers are in [the inventory](FLAT_REBALANCE_HERO_SKILLS.md).
 
 The 71 shared effects get independent copies for playable skills. Since 54 skills themselves have both player and enemy owners, 68 non-player creatures are redirected to copies of their previous skill definitions. This preserves the original playable skill IDs. Verify the three tables per locale as a set. Reject unknown value and binding fingerprints, ID collisions or partial profiles. Existing text literals are unchanged; validated on emulator in the 2.5.76 release build.
 

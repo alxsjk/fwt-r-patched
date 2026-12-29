@@ -21,6 +21,10 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from core.alchemy_points_half import inspect_alchemy_points_half
+from core.ark_remediation import (
+    inspect_ark_hard_hell_assets,
+    inspect_ark_hard_hell_server,
+)
 from core.convert_hex_guard import (
     CAVE_VADDR as CONVERT_HEX_GUARD_CAVE_VADDR,
 )
@@ -343,6 +347,7 @@ from core.expedition_resend_fix import (
     EXPEDITION_RESEND_HOOK_VADDR,
     inspect_expedition_resend_fix,
 )
+from core.fast_inventory_expansion import inspect_fast_inventory_expansion
 from core.friend_delete_limit import inspect_friend_delete_limit
 from core.gemstone_shop import inspect_gemstone_shop
 from core.guild_raid_fire_support import inspect_guild_raid_fire_support
@@ -356,12 +361,27 @@ from core.max_stamina_999k import (
 from core.max_stamina_999k import inspect_max_stamina_999k
 from core.merlin_auto_support import inspect_merlin_auto_support
 from core.mp_gem_bonus import inspect_mp_gem_bonus
+from core.multi_extraction_expanded import (
+    inspect_multi_extraction_expanded,
+    inspect_multi_extraction_expanded_assets,
+)
 from core.mythical_shop import inspect_mythical_shop
 from core.perfect_gene_shop import inspect_perfect_gene_shop
+from core.permanent_features import (
+    LEGACY_OPTION_KEYS,
+    PERMANENT_FEATURE_KEYS,
+    PERMANENT_FEATURES,
+)
 from core.premium_shop import inspect_premium_shop_rebalance
 from core.riddle_merc_cancel_fix import (
     RIDDLE_MERC_CANCEL_VADDR,
     inspect_riddle_merc_cancel_fix,
+)
+from core.sia_remediation import (
+    inspect_phamise_hard_hell_assets,
+    inspect_phamise_hard_hell_server,
+    inspect_sia_consistency_assets,
+    inspect_sia_difficulty_consistency_server,
 )
 from core.story_skip_button import (
     LATE_HOOK_SITE as STORY_SKIP_BUTTON_HOOK_SITE,
@@ -381,6 +401,10 @@ _CAMPAIGN_STAGE0_LORD_XP_ORIGINAL = 20
 _CAMPAIGN_STAGE0_LORD_XP_PATCHED = 200
 _CAMPAIGN_XP_PATCHED_SHA256 = (
     "62767ac2dd6aa99f0a94ba22ef4c40ed25ab851037bb56b2ad7d11784616fcd9"
+)
+# Same 381-row digest after 15.01 also adds the Hard/Hell EXP package to Sia.
+_CAMPAIGN_XP_SIA_PATCHED_SHA256 = (
+    "c70b8d16690a08e2684bd5fc2497ea60ca3834a695e6aff1e5042812511a1ccd"
 )
 _NEPHTHYS_GOLD_PATCHED_SHA256 = (
     "d5b6143ca170d809f8ae3e39396180d6101944d59cb8c5181c4c1291a3dea0c3"
@@ -733,7 +757,8 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             camp_hero_xp0 == _CAMPAIGN_STAGE0_HERO_XP_PATCHED
             and camp_lord_xp0 == _CAMPAIGN_STAGE0_LORD_XP_PATCHED
             and len(campaign_rows) == EXPECTED_PATCH_COUNTS["campaign_xp"]
-            and camp_digest == _CAMPAIGN_XP_PATCHED_SHA256
+            and camp_digest
+            in (_CAMPAIGN_XP_PATCHED_SHA256, _CAMPAIGN_XP_SIA_PATCHED_SHA256)
             and has_flag
         )
         _feature(
@@ -1776,8 +1801,12 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             "friend_delete_limit",
             "Unlimited Daily Friend Deletions (08.14)",
             active,
-            "Patched (500/day client cap)" if active else "Original",
-            "0xAB0118 -> 0xB3D544 installer; RVAs 0x1C3F904/0x1C40938 rewritten at boot",
+            "Patched (500/day client cap; solo-story 9-1 rank fix)"
+            if active
+            else "Original",
+            "0xAB0118 -> 0xB2B650 wrapper -> 0xB3D544 friend installer; "
+            "RVAs 0x1C3F904/0x1C40938 rewritten and a 4-word stub at 0x1AB6690 "
+            "fixes the solo story 9-1 rank (0x121010-0x121012)",
         )
     except Exception as exc:
         _feature(
@@ -2590,6 +2619,27 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
     except Exception as exc:
         _feature(reports, "equipment_tier_upgrades", "One Hammer per Equipment Tier", False, "Unknown", str(exc))
 
+    # 11b. Multi Extraction Expanded Check (03.32)
+    try:
+        active = inspect_multi_extraction_expanded(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "multi_extraction_expanded",
+            "Multi Extraction Expanded (4★/5★ + Unique/Legendary, Cap 99)",
+            active,
+            "Active (cap 25 -> 99, extra grade/quality rows)" if active else "Original / Partial",
+            "0xAB32EC -> 0xB2A75C runtime cap hook checked",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "multi_extraction_expanded",
+            "Multi Extraction Expanded (4★/5★ + Unique/Legendary, Cap 99)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
     # 11. Single Black Hammer Check
     try:
         offset = seg_offset(SINGLE_BLACK_HAMMER_SITE)
@@ -2834,6 +2884,28 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "alchemy_points_half",
             "Alchemy Recycle Points Halved",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 12a7. Fast inventory expansion (03.30)
+    try:
+        active = inspect_fast_inventory_expansion(so_bytes)
+        _feature(
+            reports,
+            "fast_inventory_expansion",
+            "Fast Inventory Expansion (+100 Slots, 100 Crystals)",
+            active,
+            "Active (+100 slots for 100 crystals)" if active else "Original",
+            "six inventory purchase-path sites patched" if active
+            else "inventory purchase paths are stock",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "fast_inventory_expansion",
+            "Fast Inventory Expansion (+100 Slots, 100 Crystals)",
             False,
             "Unknown",
             str(exc),
@@ -3604,6 +3676,77 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports, "dev_build_marker", "Dev Build Marker", False, "Unknown", str(exc)
         )
 
+    # 15.01 Sia difficulty consistency (server half; client tables reconcile below)
+    try:
+        active = inspect_sia_difficulty_consistency_server(so_bytes)
+        _feature(
+            reports,
+            "sia_difficulty_consistency",
+            "Sia Difficulty Consistency",
+            active,
+            "Active (Hard/Hell package and Geumhwa first clears)" if active else "Original / Partial",
+            "Sia Hard/Hell EXP/mana/energy and Geumhwa first clears verified"
+            if active
+            else "Sia server reward rows are stock or partially patched",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "sia_difficulty_consistency",
+            "Sia Difficulty Consistency",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 15.02 Phamise Hard/Hell rows (server half)
+    try:
+        active = inspect_phamise_hard_hell_server(so_bytes)
+        _feature(
+            reports,
+            "phamise_hard_hell",
+            "Phamise (Island 9) Hard/Hell",
+            active,
+            "Active (3 lookup hooks and 16 reward/first-clear rows)" if active else "Original / Partial",
+            "Phamise reward and first-clear fallback rows verified"
+            if active
+            else "Phamise server fallback rows or hooks are incomplete",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "phamise_hard_hell",
+            "Phamise (Island 9) Hard/Hell",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 16.01 Ark Hard/Hell runtime fallbacks (server half)
+    try:
+        active = inspect_ark_hard_hell_server(so_bytes)
+        _feature(
+            reports,
+            "ark_hard_hell",
+            "Ark Hard/Hell (First Continent)",
+            active,
+            "Active (runtime acceptance, reward and first-clear fallbacks)"
+            if active
+            else "Original / Partial",
+            "Ark Hard/Hell server fallbacks selected by region and stage"
+            if active
+            else "Ark server fallbacks are stock or incomplete",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "ark_hard_hell",
+            "Ark Hard/Hell (First Continent)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
     return reports
 
 
@@ -3944,6 +4087,7 @@ def _inspect_apk_resources(
     *,
     missing_status: str = "Original / Partial",
     missing_detail: str | None = None,
+    datapack: bytes | None = None,
 ) -> None:
     """Audits all datatable bundles inside ``assets/fwt_resources_v1.zip``."""
     from core.alex_awakening_assets import inspect_alex_awakening_assets
@@ -3968,6 +4112,58 @@ def _inspect_apk_resources(
         inspect_rune_upgrade_assets,
         inspect_sacred_lands_assets,
         inspect_shop_assets,
+    )
+
+    _reconcile_so_and_resource_report(
+        features,
+        key="sia_difficulty_consistency",
+        name="Sia Difficulty Consistency",
+        active_status="Active (rewards, CP/levels and Geumhwa fixed)",
+        inner_zip=inner_zip,
+        inspector=inspect_sia_consistency_assets,
+        missing_archive_detail=missing_detail or "Sia remediation resource archive missing",
+        missing_status=missing_status,
+    )
+    _reconcile_so_and_resource_report(
+        features,
+        key="phamise_hard_hell",
+        name="Phamise (Island 9) Hard/Hell",
+        active_status=(
+            "Active (stock-strength solo stage 1, Hard/Hell rows and "
+            "client bundles verified)"
+        ),
+        inner_zip=inner_zip,
+        inspector=inspect_phamise_hard_hell_assets,
+        missing_archive_detail=missing_detail or "Phamise resource archive missing",
+        missing_status=missing_status,
+    )
+    _reconcile_so_and_resource_report(
+        features,
+        key="ark_hard_hell",
+        name="Ark Hard/Hell (First Continent)",
+        active_status=(
+            "Active (123 stages, 246 difficulty rows, cached difficulty "
+            "maps and server fallbacks verified)"
+        ),
+        inner_zip=inner_zip,
+        inspector=inspect_ark_hard_hell_assets,
+        missing_archive_detail=missing_detail or "Ark resource archive missing",
+        missing_status=missing_status,
+    )
+    _reconcile_so_and_resource_report(
+        features,
+        key="multi_extraction_expanded",
+        name="Multi Extraction Expanded (4★/5★ + Unique/Legendary, Cap 99)",
+        active_status="Active (cap 99, 4★/5★ + Unique/Legendary rows)",
+        inner_zip=inner_zip,
+        inspector=lambda z: inspect_multi_extraction_expanded_assets(
+            z, datapack=datapack
+        ),
+        missing_archive_detail=(
+            missing_detail
+            or "assets/fwt_resources_v1.zip is missing; stringtable cap sentence unchecked"
+        ),
+        missing_status=missing_status,
     )
 
     _reconcile_so_and_resource_report(
@@ -4502,6 +4698,15 @@ def inspect_apk(apk_path: Path | str) -> InspectionReport:
                         payload = json.loads(identity)
                         kind = payload["identity"]
                         recorded = payload["options"]
+                        if isinstance(recorded, dict):
+                            # Older 2.5.78 builds recorded optional fields that
+                            # are now permanent; ignore those while reading the
+                            # identity so the artifact can still be inspected.
+                            recorded = {
+                                key: value
+                                for key, value in recorded.items()
+                                if key not in LEGACY_OPTION_KEYS
+                            }
                         defaults = asdict(PatchOptions())
                         if not isinstance(recorded, dict) or recorded.keys() != defaults.keys():
                             raise ValueError("Invalid build option fields")
@@ -4573,6 +4778,11 @@ def inspect_apk(apk_path: Path | str) -> InspectionReport:
                 )
                 report.features.update(inspect_dex(dex_data, so_data))
 
+            datapack_data: bytes | None = None
+            datapack_name = "assets/bin/Data/datapack.unity3d"
+            if datapack_name in names:
+                datapack_data = zf.read(datapack_name)
+
             resources_name = "assets/fwt_resources_v1.zip"
             if resources_name in names:
                 try:
@@ -4580,7 +4790,9 @@ def inspect_apk(apk_path: Path | str) -> InspectionReport:
                         zf.open(resources_name) as inner_file,
                         zipfile.ZipFile(inner_file) as inner_zip,
                     ):
-                        _inspect_apk_resources(inner_zip, report.features)
+                        _inspect_apk_resources(
+                            inner_zip, report.features, datapack=datapack_data
+                        )
                 except Exception as exc:
                     # An unreadable resource archive must invalidate every
                     # feature that depends on its client-side tables.
@@ -4708,10 +4920,12 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["hero_exclusive_set_tickets"] = (
             "Hero-Exclusive Set Ticket Completion (issue #19, opt-in)"
         )
-    if options.set_ticket_whitelist:
-        expected["set_ticket_whitelist"] = "Set Tickets Redeem Every Listed Set"
     if options.alchemy_points_half:
         expected["alchemy_points_half"] = "Alchemy Recycle Points Halved"
+    if options.fast_inventory_expansion:
+        expected["fast_inventory_expansion"] = (
+            "Fast Inventory Expansion (+100 Slots, 100 Crystals)"
+        )
     if options.equipment_book_all_sets:
         expected["equipment_book_all_sets"] = (
             "Equipment Book Hidden-Set Visibility (issue #19)"
@@ -4722,6 +4936,12 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         )
     if options.hero_flat_rebalance:
         expected["hero_flat_rebalance"] = "Hero Flat-Attribute Rebalance"
+    if options.sia_difficulty_consistency:
+        expected["sia_difficulty_consistency"] = "Sia Difficulty Consistency"
+    if options.phamise_hard_hell:
+        expected["phamise_hard_hell"] = "Phamise (Island 9) Hard/Hell"
+    if options.ark_hard_hell:
+        expected["ark_hard_hell"] = "Ark Hard/Hell (First Continent)"
     if options.hp_percent_buff_caps:
         expected["hp_percent_buff_caps"] = (
             "HP-Percent Buff Caps (Attack ×25, Defense ×2)"
@@ -4772,8 +4992,6 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["trait_multi_unique"] = "Traits: Unique Batch Rolls"
     if options.trait_immunity_weight_x2:
         expected["trait_immunity_weight_x2"] = "Traits: Immunity Weight x2 (Slots 3-5)"
-    if options.equipment_lock_fix:
-        expected["equipment_lock_fix"] = "Equipment Option Locks"
     if options.equipment_single_mod_stone:
         expected["equipment_single_mod_stone"] = "One Modification Stone"
     if options.equipment_percent_options:
@@ -4788,17 +5006,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["limit_break_step_10"] = "Limit Break +10 Levels"
     if options.soulgear_enchant_always:
         expected["soulgear_enchant_always"] = "Soulgear Enchant Always Succeeds"
-    # Bug fixes applied to every build, not options.
-    expected["no_win_box"] = "Hide Phantom Win Boxes"
-    expected["hero_exp_cap"] = "Hero EXP Cap & Limit Break Floor"
-    expected["convert_hex_guard"] = "Non-Hex Inventory Sync Guard (KB-001)"
-    expected["dungeon_recom_info"] = (
-        "Mercenary Auto-Select Recommendations (DUNGEON_RECOM_INFO)"
-    )
-    expected["riddle_merc_cancel_fix"] = "VIP Mystery Dungeon Mercenary Cancel Fix"
-    expected["dungeon_retreat_fix"] = "Dungeon Retreat/Defeat Result Fix"
-    expected["expedition_resend_fix"] = "Expedition Re-Send Mercenary Fix"
-    expected["daily_reset_battle_fix"] = "Daily/Weekly Reset Mid-Battle Fix"
+    # Permanent fixes applied to every build, not options.  This manifest is
+    # also the hand-off list for a future base-APK rebuild.
+    for permanent in PERMANENT_FEATURES:
+        expected[permanent.key] = permanent.name
     if options.rune_box_random_type:
         expected["rune_box_random_type"] = "4★ Rune Box Random Type"
     if options.rune_quality_factor:
@@ -4823,14 +5034,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["mode_drops_x10"] = "10x Mode Drops"
     if options.devil_boost_x10:
         expected["devil_boost_x10"] = "10x Devil's Soul EXP Boost"
-    if options.battle_arena_fix:
-        expected["battle_arena_fix"] = "Battle Arena Team Save Fix"
     if options.guild_raid_mercenary:
         expected["guild_raid_mercenary"] = "Guild Raid Self-Mercenary"
     if options.guild_raid_reward_x10:
         expected["guild_raid_reward_x10"] = "Guild Raid Reward x10"
-    if options.guild_raid_score_fix:
-        expected["guild_raid_score_fix"] = "Guild Raid 64-bit Scores (>2.5B)"
     if options.guild_raid_fire_support:
         expected["guild_raid_fire_support"] = (
             "Guild Raid Fire Support (100% HP + Minion Auto-Cast)"
@@ -4838,14 +5045,6 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
     if options.guild_raid_protection_persist:
         expected["guild_raid_protection_persist"] = (
             "Guild Raid Absolute Protection Persists for All Hits"
-        )
-    if options.guild_raid_skill_turn_gate:
-        expected["guild_raid_skill_turn_gate"] = (
-            "Guild Raid Lord-Skill Auto-Cast Once per Turn"
-        )
-    if options.guild_raid_mercenary_gems:
-        expected["guild_raid_mercenary_gems"] = (
-            "Guild Raid Mercenary Gem Bridge (synthetic -> original equip_idx)"
         )
     if options.merlin_auto_support:
         expected["merlin_auto_support"] = (
@@ -4865,12 +5064,14 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["single_black_hammer"] = "Single Black Hammer (+16..+26)"
     if options.equipment_tier_upgrades:
         expected["equipment_tier_upgrades"] = "One Hammer per Equipment Tier"
+    if options.multi_extraction_expanded:
+        expected["multi_extraction_expanded"] = (
+            "Multi Extraction Expanded (4★/5★ + Unique/Legendary, Cap 99)"
+        )
     if options.single_gem_fang:
         expected["single_gem_fang"] = "Single Dragon Fang Opens All 3 Gem Slots"
     if options.upgrade_no_fail_above_20:
         expected["upgrade_no_fail_above_20"] = "No Upgrade Failure Above +20"
-    if options.battle_arena_save_fix:
-        expected["battle_arena_save_fix"] = "Battle Arena Save Button (client hook)"
     if options.sacred_lands_restore:
         expected["sacred_lands_restore"] = "Sacred Lands Set Restored"
     if options.coocoo_exp_x2:
@@ -4940,18 +5141,7 @@ def verify_report(report: InspectionReport, options: PatchOptions) -> list[str]:
     return problems
 
 
-BASELINE_BUGFIX_KEYS = frozenset({
-    "no_win_box",
-    "event_shop_always_open",
-    "friend_delete_limit",
-    "hero_exp_cap",
-    "convert_hex_guard",
-    "dungeon_recom_info",
-    "riddle_merc_cancel_fix",
-    "dungeon_retreat_fix",
-    "expedition_resend_fix",
-    "daily_reset_battle_fix",
-})
+BASELINE_BUGFIX_KEYS = PERMANENT_FEATURE_KEYS
 
 
 def verify_release_report(report: InspectionReport) -> list[str]:

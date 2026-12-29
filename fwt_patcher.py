@@ -155,6 +155,11 @@ def _has_selected_feature(opts: PatchOptions) -> bool:
     return opts.has_selected_feature()
 
 
+def resolve_feature_enabled(args: argparse.Namespace, field: str) -> bool:
+    """Return whether a default feature is enabled by ``--all`` or its own flag."""
+    return bool(args.all or getattr(args, field))
+
+
 def run_cli(args: argparse.Namespace) -> int:
     tools = locate_tools()
     adb = AdbHelper(tools.adb)
@@ -355,7 +360,7 @@ def run_cli(args: argparse.Namespace) -> int:
         kitty_awakening=(args.all or args.kitty_awakening),
         kitty_rebalance=(args.all or args.kitty_rebalance),
         endorsi_reflect_duration=(args.all or args.endorsi_reflect_duration),
-        hero_flat_rebalance=args.hero_flat_rebalance,
+        hero_flat_rebalance=resolve_feature_enabled(args, "hero_flat_rebalance"),
         hp_percent_buff_caps=(args.all or args.hp_percent_buff_caps),
         equipment_flat_rebalance=(args.all or args.equipment_flat_rebalance),
         equipment_mastery_counter_rebalance=(
@@ -363,8 +368,13 @@ def run_cli(args: argparse.Namespace) -> int:
         ),
         set_ticket_completion=(args.all or args.set_ticket_completion),
         hero_exclusive_set_tickets=bool(args.hero_exclusive_set_tickets),
-        set_ticket_whitelist=(args.all or args.set_ticket_whitelist),
         alchemy_points_half=(args.all or args.alchemy_points_half),
+        fast_inventory_expansion=resolve_feature_enabled(args, "fast_inventory_expansion"),
+        sia_difficulty_consistency=resolve_feature_enabled(
+            args, "sia_difficulty_consistency"
+        ),
+        phamise_hard_hell=resolve_feature_enabled(args, "phamise_hard_hell"),
+        ark_hard_hell=resolve_feature_enabled(args, "ark_hard_hell"),
         equipment_book_all_sets=(args.all or args.equipment_book_all_sets),
         transcend_4_5_star_26=(args.all or args.transcend_4_5_star_26),
         costume_packages_all=(args.all or args.costume_packages_all),
@@ -381,7 +391,6 @@ def run_cli(args: argparse.Namespace) -> int:
         merlin_auto_support=(args.all or args.merlin_auto_support),
         rune_box_random_type=(args.all or args.rune_box_random_type),
         rune_box_random_roll=(args.all or args.rune_box_random_roll),
-        equipment_lock_fix=(args.all or args.equipment_lock_fix),
         equipment_single_mod_stone=(args.all or args.equipment_single_mod_stone),
         equipment_percent_options=(args.all or args.equipment_percent_options),
         equipment_upgrade_10_guarantee=(
@@ -401,11 +410,8 @@ def run_cli(args: argparse.Namespace) -> int:
         gold_cylinder_x10=(args.all or args.gold_cylinder_x10),
         mana_cylinder_x10=(args.all or args.mana_cylinder_x10),
         event_coin_x10=(args.all or args.event_coin_x10),
-        guild_raid_score_fix=(args.all or args.guild_raid_score_fix),
         guild_raid_fire_support=(args.all or args.guild_raid_fire_support),
         guild_raid_protection_persist=(args.all or args.guild_raid_protection_persist),
-        guild_raid_skill_turn_gate=(args.all or args.guild_raid_skill_turn_gate),
-        guild_raid_mercenary_gems=(args.all or args.guild_raid_mercenary_gems),
         guild_raid_set_buffs=(args.all or args.guild_raid_set_buffs),
         alex_heros_mark=(args.all or args.alex_heros_mark),
         sione_heros_mark=(args.all or args.sione_heros_mark),
@@ -436,9 +442,9 @@ def run_cli(args: argparse.Namespace) -> int:
         guild_raid_boss_no_resist=(args.all or args.guild_raid_boss_no_resist),
         single_black_hammer=(args.all or args.single_black_hammer),
         equipment_tier_upgrades=(args.all or args.equipment_tier_upgrades),
+        multi_extraction_expanded=(args.all or args.multi_extraction_expanded),
         single_gem_fang=(args.all or args.single_gem_fang),
         upgrade_no_fail_above_20=(args.all or args.upgrade_no_fail),
-        battle_arena_save_fix=(args.all or args.battle_arena_save_fix),
         sacred_lands_restore=(args.all or args.sacred_lands_restore),
         coocoo_exp_x2=(args.all or args.coocoo_exp_x2),
         coocoo_level_x2=(args.all or args.coocoo_level_x2),
@@ -454,7 +460,6 @@ def run_cli(args: argparse.Namespace) -> int:
         campaign_shop_discount=(args.all or args.campaign_shop_discount),
         mode_drops_x10=(args.all or args.mode_drops_x10),
         devil_boost_x10=(args.all or args.devil_boost_x10),
-        battle_arena_fix=(args.all or args.battle_arena_fix),
         guild_raid_mercenary=(args.all or args.guild_raid_mercenary),
         guild_raid_reward_x10=(args.all or args.guild_raid_reward_x10),
         lan_redirect=lan_redirect,
@@ -729,13 +734,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sione-heros-mark", action="store_true", help="Give Sione a Hero's Mark (Black Bride's Book): Skill 1 +4%%-40%% and >=2 Scissors party set effects")
     parser.add_argument("--kitty-awakening", action="store_true", help="Enable Kitty's original Awakening (Overdrive Cannonball, Rock/Red stones, 6★ stat growth)")
     parser.add_argument("--endorsi-reflect-duration", action="store_true", help="Endorsi's Skill 2 (Compressed Shield) Damage Reflection lasts 2 turns instead of 1 (12.12)")
-    parser.add_argument("--hero-flat-rebalance", action="store_true", help="Rescale flat bonuses for 53 heroes while preserving enemy skills (13.08, opt-in)")
+    parser.add_argument("--hero-flat-rebalance", action="store_true", help="Rescale flat bonuses for 53 heroes while preserving enemy skills (13.08, included in --all)")
     parser.add_argument("--hp-percent-buff-caps", action="store_true", help="Raise the caps of the %%HP Attack/Defense buffs with the flat-attribute rule (Attack x25, Defense x2: 375,000 / 250,000 / 10,000 / 12,000) (13.07)")
     parser.add_argument("--equipment-flat-rebalance", action="store_true", help="Rebalance every equipment set flat bonus with the issue #21 multipliers and the star factor (Attack x25, HP x28, Defense/Crit/Dodge x2, Hit x1.5, MP and MP regen x3, Final Power x50; 3/4-star 0.60, 5-star 0.75, 6-star 1.00), rounded up to the next multiple of 50 (Flat MP and MP regen: next multiple of 10) (03.18)")
     parser.add_argument("--equipment-mastery-counter-rebalance", action="store_true", help="Rebalance the remaining flat set bonuses (Mastery, Counter-attack rate and Counter-attack damage x2 times the star factor), rounded up to the next multiple of 50: 27 rows in 19 sets and 1 cap (03.19)")
     parser.add_argument("--set-ticket-completion", action="store_true", help="Add the 19 standard icon-bearing sets with no shop or other acquisition source (7 x 4-star, 12 x 5-star) to the matching Event and Set Selection Ticket lists 10001-10006; hero-exclusive sets are opt-in via --hero-exclusive-set-tickets (03.20)")
     parser.add_argument("--alchemy-points-half", action="store_true", help="Halve the alchemy points a recycled equipment gives (kBase/kBonus tables at 0x674E48/0x674F68): with recycle_six_star the loop returned ~5 six-star pieces per 8 recycled, this cuts it to ~2 (03.29)")
-    parser.add_argument("--set-ticket-whitelist", action="store_true", help="Set selection tickets redeem every set their client list shows: forces the server helper fwt_equip_select_entry_enabled (0xA3FB60) to accept the pair, since its compiled whitelist only knew the stock ticket rows and refused the sets added by 03.20/03.22 (and the ★3 list 10014) with invalid_selection (03.28)")
+    parser.add_argument("--fast-inventory-expansion", action="store_true", help="Grant +100 inventory slots per purchase for 100 crystals up to the stock caps: Equipment 1,000, Monster 600, Rune 200, Friend 500 (03.30, included in --all)")
+    parser.add_argument("--sia-difficulty-consistency", action="store_true", help="Normalize Sia Hard/Hell rewards, CP/levels and Geumhwa first clears/monster composition to the complete-island package (15.01, included in --all)")
+    parser.add_argument("--phamise-hard-hell", action="store_true", help="Keep the solo Hella stage 9-1 at stock strength and add the island's 16 Hard/Hell stages, 132 monsters, 16 client map bundles, routes, rewards and first clears (15.02, included in --all)")
+    parser.add_argument("--ark-hard-hell", action="store_true", help="Add Normal/Hard/Hell for the first continent (Ark): 123 stages, 246 difficulty rows and rewards, routes, first clears, and reuse the Normal map for the missing difficulty bundles while scaling enemies and drops (16.01, included in --all)")
     parser.add_argument("--hero-exclusive-set-tickets", action="store_true", help="Add the 9 hero-exclusive (single-hero) icon-bearing sets with no Premium Shop or other shop source (1 x 4-star, 6 x 5-star, 2 x 6-star) to the matching Event and Set Selection Ticket lists; opt-in and NOT included in --all (03.22)")
     parser.add_argument("--equipment-book-all-sets", action="store_true", help="Clear the collection-hide flag in equiphidetable for the 5 icon-bearing sets (leaving the 5 icon-less cut-content sets hidden) so they are listed in the Equipment Book (03.21)")
     parser.add_argument("--transcend-4-5-star-26", action="store_true", help="Allow 4-star and 5-star equipment to transcend from +15 to +26 by raising transcendtable _transcendMax to 16 and cloning the 594 6-star +16..+26 transcendenchant rows at stock 60%%/75%% scaling (1,188 added rows) (03.31)")
@@ -772,7 +780,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--trait-immunity-weight-x2", action="store_true", help="Double immunity Trait roll weights in Slots 3, 4, and 5 (20,000 vs 10,000 normal stats)")
     parser.add_argument("--rune-box-random-type", action="store_true", help="The 4-star random rune box rolls any of the three basic rune types instead of a single rejected one")
     parser.add_argument("--soulgear-enchant-always", action="store_true", help="Gold-paid soulgear enchant succeeds every time (soulgear upgrade has no roll)")
-    parser.add_argument("--equipment-lock-fix", action="store_true", help="Locked equipment option lines survive the first roll (the handler used to re-roll them before reading lock_list)")
     parser.add_argument("--equipment-single-mod-stone", action="store_true", help="Charge one Modification Stone per equipment option change regardless of locked lines")
     parser.add_argument("--equipment-percent-options", action="store_true", help="Remove flat equipment option rolls; only percentage options (+X%%) are drawn")
     parser.add_argument("--equipment-upgrade-10-guarantee", action="store_true", help="Make the +9 -> +10 equipment upgrade succeed on the first attempt")
@@ -786,10 +793,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--campaign-shop-discount", action="store_true", help="Enable 90%% discount across campaign shops (Honor, Ancient Coins, Guild Raid, Unknown Paradise, and Friend Shop)")
     parser.add_argument("--mode-drops-x10", action="store_true", help="Enable 10x drops across 6 game modes (Unknown Paradise, Battle of Honor, Dimension Breakthrough, Pit of Nephthys, Sky Library, Lost Island); Battle of Honor rank points are fixed at 100 on victory")
     parser.add_argument("--devil-boost-x10", action="store_true", help="Multiply the Devil's Soul EXP-synthesis boost by 10 (2x -> 20x)")
-    parser.add_argument("--battle-arena-fix", action="store_true", help="Fix Battle Arena/PvP team saving (compacts 8 members to 4 leaders) and empty slot handling")
     parser.add_argument("--guild-raid-mercenary", action="store_true", help="Allow selecting own mercenary with equipment and stats in Guild Raid")
     parser.add_argument("--guild-raid-reward-x10", action="store_true", help="Multiply the Guild Raid daily/weekly rank reward mails (items + gold) by 10")
-    parser.add_argument("--guild-raid-score-fix", action="store_true", help="Enable 64-bit Guild Raid scores above 2.5B")
     parser.add_argument(
         "--guild-raid-fire-support",
         action="store_true",
@@ -826,16 +831,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Make Absolute Protection reduce every hit on protected allies until its turn expiry instead of only the first hit",
     )
     parser.add_argument(
-        "--guild-raid-skill-turn-gate",
-        action="store_true",
-        help="Auto-cast each of the 3 non-Fire-Support Guild Raid skills at most once per raid turn while reserved",
-    )
-    parser.add_argument(
-        "--guild-raid-mercenary-gems",
-        action="store_true",
-        help="Bridge synthetic negative equip_idx values on Guild Raid mercenaries back to original positive IDs so socketed gems apply",
-    )
-    parser.add_argument(
         "--guild-raid-set-buffs",
         action="store_true",
         help=(
@@ -847,9 +842,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--single-black-hammer", action="store_true", help="Use 1 black hammer per +16..+26 transcendence attempt")
     parser.add_argument("--equipment-tier-upgrades", action="store_true", help="Use one hammer to complete an equipment transcendence tier")
+    parser.add_argument("--multi-extraction-expanded", action="store_true", help="Multi Extraction: add 4-star/5-star grade rows and Unique/Legendary quality rows, raise the batch cap from 25 to 99")
     parser.add_argument("--single-gem-fang", action="store_true", help="Use 1 Dragon Fang to open all 3 equipment gem slots at once")
     parser.add_argument("--upgrade-no-fail", action="store_true", help="Make equipment upgrades above +20 always succeed (no insurance card needed)")
-    parser.add_argument("--battle-arena-save-fix", action="store_true", help="Fix the Battle Arena team Save button (client runtime hook)")
     parser.add_argument("--sacred-lands-restore", action="store_true", help="Restore the Sacred Lands set: fix its client grade and add it to the set selection tickets")
     limit_break_group = parser.add_mutually_exclusive_group()
     limit_break_group.add_argument("--limit-break-cost-tenth", action="store_true", help="Reduce hero limit break (Awake) gold and material cost by 90%%")

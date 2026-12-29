@@ -11,13 +11,20 @@ from core import hero_flat_rebalance as flat
 from core.apk_tooling import needs_resource_archive_patch
 from core.core_patches import PatchOptions, validate_patch_options
 from core.patch_inspector import expected_feature_keys
-from fwt_patcher import build_parser
+from fwt_patcher import build_parser, resolve_feature_enabled
 
 
-def test_opt_in_and_validation():
+def test_toggle_all_default_and_validation():
     parser = build_parser()
-    assert not parser.parse_args(["--all"]).hero_flat_rebalance
-    assert parser.parse_args(["--hero-flat-rebalance"]).hero_flat_rebalance
+    all_args = parser.parse_args(["--all"])
+    assert resolve_feature_enabled(all_args, "hero_flat_rebalance")
+    assert resolve_feature_enabled(all_args, "fast_inventory_expansion")
+    assert not resolve_feature_enabled(
+        parser.parse_args([]), "hero_flat_rebalance"
+    )
+    assert resolve_feature_enabled(
+        parser.parse_args(["--hero-flat-rebalance"]), "hero_flat_rebalance"
+    )
     opts = PatchOptions(hero_flat_rebalance=True)
     assert needs_resource_archive_patch(opts)
     assert "hero_flat_rebalance" in expected_feature_keys(opts)

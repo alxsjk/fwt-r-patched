@@ -8,6 +8,7 @@ import pytest
 
 from core.core_patches import PatchOptions
 from core.patch_inspector import FeatureReport, InspectionReport
+from core.permanent_features import PERMANENT_FEATURES
 from core.version import APP_VERSION, versioned_output_path
 from tools import create_distribution_zip
 from tools.create_distribution_zip import (
@@ -192,6 +193,14 @@ def test_stage_apk_only_accepts_patched_apk_and_main_default(
         build_identity="release",
         build_options=PatchOptions(),
         features={
+            **{
+                feature.key: FeatureReport(
+                    name=feature.name,
+                    active=True,
+                    status="Active (permanent fix)",
+                )
+                for feature in PERMANENT_FEATURES
+            },
             "no_win_box": FeatureReport(
                 name="Hide Phantom Win Boxes",
                 active=True,

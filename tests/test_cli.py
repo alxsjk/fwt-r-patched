@@ -39,7 +39,11 @@ def test_help_does_not_crash_on_cp1252():
     assert "usage:" in result.stdout
     assert "--campaign-shop-discount" in result.stdout
     assert "--mode-drops-x10" in result.stdout
-    assert "--battle-arena-fix" in result.stdout
+    assert "--ark-hard-hell" in result.stdout
+    assert "--phamise-hard-hell" in result.stdout
+    assert "--battle-arena-fix" not in result.stdout
+    assert "--equipment-lock-fix" not in result.stdout
+    assert "--guild-raid-score-fix" not in result.stdout
     assert "--guild-raid-mercenary" in result.stdout
     assert "--event-limits-daily" in result.stdout
     assert "--sacred-lands-restore" in result.stdout

@@ -79,6 +79,12 @@ from core.guild_raid_qol_assets import (
     patch_monsterdata_boss_dr_rows,
     patch_powermon_boss_immunities_rows,
 )
+from core.multi_extraction_expanded import (
+    DATAPACK_MEMBER,
+    STRINGTABLE_KR_ASSET_PATH,
+    patch_multi_extraction_cap_rows,
+    patch_multi_extraction_datapack,
+)
 from core.version import APP_VERSION, BUILD_IDENTITY_ENTRY
 
 PACKAGE_NAME = "com.nexon.fwar"
@@ -2531,17 +2537,72 @@ def _patch_resources_zip_file(
                     if log_fn:
                         log_fn(f"Failed to patch {Path(info.filename).name}: {exc}")
 
-            elif info.filename in (
-                STRINGTABLE_EN_ASSET_PATH,
-                SHIPYARD_EN_ASSET_PATH,
-            ) and options.english_localization:
+            elif (
+                info.filename == STRINGTABLE_KR_ASSET_PATH
+                and options.multi_extraction_expanded
+            ):
                 data = archive.read(info.filename)
                 label = Path(info.filename).name
-                patch_fn = (
-                    patch_stringtable_english_rows
-                    if info.filename == STRINGTABLE_EN_ASSET_PATH
-                    else patch_shipyarddata_english_rows
+                try:
+                    was_encrypted = not data.startswith(b"UnityFS")
+                    clear, k, v = _decrypt_datatable(data)
+                    env = UnityPy.load(clear)
+                    changed = 0
+                    for obj in env.objects:
+                        if obj.type.name != "MonoBehaviour":
+                            continue
+                        tree = obj.read_typetree()
+                        rows = tree.get("_data")
+                        if not isinstance(rows, list):
+                            continue
+                        delta = patch_multi_extraction_cap_rows(rows)
+                        if delta:
+                            obj.save_typetree(tree)
+                            changed += delta
+                    if changed:
+                        new_clear = bytes(getattr(env.file, "save")(packer="original"))  # noqa: B009
+                        patched = (
+                            _encrypt_datatable(new_clear, k, v)
+                            if was_encrypted
+                            else new_clear
+                        )
+                        if patched != data:
+                            replacements[info.filename] = patched
+                        if log_fn:
+                            log_fn(
+                                f"Patched {label}: {changed} row(s) updated "
+                                f"(extraction cap 25 -> 99, select-all id "
+                                f"repurposed to Unique; "
+                                f"{'encrypted' if was_encrypted else 'plaintext UnityFS'})"
+                            )
+                except Exception as exc:
+                    failures.append(f"{label}: {exc}")
+                    if log_fn:
+                        log_fn(f"Failed to patch {label}: {exc}")
+
+            elif (
+                (
+                    info.filename == STRINGTABLE_EN_ASSET_PATH
+                    and (
+                        options.english_localization
+                        or options.multi_extraction_expanded
+                    )
                 )
+                or (
+                    info.filename == SHIPYARD_EN_ASSET_PATH
+                    and options.english_localization
+                )
+            ):
+                data = archive.read(info.filename)
+                label = Path(info.filename).name
+                patch_fns: list[Callable[[list[dict[str, Any]]], int]] = []
+                if info.filename == STRINGTABLE_EN_ASSET_PATH:
+                    if options.english_localization:
+                        patch_fns.append(patch_stringtable_english_rows)
+                    if options.multi_extraction_expanded:
+                        patch_fns.append(patch_multi_extraction_cap_rows)
+                else:
+                    patch_fns.append(patch_shipyarddata_english_rows)
                 try:
                     was_encrypted = not data.startswith(b"UnityFS")
                     clear, k, v = _decrypt_datatable(data)
@@ -2552,7 +2613,7 @@ def _patch_resources_zip_file(
                             continue
                         tree = obj.read_typetree()
                         rows = tree.get("_data") or []
-                        delta = patch_fn(rows)
+                        delta = sum(fn(rows) for fn in patch_fns)
                         if delta:
                             obj.save_typetree(tree)
                             changed += delta
@@ -2569,7 +2630,7 @@ def _patch_resources_zip_file(
                             replacements[info.filename] = patched
                         if log_fn:
                             log_fn(
-                                f"Patched {label}: {changed} row(s) translated "
+                                f"Patched {label}: {changed} row(s) updated "
                                 f"({'encrypted' if was_encrypted else 'plaintext UnityFS'})"
                             )
                 except Exception as exc:
@@ -2741,6 +2802,8 @@ def _patch_resources_zip_file(
             ),
             (options.english_localization, "stringtableenglish.unity3d", r"files/Resources/datatable/stringtableenglish\.unity3d$"),
             (options.english_localization, "shipyarddataenglish.unity3d", r"files/Resources/datatable/shipyarddataenglish\.unity3d$"),
+            (options.multi_extraction_expanded, "stringtable.unity3d (extraction cap)", r"files/Resources/datatable/stringtable\.unity3d$"),
+            (options.multi_extraction_expanded, "stringtableenglish.unity3d (extraction cap)", r"files/Resources/datatable/stringtableenglish\.unity3d$"),
             (
                 options.event_discount or options.event_gene_unlimited or options.event_limits_daily or options.campaign_shop_discount,
                 "shopcontentsdata",
@@ -2815,6 +2878,44 @@ def _patch_resources_zip_file(
                 options.transcend_4_5_star_26,
                 "transcendtable / transcendenchant (4★/5★ +26)",
                 r"files/Resources/datatable/transcend(?:table|enchant)\.unity3d$",
+            ),
+            (
+                options.sia_difficulty_consistency
+                or options.phamise_hard_hell
+                or options.ark_hard_hell,
+                "dungeondata (Sia/Phamise)",
+                r"files/Resources/datatable/dungeondata[a-z]*\.unity3d$",
+            ),
+            (
+                options.sia_difficulty_consistency
+                or options.phamise_hard_hell
+                or options.ark_hard_hell,
+                "dungeonreward (Sia/Phamise)",
+                r"files/Resources/datatable/dungeonreward\.unity3d$",
+            ),
+            (
+                options.sia_difficulty_consistency
+                or options.phamise_hard_hell
+                or options.ark_hard_hell,
+                "firstrewarddata (Sia/Phamise)",
+                r"files/Resources/datatable/firstrewarddata\.unity3d$",
+            ),
+            (
+                options.sia_difficulty_consistency
+                or options.phamise_hard_hell
+                or options.ark_hard_hell,
+                "monsterdata (Sia/Phamise)",
+                r"files/Resources/datatable/monsterdata\.unity3d$",
+            ),
+            (
+                options.phamise_hard_hell or options.ark_hard_hell,
+                "routedata (Phamise Hard/Hell)",
+                r"files/Resources/datatable/routedata\.unity3d$",
+            ),
+            (
+                options.phamise_hard_hell or options.ark_hard_hell,
+                "missiondata (Phamise Hard/Hell)",
+                r"files/Resources/datatable/missiondata\.unity3d$",
             ),
         ]
         for enabled, label, pattern in expected_datatables:
@@ -3245,6 +3346,54 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"4★/5★ transcend to +26 resources: {exc}")
 
+        if options.sia_difficulty_consistency or options.phamise_hard_hell:
+            from core.sia_remediation import prepare_sia_remediation_assets
+
+            try:
+                sia_assets = prepare_sia_remediation_assets(
+                    archive,
+                    consistency=options.sia_difficulty_consistency,
+                    phamise=options.phamise_hard_hell,
+                    existing_replacements=replacements,
+                    archive_additions=archive_additions,
+                )
+                if sia_assets:
+                    replacements.update(sia_assets)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared Sia remediation in {len(sia_assets)} "
+                            "resource tables"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped Sia remediation: target tables already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"Sia remediation resources: {exc}")
+
+        if options.ark_hard_hell:
+            from core.ark_remediation import prepare_ark_hard_hell_assets
+
+            try:
+                ark_assets = prepare_ark_hard_hell_assets(
+                    archive,
+                    existing_replacements=replacements,
+                    archive_additions=archive_additions,
+                )
+                if ark_assets:
+                    replacements.update(ark_assets)
+                    if log_fn:
+                        log_fn(
+                            f"Prepared Ark Hard/Hell in {len(ark_assets)} "
+                            "resource tables"
+                        )
+                elif log_fn:
+                    log_fn(
+                        "Skipped Ark Hard/Hell: target tables already updated"
+                    )
+            except Exception as exc:
+                failures.append(f"Ark Hard/Hell resources: {exc}")
+
     if failures:
         raise RuntimeError(
             "Requested datatable patch(es) failed; refusing to emit a partially "
@@ -3324,6 +3473,7 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.event_limits_daily
         or options.campaign_shop_discount
         or options.equipment_percent_options
+        or options.multi_extraction_expanded
         or options.equipment_upgrade_10_guarantee
         or options.rune_upgrade_discount
         or options.rune_quality_factor > 0
@@ -3344,6 +3494,9 @@ def needs_resource_archive_patch(options: PatchOptions) -> bool:
         or options.transcend_4_5_star_26
         or options.hero_flat_rebalance
         or options.hp_percent_buff_caps
+        or options.sia_difficulty_consistency
+        or options.phamise_hard_hell
+        or options.ark_hard_hell
     )
 
 
@@ -3544,6 +3697,14 @@ def repack_and_sign_apk(
                         dst_zf.open(out_info, "w") as df,
                     ):
                         shutil.copyfileobj(rf, df, length=8 * 1024 * 1024)
+                elif info.filename == DATAPACK_MEMBER and options.multi_extraction_expanded:
+                    out_info.compress_type = info.compress_type
+                    log(f"Patching {DATAPACK_MEMBER} (Multi Extraction expanded rows)...")
+                    check_cancel()
+                    datapack_patched = patch_multi_extraction_datapack(
+                        src_zf.read(info.filename)
+                    )
+                    dst_zf.writestr(out_info, datapack_patched)
                 else:
                     out_info.compress_type = info.compress_type
                     with src_zf.open(info, "r") as sf, dst_zf.open(out_info, "w") as df:

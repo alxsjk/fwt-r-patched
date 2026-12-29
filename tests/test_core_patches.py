@@ -223,6 +223,16 @@ from core.dex_smali import (
 )
 from core.patch_inspector import inspect_dex, inspect_native_so, verify_dex_checksums
 
+PERMANENT_FIX_COUNTS = {
+    "equipment_lock_fix": 1,
+    "set_ticket_whitelist": 1,
+    "battle_arena_fix": 11,
+    "battle_arena_save_fix": 1,
+    "guild_raid_score_fix": 2,
+    "guild_raid_skill_turn_gate": 2,
+    "guild_raid_mercenary_gems": 2,
+}
+
 
 def test_branch_encoding_and_alignment():
     encoded = encode_arm64_branch(0x1000, 0x1010)
@@ -468,6 +478,7 @@ def test_lab_cylinder_x10(reference_buffers):
         "dungeon_retreat_fix": 4,
         "expedition_resend_fix": 1,
         "daily_reset_battle_fix": 7,
+        **PERMANENT_FIX_COUNTS,
     }
     hook_offset = GOLD_CYLINDER_X10_SITE - 0x4000
     assert result.so_bytes[hook_offset:hook_offset + 4] == encode_arm64_branch(
@@ -576,6 +587,7 @@ def test_equipment_single_mod_stone(reference_buffers):
         "dungeon_retreat_fix": 4,
         "expedition_resend_fix": 1,
         "daily_reset_battle_fix": 7,
+        **PERMANENT_FIX_COUNTS,
     }
     server_offset = SINGLE_MOD_STONE_SERVER_SITE - 0x4000
     assert (
@@ -910,9 +922,7 @@ def test_campaign_gold_table_and_cave(reference_buffers):
 
 def test_guild_raid_score_fix_branches_and_caves(reference_buffers):
     so_bytes, dex_bytes = reference_buffers
-    result = apply_all_patches(
-        so_bytes, dex_bytes, PatchOptions(guild_raid_score_fix=True)
-    )
+    result = apply_all_patches(so_bytes, dex_bytes, PatchOptions())
     assert result.counts == {
         "guild_raid_score_fix": 2,
         "no_win_box": 2,
@@ -925,6 +935,7 @@ def test_guild_raid_score_fix_branches_and_caves(reference_buffers):
         "dungeon_retreat_fix": 4,
         "expedition_resend_fix": 1,
         "daily_reset_battle_fix": 7,
+        **PERMANENT_FIX_COUNTS,
     }
 
     start = result.so_bytes[
@@ -976,6 +987,7 @@ def test_single_material_features_patch_exact_sites(reference_buffers):
         "dungeon_retreat_fix": 4,
         "expedition_resend_fix": 1,
         "daily_reset_battle_fix": 7,
+        **PERMANENT_FIX_COUNTS,
     }
     assert (
         result.so_bytes[
@@ -1024,6 +1036,7 @@ def test_stamina_potion_1000_site(reference_buffers):
         "dungeon_retreat_fix": 4,
         "expedition_resend_fix": 1,
         "daily_reset_battle_fix": 7,
+        **PERMANENT_FIX_COUNTS,
     }
     offset = STAMINA_POTION_1000_SITE - 0x4000
     assert result.so_bytes[offset:offset + len(STAMINA_POTION_1000_REPLACEMENT)] == (
@@ -1051,6 +1064,7 @@ def test_coocoo_exp_x2_and_stamina_half_sites(reference_buffers):
         "dungeon_retreat_fix": 4,
         "expedition_resend_fix": 1,
         "daily_reset_battle_fix": 7,
+        **PERMANENT_FIX_COUNTS,
     }
     for site, replacement in (
         (COOCOO_EXP_X2_SITE, COOCOO_EXP_X2_REPLACEMENT),
@@ -1253,11 +1267,9 @@ def test_reference_all_patch_counts_and_egl_integrity(reference_buffers):
         gold_cylinder_x10=True,
         mana_cylinder_x10=True,
         event_coin_x10=True,
-        guild_raid_score_fix=True,
         single_black_hammer=True,
         single_gem_fang=True,
         upgrade_no_fail_above_20=True,
-        battle_arena_save_fix=True,
         sacred_lands_restore=True,
         limit_break_cost_fixed=True,
         coocoo_exp_x2=True,
@@ -1274,14 +1286,12 @@ def test_reference_all_patch_counts_and_egl_integrity(reference_buffers):
         campaign_shop_discount=True,
         mode_drops_x10=True,
         devil_boost_x10=True,
-        battle_arena_fix=True,
         guild_raid_mercenary=True,
         guild_raid_reward_x10=True,
         option_max_attributes=True,
         rune_box_random_type=True,
         rune_quality_factor=10,
         rune_box_random_roll=True,
-        equipment_lock_fix=True,
         equipment_single_mod_stone=True,
         equipment_percent_options=True,
         equipment_upgrade_10_guarantee=True,
@@ -1356,6 +1366,7 @@ def test_reference_all_patch_counts_and_egl_integrity(reference_buffers):
         "guild_raid_reward_x10": 32,
         "lan_redirect": 1,
         "english_localization": 4992,
+        **PERMANENT_FIX_COUNTS,
     }
     # The EGL function must remain byte-for-byte original.
     assert result.so_bytes[0xAA6BFC - 0x4000:0xAA6D2C - 0x4000] == so_bytes[
@@ -1412,7 +1423,6 @@ def test_reference_alternate_profile_and_no_cave_collisions(reference_buffers):
         rune_box_random_type=True,
         rune_quality_factor=10,
         rune_box_random_roll=True,
-        equipment_lock_fix=True,
         soulgear_enchant_always=True,
         rune_option_quality=True,
         lan_redirect=True,
@@ -1443,6 +1453,7 @@ def test_reference_alternate_profile_and_no_cave_collisions(reference_buffers):
         "gold_cylinder_x10": 2,
         "mana_cylinder_x10": 2,
         "lan_redirect": 1,
+        **PERMANENT_FIX_COUNTS,
     }
     assert verify_dex_checksums(result.dex_bytes)[0]
     native_rep = inspect_native_so(result.so_bytes)

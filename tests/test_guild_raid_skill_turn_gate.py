@@ -69,7 +69,7 @@ def test_patch_and_inspect_native_so_and_idempotence(
     result = apply_all_patches(
         so_bytes,
         dex_bytes,
-        PatchOptions(guild_raid_skill_turn_gate=True),
+        PatchOptions(),
     )
     assert result.counts["guild_raid_skill_turn_gate"] == 2
     reports = inspect_native_so(result.so_bytes)
@@ -78,7 +78,7 @@ def test_patch_and_inspect_native_so_and_idempotence(
     again = apply_all_patches(
         result.so_bytes,
         dex_bytes,
-        PatchOptions(guild_raid_skill_turn_gate=True, allow_unknown=True),
+        PatchOptions(allow_unknown=True),
     )
     assert again.counts["guild_raid_skill_turn_gate"] == 0
     assert again.so_bytes == result.so_bytes
@@ -103,34 +103,24 @@ def test_surgical_diff_only_hook_and_cave(
     reference_buffers: tuple[bytes, bytes],
 ) -> None:
     so_bytes, dex_bytes = reference_buffers
-    base = apply_all_patches(so_bytes, dex_bytes, PatchOptions())
-    patched = apply_all_patches(
-        so_bytes,
-        dex_bytes,
-        PatchOptions(guild_raid_skill_turn_gate=True),
-    )
-    assert patched.so_bytes != base.so_bytes
-    diffs = {
-        idx
-        for idx, (a, b) in enumerate(
-            zip(bytes(base.so_bytes), bytes(patched.so_bytes), strict=True)
-        )
-        if a != b
-    }
     segments = read_load_segments(so_bytes)
     offset = lambda addr: translate_vaddr(segments, addr)  # noqa: E731
+    patched = bytearray(so_bytes)
+    assert apply_guild_raid_skill_turn_gate(patched, offset) == 2
+    diffs = {
+        idx
+        for idx, (a, b) in enumerate(zip(so_bytes, bytes(patched), strict=True))
+        if a != b
+    }
     hook_range = set(range(offset(LATE_HOOK_SITE), offset(LATE_HOOK_SITE) + 4))
     cave_range = set(range(offset(CAVE_VADDR), offset(CAVE_VADDR) + len(CAVE_BYTES)))
     assert diffs <= hook_range | cave_range
     assert hook_range <= diffs
-    assert patched.so_bytes[offset(CAVE_VADDR):offset(CAVE_VADDR) + len(CAVE_BYTES)] == (
+    assert patched[offset(CAVE_VADDR):offset(CAVE_VADDR) + len(CAVE_BYTES)] == (
         CAVE_BYTES
     )
-    assert base.so_bytes[offset(CAVE_VADDR):offset(CAVE_VADDR) + len(CAVE_BYTES)] == (
-        bytes(so_bytes[offset(CAVE_VADDR):offset(CAVE_VADDR) + len(CAVE_BYTES)])
-    )
-    assert base.so_bytes[offset(LATE_HOOK_SITE):offset(LATE_HOOK_SITE) + 4] == (
-        bytes(so_bytes[offset(LATE_HOOK_SITE):offset(LATE_HOOK_SITE) + 4])
+    assert so_bytes[offset(LATE_HOOK_SITE):offset(LATE_HOOK_SITE) + 4] != (
+        bytes(patched[offset(LATE_HOOK_SITE):offset(LATE_HOOK_SITE) + 4])
     )
 
 

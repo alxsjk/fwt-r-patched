@@ -11,6 +11,7 @@ from core.patch_inspector import (
     expected_feature_keys,
     verify_report,
 )
+from core.permanent_features import PERMANENT_FEATURE_KEYS
 from core.version import APP_RELEASE_DATE, APP_VERSION
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -124,6 +125,10 @@ def test_limit_break_profile_reconciliation_gates_verify_report() -> None:
             details="always-on bug fix",
         ),
     }
+    for key in PERMANENT_FEATURE_KEYS - set(features):
+        features[key] = FeatureReport(
+            name=key, active=True, status="Active", details="always-on fix"
+        )
     _reconcile_limit_break_reports(
         features,
         client_profile="stock",
@@ -162,6 +167,8 @@ def test_limit_break_profile_reconciliation_gates_verify_report() -> None:
         "expedition_resend_fix": features["expedition_resend_fix"],
         "daily_reset_battle_fix": features["daily_reset_battle_fix"],
     }
+    for key in PERMANENT_FEATURE_KEYS - set(matching):
+        matching[key] = features[key]
     _reconcile_limit_break_reports(
         matching,
         client_profile=profile_key,
@@ -203,6 +210,6 @@ def test_changelog_order_and_release_date_match_the_version() -> None:
     assert entries == sorted(entries, reverse=True), "changelog versions are not descending"
 
 
-def test_hero_flat_inspection_is_opt_in() -> None:
+def test_hero_flat_inspection_follows_the_toggle() -> None:
     assert "hero_flat_rebalance" not in expected_feature_keys(PatchOptions())
     assert "hero_flat_rebalance" in expected_feature_keys(PatchOptions(hero_flat_rebalance=True))

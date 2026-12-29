@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from core.core_patches import DevOptions, PatchOptions, validate_patch_options
+from core.permanent_features import PERMANENT_FEATURE_KEYS
 from fwt_patcher import build_parser
 from gui.feature_catalog import DEV_GROUPS, FEATURE_GROUPS
 from gui.main_window import MainWindow
@@ -72,6 +73,19 @@ def test_every_patch_option_is_exposed_in_the_gui() -> None:
     )
 
 
+def test_permanent_feature_manifest_matches_the_catalog() -> None:
+    always_on = {
+        feature.field
+        for group in FEATURE_GROUPS
+        for feature in group.features
+        if feature.cli == "always on"
+    }
+    assert always_on == PERMANENT_FEATURE_KEYS
+    for field in PERMANENT_FEATURE_KEYS:
+        assert not hasattr(PatchOptions, field)
+        assert not hasattr(MainWindow, "var_" + field)
+
+
 def test_grouped_catalog_covers_options_flags_and_documentation() -> None:
     groups = (*FEATURE_GROUPS, *DEV_GROUPS)
     features = [feature for group in groups for feature in group.features]
@@ -85,18 +99,9 @@ def test_grouped_catalog_covers_options_flags_and_documentation() -> None:
 
     infrastructure = {"server_ip", "server_port", "dev"}
     patch_fields = {field.name for field in dataclasses.fields(PatchOptions)} - infrastructure
-    assert {field for field in fields if not field.startswith("dev.")} == patch_fields | {
-        "no_win_box",
-        "hero_exp_cap",
-        "convert_hex_guard",
-        "dungeon_recom_info",
-        "riddle_merc_cancel_fix",
-        "dungeon_retreat_fix",
-        "expedition_resend_fix",
-        "daily_reset_battle_fix",
-        "event_shop_always_open",
-        "friend_delete_limit",
-    }
+    assert {field for field in fields if not field.startswith("dev.")} == (
+        patch_fields | PERMANENT_FEATURE_KEYS
+    )
     assert {field.removeprefix("dev.") for field in fields if field.startswith("dev.")} == {
         field.name for field in dataclasses.fields(DevOptions)
     }
@@ -111,7 +116,9 @@ def test_grouped_catalog_covers_options_flags_and_documentation() -> None:
         assert len(row.strip("|").split("|")) == 6
         assert feature.name in row
         assert feature.cli in row or feature.cli == "always on" and "Always on" in row
-        assert feature.field in row or feature.field in {"no_win_box", "hero_exp_cap", "convert_hex_guard", "dungeon_recom_info", "riddle_merc_cancel_fix", "dungeon_retreat_fix", "expedition_resend_fix", "daily_reset_battle_fix", "event_shop_always_open", "friend_delete_limit"} and "Built-in fix" in row
+        assert feature.field in row or (
+            feature.field in PERMANENT_FEATURE_KEYS and "Built-in fix" in row
+        )
         variable = feature.variable or {"lan_redirect": "net_mode_var", "allow_unknown": "var_force"}.get(feature.field)
         assert (variable is None and "None" in row) or (variable is not None and f"`{variable}`" in row)
 
@@ -185,7 +192,6 @@ def test_gui_defaults_collect_valid_conflict_free_patch_options(
     assert options.stamina_cost_half is True
     assert options.gold_cylinder_x10 is True
     assert options.mana_cylinder_x10 is True
-    assert options.battle_arena_save_fix is True
     assert options.guild_raid_mercenary is True
     assert options.guild_raid_fire_support is True
     assert options.guild_raid_protection_persist is True
@@ -194,7 +200,8 @@ def test_gui_defaults_collect_valid_conflict_free_patch_options(
     assert options.guild_raid_boss_no_debuff_resist is False
     assert options.guild_raid_set_buffs is True
     assert options.hero_exclusive_set_tickets is False
-    assert options.hero_flat_rebalance is False
+    assert options.hero_flat_rebalance is True
+    assert options.fast_inventory_expansion is True
     assert options.align_16k is True
     assert options.alex_rebalance is True
     assert options.awake_animation_clips is True
@@ -210,7 +217,6 @@ def test_gui_option_vars_wire_all_features_and_preserve_exclusions(
     for attr in (
         "var_summon",
         "var_summon_50_30_20",
-        "var_battle_arena_save_fix",
         "var_guild_raid_mercenary",
         "var_limit_break_cost_fixed",
     ):

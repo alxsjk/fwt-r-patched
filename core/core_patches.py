@@ -31,6 +31,22 @@ from core.alex_heros_mark import (
     ALEX_MARK_SERVER_CAVE_VADDR,
     apply_alex_heros_mark_so,
 )
+from core.ark_remediation import (
+    ARK_HOOK_COUNT as ARK_HARD_HELL_HOOK_COUNT,
+)
+from core.ark_remediation import (
+    ARK_SERVER_CAVE_SIZE as ARK_HARD_HELL_CAVE_SIZE,
+)
+from core.ark_remediation import (
+    ARK_SERVER_CAVE_VADDR as ARK_HARD_HELL_CAVE_VADDR,
+)
+from core.ark_remediation import (
+    ARK_SERVER_SCRATCH_SIZE as ARK_HARD_HELL_SCRATCH_SIZE,
+)
+from core.ark_remediation import (
+    ARK_SERVER_SCRATCH_VADDR as ARK_HARD_HELL_SCRATCH_VADDR,
+)
+from core.ark_remediation import apply_ark_hard_hell
 from core.convert_hex_guard import (
     CAVE_SIZE as CONVERT_HEX_GUARD_CAVE_SIZE,
 )
@@ -77,13 +93,21 @@ from core.english_localization import apply_english_server_catalog
 from core.equipment_tier_upgrades import CAVES as EQUIPMENT_TIER_CAVES
 from core.equipment_tier_upgrades import apply_equipment_tiers
 from core.expedition_resend_fix import apply_expedition_resend_fix
+from core.fast_inventory_expansion import (
+    PATCH_COUNT as FAST_INVENTORY_EXPANSION_PATCH_COUNT,
+)
+from core.fast_inventory_expansion import apply_fast_inventory_expansion
 from core.friend_delete_limit import (
     CAVE_SIZE as FRIEND_DELETE_LIMIT_CAVE_SIZE,
 )
 from core.friend_delete_limit import (
     CAVE_VADDR as FRIEND_DELETE_LIMIT_CAVE_VADDR,
 )
-from core.friend_delete_limit import apply_friend_delete_limit
+from core.friend_delete_limit import (
+    SOLO_STORY_RANK_CAVE_SIZE,
+    SOLO_STORY_RANK_CAVE_VADDR,
+    apply_friend_delete_limit,
+)
 from core.gemstone_shop import GEMSTONE_EXPECTED_EDITS, apply_gemstone_shop
 from core.guild_raid_fire_support import (
     CAVE_SIZE as GUILD_RAID_FIRE_SUPPORT_CAVE_SIZE,
@@ -177,10 +201,46 @@ from core.mp_gem_bonus import (
     REPLAY_VADDR as MP_GEM_BONUS_REPLAY_VADDR,
 )
 from core.mp_gem_bonus import apply_mp_gem_bonus
+from core.multi_extraction_expanded import CAVES as MULTI_EXTRACTION_CAVES
+from core.multi_extraction_expanded import apply_multi_extraction_expanded
 from core.mythical_shop import apply_mythical_shop
 from core.perfect_gene_shop import apply_perfect_gene_shop
 from core.premium_shop import PREMIUM_SHOP_EXPECTED_EDITS, apply_premium_shop_rebalance
 from core.riddle_merc_cancel_fix import apply_riddle_merc_cancel_fix
+from core.sia_remediation import (
+    PHAMISE_HOOK_COUNT as SIA_PHAMISE_HOOK_COUNT,
+)
+from core.sia_remediation import (
+    PHAMISE_LOOKUP_CAVE_SIZE as SIA_PHAMISE_LOOKUP_CAVE_SIZE,
+)
+from core.sia_remediation import (
+    PHAMISE_LOOKUP_CAVE_VADDR as SIA_PHAMISE_LOOKUP_CAVE_VADDR,
+)
+from core.sia_remediation import (
+    PHAMISE_MIXED_CAVE_SIZE as SIA_PHAMISE_MIXED_CAVE_SIZE,
+)
+from core.sia_remediation import (
+    PHAMISE_MIXED_CAVE_VADDR as SIA_PHAMISE_MIXED_CAVE_VADDR,
+)
+from core.sia_remediation import (
+    PHAMISE_REWARD_CAVE_A_SIZE as SIA_PHAMISE_REWARD_CAVE_A_SIZE,
+)
+from core.sia_remediation import (
+    PHAMISE_REWARD_CAVE_A_VADDR as SIA_PHAMISE_REWARD_CAVE_A_VADDR,
+)
+from core.sia_remediation import (
+    PHAMISE_REWARD_CAVE_B_SIZE as SIA_PHAMISE_REWARD_CAVE_B_SIZE,
+)
+from core.sia_remediation import (
+    PHAMISE_REWARD_CAVE_B_VADDR as SIA_PHAMISE_REWARD_CAVE_B_VADDR,
+)
+from core.sia_remediation import (
+    SERVER_CONSISTENCY_PATCH_COUNT as SIA_SERVER_CONSISTENCY_PATCH_COUNT,
+)
+from core.sia_remediation import (
+    apply_phamise_hard_hell,
+    apply_sia_difficulty_consistency,
+)
 from core.story_skip_button import (
     CAVE_SIZE as STORY_SKIP_BUTTON_CAVE_SIZE,
 )
@@ -2203,6 +2263,10 @@ EXPECTED_PATCH_COUNTS = {
     "surprise_transcendence_package": 6,
     "set_ticket_whitelist": 1,
     "alchemy_points_half": ALCHEMY_HALF_SLOTS,
+    "fast_inventory_expansion": FAST_INVENTORY_EXPANSION_PATCH_COUNT,
+    "sia_difficulty_consistency": SIA_SERVER_CONSISTENCY_PATCH_COUNT,
+    "phamise_hard_hell": SIA_PHAMISE_HOOK_COUNT,
+    "ark_hard_hell": ARK_HARD_HELL_HOOK_COUNT,
     "alex_awakening": 1,
     "alex_heros_mark": 8,
     "sione_awakening": 1,
@@ -2222,6 +2286,7 @@ EXPECTED_PATCH_COUNTS = {
     "mp_gem_bonus": 2,
     "costume_packages_all": 10,
     "equipment_tier_upgrades": 4,
+    "multi_extraction_expanded": 2,
     "recycle_six_star": RECYCLE_SIX_STAR_EXPECTED_ROWS,
     "gem_mining_x10": 1,
     "gem_mining_types": 2,
@@ -2349,8 +2414,10 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "surprise_transcendence_package",
     "set_ticket_whitelist",
     "alchemy_points_half",
+    "fast_inventory_expansion",
     "costume_packages_all",
     "equipment_tier_upgrades",
+    "multi_extraction_expanded",
     "event_coin_x10",
     "english_localization",
     "guild_raid_score_fix",
@@ -2390,6 +2457,9 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "dev_build_marker",
     "dev_dispatch_hook",
     "dev_handler_timing",
+    "sia_difficulty_consistency",
+    "phamise_hard_hell",
+    "ark_hard_hell",
 })
 
 # ---------------------------------------------------------------------------
@@ -2582,6 +2652,7 @@ class PatchOptions:
     endorsi_reflect_duration: bool = False  # Endorsi Skill 2 reflect lasts 2 turns (12.12)
     costume_packages_all: bool = False  # One copy of each eligible owned costume
     equipment_tier_upgrades: bool = False  # One hammer completes each tier
+    multi_extraction_expanded: bool = False  # Multi Extraction: 4★/5★ + Unique/Legendary rows, cap 25->99 (03.32)
     recycle_six_star: bool = False        # Recycling grants a native 6★ equipment
     energy_flask_x10: bool = False   # Energy Flask awards 1000 stamina instead of 100
     energy_flask_5h: bool = False    # Energy Flask claim windows extended 3h -> 5h (06.11)
@@ -2591,7 +2662,6 @@ class PatchOptions:
     rune_box_random_type: bool = False   # 4★ random rune box rolls any of the three types
     rune_quality_factor: int = 0         # 0 = off; N scales the rune attribute-quality bonus
     rune_box_random_roll: bool = False   # rune box rolls slot/type again (quality stays fixed)
-    equipment_lock_fix: bool = False     # locked option lines survive the first roll
     equipment_single_mod_stone: bool = False  # 1 modification stone regardless of locks
     equipment_percent_options: bool = False   # only percent equipment option rows roll
     equipment_upgrade_10_guarantee: bool = False  # +9 -> +10 upgrade always succeeds
@@ -2604,19 +2674,20 @@ class PatchOptions:
     gold_cylinder_x10: bool = False  # Gold Cylinder yields 10x gold per collection
     mana_cylinder_x10: bool = False  # Mana Stone Compactor yields 10x mana per charge
     event_coin_x10: bool = False     # 10x Event Coin Drop on Campaign Stages
-    guild_raid_score_fix: bool = False  # 64-bit Guild Raid scores above 2.5B
     single_black_hammer: bool = False   # 1 black hammer for +16..+26
     single_gem_fang: bool = False       # 1 Dragon Fang per gem slot
     upgrade_no_fail_above_20: bool = False  # 100% success for +21..+26
-    battle_arena_save_fix: bool = False  # Fix the Battle Arena team Save button
     sacred_lands_restore: bool = False   # Restore Sacred Lands set grade and ticket lists
     guild_raid_set_buffs: bool = False  # Hail to the Lord! & Peace of Mind set buffs (03.17)
     equipment_flat_rebalance: bool = False  # Equipment set flat-attribute rebalance (03.18)
     equipment_mastery_counter_rebalance: bool = False  # Mastery + Counter-attack set rebalance (03.19)
     set_ticket_completion: bool = False  # Standard missing sets added to selection tickets (03.20)
     hero_exclusive_set_tickets: bool = False  # Hero-exclusive missing sets added to tickets, opt-in (03.22)
-    set_ticket_whitelist: bool = False   # set tickets redeem every set the client list shows (03.28)
     alchemy_points_half: bool = False    # recycling yields half the alchemy points (03.29)
+    fast_inventory_expansion: bool = False  # +100 inventory slots per purchase for 100 crystals (03.30)
+    sia_difficulty_consistency: bool = False  # Sia Hard/Hell rewards, CP/level normalization and Geumhwa fixes (15.01)
+    phamise_hard_hell: bool = False  # Phamise stock-strength solo stage 9-1 plus Hard/Hell stages, bundles, monsters, rewards and first clears (15.02)
+    ark_hard_hell: bool = False  # First-continent Ark Hard/Hell stages, routes, rewards and missing map bundles (16.01)
     equipment_book_all_sets: bool = False  # Clear collection-hide flags so all sets show in the book (03.21)
     transcend_4_5_star_26: bool = False  # Allow 4★/5★ equipment transcend +16..+26 (60%/75% scaling, 03.31)
     hero_flat_rebalance: bool = False  # Hero-only flat skill bonuses (13.08)
@@ -2635,7 +2706,6 @@ class PatchOptions:
     campaign_shop_discount: bool = False  # 90% discount across campaign shops
     mode_drops_x10: bool = False          # 10x drops across 6 game modes
     devil_boost_x10: bool = False         # 10x Devil's Soul EXP-synthesis boost
-    battle_arena_fix: bool = False        # Battle Arena team configuration save and slot fix
     guild_raid_mercenary: bool = False    # Allow selecting own mercenary in Guild Raid
     guild_raid_reward_x10: bool = False   # 10x Guild Raid daily/weekly rank rewards
     guild_raid_fire_support: bool = False  # Fire Support 100% HP + minion-aware auto-cast
@@ -2645,8 +2715,6 @@ class PatchOptions:
     guild_raid_boss_no_resist: bool = False  # Zero Guild Raid boss debuff resistance (effect 127, id 36179971)
     guild_raid_boss_no_immunities: bool = False  # Remove Decrease Defense, HP% DMG & Weakening immunities on Guild Raid bosses
     guild_raid_protection_persist: bool = False  # Absolute Protection DR covers all hits until expiry
-    guild_raid_skill_turn_gate: bool = False  # One auto-cast per turn for the 3 non-Fire-Support guild skills
-    guild_raid_mercenary_gems: bool = False  # Bridge synthetic negative equip_idx on Guild Raid mercenaries so socketed gems apply
     alex_heros_mark: bool = False  # Alex's Hero's Mark "The Unbroken Lance" (12.03)
     sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
     kitty_heros_mark: bool = False  # Kitty's Hero's Mark "Molten Core" + Lv10 Lava hook (12.11)
@@ -4007,6 +4075,10 @@ def validate_cave_layout() -> None:
         (f"equipment_tier_{index}", address, address + len(payload))
         for index, (address, payload, _digest) in enumerate(EQUIPMENT_TIER_CAVES)
     )
+    common_ranges.extend(
+        (f"multi_extraction_{index}", address, address + len(payload))
+        for index, (address, payload, _digest) in enumerate(MULTI_EXTRACTION_CAVES)
+    )
     common_ranges.append((
         "rune_upgrade_client",
         RUNE_UPGRADE_CAVE_VADDR,
@@ -4137,8 +4209,38 @@ def validate_cave_layout() -> None:
         FRIEND_DELETE_LIMIT_CAVE_VADDR,
         FRIEND_DELETE_LIMIT_CAVE_VADDR + FRIEND_DELETE_LIMIT_CAVE_SIZE,
     ))
+    common_ranges.append((
+        "solo_story_rank_client",
+        SOLO_STORY_RANK_CAVE_VADDR,
+        SOLO_STORY_RANK_CAVE_VADDR + SOLO_STORY_RANK_CAVE_SIZE,
+    ))
     common_ranges.append(("summon_pool_completion_code", 0xB3C220, 0xB3C638))
     common_ranges.append(("summon_pool_completion_data", 0xB3D5E0, 0xB3D9FC))
+    common_ranges.append((
+        "sia_phamise_reward_a",
+        SIA_PHAMISE_REWARD_CAVE_A_VADDR,
+        SIA_PHAMISE_REWARD_CAVE_A_VADDR + SIA_PHAMISE_REWARD_CAVE_A_SIZE,
+    ))
+    common_ranges.append((
+        "sia_phamise_reward_b",
+        SIA_PHAMISE_REWARD_CAVE_B_VADDR,
+        SIA_PHAMISE_REWARD_CAVE_B_VADDR + SIA_PHAMISE_REWARD_CAVE_B_SIZE,
+    ))
+    common_ranges.append((
+        "sia_phamise_mixed_rows",
+        SIA_PHAMISE_MIXED_CAVE_VADDR,
+        SIA_PHAMISE_MIXED_CAVE_VADDR + SIA_PHAMISE_MIXED_CAVE_SIZE,
+    ))
+    common_ranges.append((
+        "sia_phamise_lookup",
+        SIA_PHAMISE_LOOKUP_CAVE_VADDR,
+        SIA_PHAMISE_LOOKUP_CAVE_VADDR + SIA_PHAMISE_LOOKUP_CAVE_SIZE,
+    ))
+    common_ranges.append((
+        "ark_hard_hell_server",
+        ARK_HARD_HELL_CAVE_VADDR,
+        ARK_HARD_HELL_CAVE_VADDR + ARK_HARD_HELL_CAVE_SIZE,
+    ))
 
     # The 0xB33634 client-patcher slot is shared between two mutually-exclusive
     # profiles; verify both against all permanent caves and against siblings.
@@ -4226,6 +4328,11 @@ def validate_cave_layout() -> None:
             STORY_SKIP_BUTTON_SCRATCH_VADDR + STORY_SKIP_BUTTON_SCRATCH_SIZE,
         ),
         ("kitty_awakening_scratch", 0xBE6B58, 0xBE6BB8),
+        (
+            "ark_hard_hell_reward_row_scratch",
+            ARK_HARD_HELL_SCRATCH_VADDR,
+            ARK_HARD_HELL_SCRATCH_VADDR + ARK_HARD_HELL_SCRATCH_SIZE,
+        ),
         # Reserved ELF .data globals bordering our scratch slots
         ("g_manual_setequip_rotation_pair", 0xBE2CB8, 0xBE2CBC),
         ("__emutls_weighted_summon_rng", 0xBE2CC0, 0xBE2CE0),
@@ -8272,8 +8379,38 @@ def apply_all_patches(
     if options.devil_boost_x10:
         record("devil_boost_x10", apply_devil_boost_x10(so_buf))
 
-    if options.battle_arena_fix:
-        record("battle_arena_fix", apply_battle_arena_fix(so_buf))
+    # 15.01/15.02: Sia runs after every existing stage-table transform so its
+    # new rows inherit the final --all state (see core/sia_remediation.py).
+    if options.sia_difficulty_consistency:
+        record(
+            "sia_difficulty_consistency",
+            apply_sia_difficulty_consistency(
+                so_buf,
+                xp_multiplier=10 if options.campaign_xp else 1,
+            ),
+        )
+
+    if options.phamise_hard_hell:
+        record(
+            "phamise_hard_hell",
+            apply_phamise_hard_hell(
+                so_buf,
+                xp_multiplier=10 if options.campaign_xp else 1,
+            ),
+        )
+
+    if options.ark_hard_hell:
+        record(
+            "ark_hard_hell",
+            apply_ark_hard_hell(
+                so_buf,
+                xp_multiplier=10 if options.campaign_xp else 1,
+                phamise_hard_hell=options.phamise_hard_hell,
+            ),
+        )
+
+    # Permanent bug fix: Battle Arena team configuration save and slot fix.
+    record("battle_arena_fix", apply_battle_arena_fix(so_buf))
 
     if options.guild_raid_mercenary:
         record("guild_raid_mercenary", apply_guild_raid_self_mercenary(so_buf))
@@ -8307,11 +8444,15 @@ def apply_all_patches(
     if options.surprise_transcendence_package:
         record("surprise_transcendence_package", apply_surprise_transcendence_package(so_buf, seg_offset))
 
-    if options.set_ticket_whitelist:
-        record("set_ticket_whitelist", apply_set_ticket_whitelist(so_buf))
+    # Permanent compatibility fix: tickets accept every set the client lists,
+    # including sets added by the ticket-completion patches.
+    record("set_ticket_whitelist", apply_set_ticket_whitelist(so_buf))
 
     if options.alchemy_points_half:
         record("alchemy_points_half", apply_alchemy_points_half(so_buf))
+
+    if options.fast_inventory_expansion:
+        record("fast_inventory_expansion", apply_fast_inventory_expansion(so_buf))
 
     if options.costume_packages_all:
         record("costume_packages_all", apply_costume_packages(so_buf, seg_offset))
@@ -8370,8 +8511,8 @@ def apply_all_patches(
         )
     if options.rune_box_random_roll:
         record("rune_box_random_roll", apply_rune_box_random_roll(so_buf))
-    if options.equipment_lock_fix:
-        record("equipment_lock_fix", apply_equipment_lock_fix(so_buf))
+    # Permanent bug fix: locked equipment option lines survive the first roll.
+    record("equipment_lock_fix", apply_equipment_lock_fix(so_buf))
 
     if options.equipment_single_mod_stone:
         record(
@@ -8454,8 +8595,8 @@ def apply_all_patches(
     if options.event_coin_x10:
         record("event_coin_x10", apply_event_coin_x10(so_buf))
 
-    if options.guild_raid_score_fix:
-        record("guild_raid_score_fix", apply_guild_raid_score_fix(so_buf))
+    # Permanent bug fix: preserve Guild Raid scores above the signed 32-bit cap.
+    record("guild_raid_score_fix", apply_guild_raid_score_fix(so_buf))
 
     if options.guild_raid_fire_support:
         record(
@@ -8469,17 +8610,19 @@ def apply_all_patches(
             apply_guild_raid_protection_persist(so_buf, seg_offset),
         )
 
-    if options.guild_raid_skill_turn_gate:
-        record(
-            "guild_raid_skill_turn_gate",
-            apply_guild_raid_skill_turn_gate(so_buf, seg_offset),
-        )
+    # Permanent behavior fix: a reserved lord skill auto-casts at most once
+    # per turn (Fire Support keeps its separate gate).
+    record(
+        "guild_raid_skill_turn_gate",
+        apply_guild_raid_skill_turn_gate(so_buf, seg_offset),
+    )
 
-    if options.guild_raid_mercenary_gems:
-        record(
-            "guild_raid_mercenary_gems",
-            apply_guild_raid_mercenary_gems(so_buf, seg_offset),
-        )
+    # Permanent bug fix: remap the synthetic negative equip_idx used by Guild
+    # Raid mercenaries so socketed gems keep contributing their stats.
+    record(
+        "guild_raid_mercenary_gems",
+        apply_guild_raid_mercenary_gems(so_buf, seg_offset),
+    )
 
     if options.alex_heros_mark:
         record(
@@ -8539,8 +8682,11 @@ def apply_all_patches(
     if options.equipment_tier_upgrades:
         record("equipment_tier_upgrades", apply_equipment_tiers(so_buf, seg_offset))
 
-    if options.battle_arena_save_fix:
-        record("battle_arena_save_fix", apply_battle_arena_save_fix(so_buf))
+    if options.multi_extraction_expanded:
+        record("multi_extraction_expanded", apply_multi_extraction_expanded(so_buf, seg_offset))
+
+    # Permanent bug fix: restore the Battle Arena Save button's team manager.
+    record("battle_arena_save_fix", apply_battle_arena_save_fix(so_buf))
 
     # LAN redirect patches use the original DEX layout. Apply them before the
     # smali rebuild, which is free to move code and rebuild the string table.
@@ -8712,4 +8858,3 @@ def apply_all_patches(
         applied=applied,
         warnings=warnings,
     )
-

@@ -1,10 +1,10 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.77. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.78. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
-`--all` enables the gameplay and localization options in groups 01–08 and 12–14, uses the 50/30/20 summon profile and rune factor 10, and keeps 16 KB alignment. LAN is selected separately. The 70/20/10 profile can replace the default by combining `--all --summon-rates`. For hero limit breaks, `--all` selects the flat cost (`06.09`) unless `--limit-break-cost-tenth` (`06.06`) is passed.
+`--all` enables the gameplay and localization options in groups 01–08 and 12–15, uses the 50/30/20 summon profile and rune factor 10, and keeps 16 KB alignment. LAN is selected separately. The 70/20/10 profile can replace the default by combining `--all --summon-rates`. For hero limit breaks, `--all` selects the flat cost (`06.09`) unless `--limit-break-cost-tenth` (`06.06`) is passed.
 
 ## 01 — Campaign, expeditions and modes
 
@@ -47,7 +47,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 |---|---|---|---|---|---|
 | 03.01 | Recycling grants 6-star equipment | `--recycle-six-star` | `recycle_six_star` | `var_recycle_six_star` | Yes |
 | 03.02 | Max quality on every option roll (pink, including when combined with 03.05) | `--option-max-attributes` | `option_max_attributes` | `var_option_max_attributes` | Yes |
-| 03.03 | Preserve locked equipment options | `--equipment-lock-fix` | `equipment_lock_fix` | `var_equipment_lock_fix` | Yes |
+| 03.03 | Preserve locked equipment options | Always on | Built-in fix | None | Always |
 | 03.04 | One Modification Stone | `--equipment-single-mod-stone` | `equipment_single_mod_stone` | `var_equipment_single_mod_stone` | Yes |
 | 03.05 | Percentage-only equipment options (excludes direct and scaled flat values) | `--equipment-percent-options` | `equipment_percent_options` | `var_equipment_percent_options` | Yes |
 | 03.06 | Guaranteed +9 to +10 upgrade | `--equipment-upgrade-10-guarantee` | `equipment_upgrade_10_guarantee` | `var_equipment_upgrade_10_guarantee` | Yes |
@@ -70,9 +70,11 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.23 | Server summon pool completion: 24 non-hero 4★/5★ sets (issue #24) | `--summon-pool-completion` | `summon_pool_completion` | `var_summon_pool_completion` | Yes |
 | 03.24 | Tower-of-Dawn 6★ rotation pairs (5505/5506/5507), opt-in, outside --all | `--tod-hell-six-star-sets` | `tod_hell_six_star_sets` | `var_tod_hell_six_star_sets` | No (opt-in; not in `--all`) |
 | 03.27 | Equipment Maze 1-10: equipment only, full star-tier pool | `--equipment-maze-drops` | `equipment_maze_drops` | `var_equipment_maze_drops` | Yes |
-| 03.28 | Set tickets redeem every set their client list shows | `--set-ticket-whitelist` | `set_ticket_whitelist` | `var_set_ticket_whitelist` | Yes |
+| 03.28 | Set tickets redeem every set their client list shows | Always on | Built-in fix | None | Always |
 | 03.29 | Alchemy recycle points halved (kBase/kBonus) | `--alchemy-points-half` | `alchemy_points_half` | `var_alchemy_points_half` | Yes |
+| 03.30 | Fast inventory expansion (+100 slots per purchase for 100 crystals): Equipment 1,000 / Monster 600 / Rune 200 / Friend 500 | `--fast-inventory-expansion` | `fast_inventory_expansion` | `var_fast_inventory_expansion` | Yes |
 | 03.31 | Allow 4★ and 5★ equipment to transcend from +15 to +26 (60%/75% stock scaling, issue #18) | `--transcend-4-5-star-26` | `transcend_4_5_star_26` | `var_transcend_4_5_star_26` | Yes |
+| 03.32 | Multi Extraction: add 4★/5★ grade rows and Unique/Legendary quality rows, raise batch cap from 25 to 99 | `--multi-extraction-expanded` | `multi_extraction_expanded` | `var_multi_extraction_expanded` | Yes |
 
 ## 04 — Runes
 
@@ -118,20 +120,20 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 
 | ID | Feature | CLI | PatchOptions field | GUI variable | `--all` |
 |---|---|---|---|---|---|
-| 07.01 | Battle Arena team save fix | `--battle-arena-fix` | `battle_arena_fix` | `var_battle_arena_fix` | Yes |
-| 07.02 | Battle Arena Save button fix | `--battle-arena-save-fix` | `battle_arena_save_fix` | `var_battle_arena_save_fix` | Yes |
+| 07.01 | Battle Arena team save fix | Always on | Built-in fix | None | Always |
+| 07.02 | Battle Arena Save button fix | Always on | Built-in fix | None | Always |
 | 07.03 | Guild Raid own mercenary | `--guild-raid-mercenary` | `guild_raid_mercenary` | `var_guild_raid_mercenary` | Yes |
 | 07.04 | Guild Raid rewards x10 | `--guild-raid-reward-x10` | `guild_raid_reward_x10` | `var_guild_raid_reward_x10` | Yes |
-| 07.05 | Guild Raid 64-bit scores | `--guild-raid-score-fix` | `guild_raid_score_fix` | `var_guild_raid_score_fix` | Yes |
+| 07.05 | Guild Raid 64-bit scores | Always on | Built-in fix | None | Always |
 | 07.06 | Guild Raid Fire Support 100% HP and minion-aware auto-cast | `--guild-raid-fire-support` | `guild_raid_fire_support` | `var_guild_raid_fire_support` | Yes |
 | 07.07 | Guild Raid skills maxed (1M Shelling, 100% DR/HP/MP, 20 dispels) | `--guild-raid-skills-max` | `guild_raid_skills_max` | `var_guild_raid_skills_max` | Yes |
 | 07.08 | Guild Raid boss 0% counterattack rate | `--guild-raid-boss-no-counter` | `guild_raid_boss_no_counter` | `var_guild_raid_boss_no_counter` | Yes |
 | 07.09 | Guild Raid Absolute Protection persists for all hits | `--guild-raid-protection-persist` | `guild_raid_protection_persist` | `var_guild_raid_protection_persist` | Yes |
-| 07.10 | Guild Raid lord skills auto-cast at most once per turn (Fire Support untouched) | `--guild-raid-skill-turn-gate` | `guild_raid_skill_turn_gate` | `var_guild_raid_skill_turn_gate` | Yes |
+| 07.10 | Guild Raid lord skills auto-cast at most once per turn (Fire Support untouched) | Always on | Built-in fix | None | Always |
 | 07.11 | Guild Raid boss 0% DR (damage reduction / defence), opt-in; not debuff resistance | `--guild-raid-boss-no-debuff-resist` | `guild_raid_boss_no_debuff_resist` | `var_guild_raid_boss_no_debuff_resist` | Opt-in |
 | 07.12 | Guild Raid boss remove Decrease Defense, HP% DMG, and Weakening immunities | `--guild-raid-boss-no-immunities` | `guild_raid_boss_no_immunities` | `var_guild_raid_boss_no_immunities` | Yes |
 | 07.13 | Guild Raid boss 0% debuff resistance (effect 127), so non-immune debuffs always land | `--guild-raid-boss-no-resist` | `guild_raid_boss_no_resist` | `var_guild_raid_boss_no_resist` | Yes |
-| 07.14 | Guild Raid mercenary gem bridge (remaps synthetic negative equip_idx so gems apply) | `--guild-raid-mercenary-gems` | `guild_raid_mercenary_gems` | `var_guild_raid_mercenary_gems` | Yes |
+| 07.14 | Guild Raid mercenary gem bridge (remaps synthetic negative equip_idx so gems apply) | Always on | Built-in fix | None | Always |
 
 07.03 uses the configured weekday hero; if absent or invalid, it keeps the
 selected guild mercenary. A hero without a costume remains valid. Enable 07.14
@@ -186,7 +188,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 13.05 | Traits: Double immunity weights (Slots 3-5) (20,000 vs 10,000 normal) | `--trait-immunity-weight-x2` | `trait_immunity_weight_x2` | `var_trait_immunity_weight_x2` | Yes |
 | 13.06 | Basic skills 1-4 one-click max upgrade toward Lv. 10 (one gene type per request; Awake stays +1) | `--basic-skill-max` | `basic_skill_max` | `var_basic_skill_max` | Yes |
 | 13.07 | HP-percent buff cap multipliers: Attack ×25, Defense ×2 (375,000 / 250,000 / 10,000 / 12,000; boss variants keep the stock caps) | `--hp-percent-buff-caps` | `hp_percent_buff_caps` | `var_hp_percent_buff_caps` | Yes |
-| 13.08 | Hero flat-attribute rebalance (53 heroes, opt-in) — issue #22 | `--hero-flat-rebalance` | `hero_flat_rebalance` | `var_hero_flat_rebalance` | No (opt-in) |
+| 13.08 | Hero flat-attribute rebalance (53 heroes) — issue #22 | `--hero-flat-rebalance` | `hero_flat_rebalance` | `var_hero_flat_rebalance` | Yes |
 
 ## 14 — Auto-battle AI
 
@@ -195,6 +197,19 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 14.01 | Merlin Slot-1 Auto Mode: Awake, then Magic infusion (strongest Awakening first), before bonus or item cells | `--merlin-auto-support` | `merlin_auto_support` | `var_merlin_auto_support` | Yes |
 
 *Note: Historical sub-IDs `14.02` (prioritize skills before bonus/item cells) and `14.03` (strongest-Awakening damage tie-break) are bundled into `14.01` (`--merlin-auto-support`) and reserved against reuse.*
+
+## 15 — Sia campaign
+
+| ID | Feature | CLI | PatchOptions field | GUI variable | `--all` |
+|---|---|---|---|---|---|
+| 15.01 | Sia Hard/Hell rewards, CP/levels and Geumhwa fixes — Hard/Hell EXP (+3000/+10 Hard, +5000/+20 Hell), mana x2, stage 4/8 energy x2 and 50 first-clear crystals on all eight completed islands; recommended CP is 2.5× Normal on Hard and 3.0× Normal on Hell (rounded half-up), and monster levels follow Normal+250 (Hard) / Normal+500 (Hell); Geumhwa first clears corrected, its Hell stage 2 extra creature removed and its empty Hell stage 3 rebuilt from Hard | `--sia-difficulty-consistency` | `sia_difficulty_consistency` | `var_sia_difficulty_consistency` | Yes |
+| 15.02 | Phamise (Island 9) Hard/Hell - keep the solo Hella stage 9-1 at stock strength (level 10, same HP/AP rates in Normal, Hard and Hell) and add Hard/Hell using the Geumhwa curve (level +250 per step, HP x1.8, AP x1.2 on stages 9-2..9-8; recommended CP 2.5× Normal on Hard and 3.0× Normal on Hell), 16 stage rows, 132 monster rows, 16 client `gamedata` map bundles (`_sub00`/`_sub01`), 16 map routes, 16 mission rows (Normal mission level normalized), 16 reward rows, Balance Jade table 114 on item-bearing stages and 16 first-clear rows of 50 crystals | `--phamise-hard-hell` | `phamise_hard_hell` | `var_phamise_hard_hell` | Yes |
+
+## 16 - Ark campaign
+
+| ID | Feature | CLI | PatchOptions field | GUI variable | `--all` |
+|---|---|---|---|---|---|
+| 16.01 | Ark (First Continent) Hard/Hell - 11 combat regions and 123 stages gain Hard/Hell: 246 dungeon rows, 246 map routes, difficulty mission rows, 246 rewards with the Sia package (EXP, mana x2, milestone energy x2, Balance Jade table 114 on item-bearing stages) and 246 first clears of 50 crystals; existing stock Hard/Hell maps keep their layouts, the 45 missing bundles reuse the Normal map with Hard/Hell monster ids, and existing/new monsters receive the Sia level +250/+500 and HP/AP rate curve (Normal -1 rates treated as default 1.0); recommended CP is 2.5× Normal on Hard and 3.0× Normal on Hell | `--ark-hard-hell` | `ark_hard_hell` | `var_ark_hard_hell` | Yes |
 
 ## Development options
 

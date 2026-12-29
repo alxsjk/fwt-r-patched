@@ -59,7 +59,7 @@ FEATURE_GROUPS = (
     FeatureGroup("03", "Equipment, soulgear and costumes", (
         Feature("03.01", "recycle_six_star", "var_recycle_six_star", "--recycle-six-star", "Recycling grants 6-star equipment"),
         Feature("03.02", "option_max_attributes", "var_option_max_attributes", "--option-max-attributes", "Max quality on every option roll"),
-        Feature("03.03", "equipment_lock_fix", "var_equipment_lock_fix", "--equipment-lock-fix", "Preserve locked equipment options"),
+        Feature("03.03", "equipment_lock_fix", None, "always on", "Preserve locked equipment options"),
         Feature("03.04", "equipment_single_mod_stone", "var_equipment_single_mod_stone", "--equipment-single-mod-stone", "One Modification Stone"),
         Feature("03.05", "equipment_percent_options", "var_equipment_percent_options", "--equipment-percent-options", "Percentage-only equipment options"),
         Feature("03.06", "equipment_upgrade_10_guarantee", "var_equipment_upgrade_10_guarantee", "--equipment-upgrade-10-guarantee", "Guaranteed +9 to +10 upgrade"),
@@ -82,9 +82,11 @@ FEATURE_GROUPS = (
         Feature("03.23", "summon_pool_completion", "var_summon_pool_completion", "--summon-pool-completion", "Server summon pool completion: 24 non-hero 4★/5★ sets (issue #24)"),
         Feature("03.24", "tod_hell_six_star_sets", "var_tod_hell_six_star_sets", "--tod-hell-six-star-sets", "Tower-of-Dawn 6★ rotation pairs (5505/5506/5507), opt-in, outside --all"),
         Feature("03.27", "equipment_maze_drops", "var_equipment_maze_drops", "--equipment-maze-drops", "Equipment Maze 1-10: equipment only, full star-tier pool"),
-        Feature("03.28", "set_ticket_whitelist", "var_set_ticket_whitelist", "--set-ticket-whitelist", "Set tickets redeem every set their client list shows"),
+        Feature("03.28", "set_ticket_whitelist", None, "always on", "Set tickets redeem every set their client list shows"),
         Feature("03.29", "alchemy_points_half", "var_alchemy_points_half", "--alchemy-points-half", "Alchemy recycle points halved (kBase/kBonus)"),
+        Feature("03.30", "fast_inventory_expansion", "var_fast_inventory_expansion", "--fast-inventory-expansion", "Fast inventory expansion (+100 slots per purchase for 100 crystals)"),
         Feature("03.31", "transcend_4_5_star_26", "var_transcend_4_5_star_26", "--transcend-4-5-star-26", "Allow 4★ and 5★ equipment to transcend from +15 to +26 (60%/75% stock scaling, issue #18)"),
+        Feature("03.32", "multi_extraction_expanded", "var_multi_extraction_expanded", "--multi-extraction-expanded", "Multi Extraction: add 4★/5★ grade rows and Unique/Legendary quality rows, raise batch cap from 25 to 99"),
     )),
     FeatureGroup("04", "Runes", (
         Feature("04.01", "rune_box_random_type", "var_rune_box_random_type", "--rune-box-random-type", "Rune box random type"),
@@ -118,11 +120,11 @@ FEATURE_GROUPS = (
         Feature("06.12", "max_stamina_999k", "var_max_stamina_999k", "--max-stamina-999k", "Max Stamina cap raised from 30,000 to 1,048,576 (>999,999)"),
     )),
     FeatureGroup("07", "Battle Arena and Guild Raid", (
-        Feature("07.01", "battle_arena_fix", "var_battle_arena_fix", "--battle-arena-fix", "Battle Arena team save fix"),
-        Feature("07.02", "battle_arena_save_fix", "var_battle_arena_save_fix", "--battle-arena-save-fix", "Battle Arena Save button fix"),
+        Feature("07.01", "battle_arena_fix", None, "always on", "Battle Arena team save fix"),
+        Feature("07.02", "battle_arena_save_fix", None, "always on", "Battle Arena Save button fix"),
         Feature("07.03", "guild_raid_mercenary", "var_guild_raid_mercenary", "--guild-raid-mercenary", "Guild Raid own mercenary"),
         Feature("07.04", "guild_raid_reward_x10", "var_guild_raid_reward_x10", "--guild-raid-reward-x10", "Guild Raid rewards x10"),
-        Feature("07.05", "guild_raid_score_fix", "var_guild_raid_score_fix", "--guild-raid-score-fix", "Guild Raid 64-bit scores"),
+        Feature("07.05", "guild_raid_score_fix", None, "always on", "Guild Raid 64-bit scores"),
         Feature(
             "07.06",
             "guild_raid_fire_support",
@@ -154,8 +156,8 @@ FEATURE_GROUPS = (
         Feature(
             "07.10",
             "guild_raid_skill_turn_gate",
-            "var_guild_raid_skill_turn_gate",
-            "--guild-raid-skill-turn-gate",
+            None,
+            "always on",
             "Guild Raid lord skills auto-cast at most once per turn (Fire Support untouched)",
         ),
         Feature(
@@ -182,8 +184,8 @@ FEATURE_GROUPS = (
         Feature(
             "07.14",
             "guild_raid_mercenary_gems",
-            "var_guild_raid_mercenary_gems",
-            "--guild-raid-mercenary-gems",
+            None,
+            "always on",
             "Guild Raid mercenary gem bridge (remaps synthetic negative equip_idx so gems apply)",
         ),
     )),
@@ -225,10 +227,17 @@ FEATURE_GROUPS = (
         Feature("13.05", "trait_immunity_weight_x2", "var_trait_immunity_weight_x2", "--trait-immunity-weight-x2", "Traits: Double immunity weights (Slots 3-5)"),
         Feature("13.06", "basic_skill_max", "var_basic_skill_max", "--basic-skill-max", "Basic skills 1-4 one-click max upgrade toward Lv. 10"),
         Feature("13.07", "hp_percent_buff_caps", "var_hp_percent_buff_caps", "--hp-percent-buff-caps", "HP-percent buff cap multipliers: Attack ×25, Defense ×2 (375,000 / 250,000 / 10,000 / 12,000; boss variants keep the stock caps)"),
-        Feature("13.08", "hero_flat_rebalance", "var_hero_flat_rebalance", "--hero-flat-rebalance", "Hero flat-attribute rebalance (53 heroes, opt-in)"),
+        Feature("13.08", "hero_flat_rebalance", "var_hero_flat_rebalance", "--hero-flat-rebalance", "Hero flat-attribute rebalance (53 heroes)"),
     )),
     FeatureGroup("14", "Auto-battle AI", (
         Feature("14.01", "merlin_auto_support", "var_merlin_auto_support", "--merlin-auto-support", "Merlin Slot-1 Auto Mode: Awake, then Magic infusion (strongest Awakening first), before bonus or item cells"),
+    )),
+    FeatureGroup("15", "Sia campaign", (
+        Feature("15.01", "sia_difficulty_consistency", "var_sia_difficulty_consistency", "--sia-difficulty-consistency", "Sia Hard/Hell rewards, CP/levels and Geumhwa fixes"),
+        Feature("15.02", "phamise_hard_hell", "var_phamise_hard_hell", "--phamise-hard-hell", "Phamise (Island 9) Hard/Hell"),
+    )),
+    FeatureGroup("16", "Ark campaign", (
+        Feature("16.01", "ark_hard_hell", "var_ark_hard_hell", "--ark-hard-hell", "Ark (First Continent) Hard/Hell"),
     )),
 )
 

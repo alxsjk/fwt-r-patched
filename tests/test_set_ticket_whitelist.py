@@ -91,9 +91,9 @@ def test_patch_rewrites_the_helper_and_is_idempotent(reference_buffers) -> None:
 @pytest.mark.integration
 def test_patch_option_inspector_and_expected_keys(reference_buffers) -> None:
     so_bytes, dex_bytes = reference_buffers
-    options = PatchOptions(set_ticket_whitelist=True, set_ticket_completion=True)
+    options = PatchOptions(set_ticket_completion=True)
     assert expected_feature_keys(options)["set_ticket_whitelist"] == (
-        "Set Tickets Redeem Every Listed Set"
+        "Set Ticket Whitelist Compatibility"
     )
     assert inspect_native_so(so_bytes)["set_ticket_whitelist"].active is False
 

@@ -59,7 +59,9 @@ from core.guild_raid_mercenary_gems import (
 )
 from core.mp_gem_bonus import LATE_HOOK_SITE as MP_GEM_BONUS_LATE_HOOK_SITE
 from core.patch_inspector import inspect_native_so
+from core.permanent_features import PERMANENT_FEATURE_KEYS
 from fwt_patcher import build_parser
+from gui.feature_catalog import feature_by_field
 
 # Every other post-Covault epilogue hook site owned by existing features.
 OTHER_COVAULT_HOOK_SITES: dict[str, int] = {
@@ -156,14 +158,11 @@ def test_cave_layout_hook_uniqueness_and_cli_wiring() -> None:
     # Ends cleanly inside the 4 KB RW tail page 0xBE6000..0xBE7000.
     assert SCRATCH_VADDR + SCRATCH_SIZE < 0xBE7000
 
-    assert PatchOptions().guild_raid_mercenary_gems is False
-
+    assert "guild_raid_mercenary_gems" in PERMANENT_FEATURE_KEYS
+    assert feature_by_field("guild_raid_mercenary_gems").cli == "always on"
     parser = build_parser()
     all_args = parser.parse_args(["--all"])
     assert all_args.all is True
-
-    explicit_args = parser.parse_args(["--guild-raid-mercenary-gems"])
-    assert explicit_args.guild_raid_mercenary_gems is True
 
 
 # ---------------------------------------------------------------------------
@@ -718,7 +717,7 @@ def test_reference_so_patch_idempotence_and_composition_with_alex_and_sione() ->
     assert bytes(so_bytes[translate_vaddr(loads, LATE_HOOK_SITE, 4):][:4]) == LATE_HOOK_ORIGINAL
 
     # Standalone patch + inspector + idempotence.
-    res = apply_all_patches(so_bytes, dex_bytes, PatchOptions(guild_raid_mercenary_gems=True))
+    res = apply_all_patches(so_bytes, dex_bytes, PatchOptions())
     assert res.counts["guild_raid_mercenary_gems"] == 2
     reports = inspect_native_so(res.so_bytes)
     assert reports["guild_raid_mercenary_gems"].active is True
@@ -727,7 +726,7 @@ def test_reference_so_patch_idempotence_and_composition_with_alex_and_sione() ->
     res2 = apply_all_patches(
         res.so_bytes,
         res.dex_bytes,
-        PatchOptions(guild_raid_mercenary_gems=True, allow_unknown=True),
+        PatchOptions(allow_unknown=True),
     )
     assert res2.counts["guild_raid_mercenary_gems"] == 0
     assert res2.so_bytes == res.so_bytes
@@ -738,8 +737,6 @@ def test_reference_so_patch_idempotence_and_composition_with_alex_and_sione() ->
         dex_bytes,
         PatchOptions(
             guild_raid_mercenary=True,
-            guild_raid_skill_turn_gate=True,
-            guild_raid_mercenary_gems=True,
             mp_gem_bonus=True,
             alex_awakening=True,
             sione_awakening=True,

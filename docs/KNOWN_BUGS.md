@@ -67,3 +67,21 @@ to zero until the next in-session purchase or enchant.
 #### Historical Lead (resolved by `08.07`)
 
 The client's `GET_MY_ITEM_INFO` ingestion path was confirmed to abort inside `UtilFunc$$ConvertHexU32` on non-hex starter template rows (`13000K` / `13000Y`), fixed permanently in `2.5.55` by always-on Feature `08.07` (`convert_hex_guard`).
+
+## KB-002 — Unchecking one Multi Extraction row also unchecks Select All
+
+- **Status:** Known limitation since `2.5.78` (Feature `03.32`)
+- **Affected versions:** 2.5.78 and later
+- **Summary:** In the Multi Extraction popup the runtime's row handler is
+  position-keyed: pressing the last array row sets the whole column (and
+  Select All), while pressing any other row toggles that row and — when the
+  result is unchecked — also unchecks the row at index 5, which is now the
+  Select All row. Unchecking an individual quality/grade row therefore clears
+  the Select All checkbox even though other rows stay checked. Pressing
+  Select All itself works as expected (toggles the whole column).
+- **Evidence:** controlled tap experiments on device (2026-12-28) with
+  screenshot diffs: press i toggles i and, when the new state is unchecked,
+  index 5; press 5 sets all rows and Select All. Stock four-row popups have
+  no index 5, so the propagation is invisible there.
+- **Workaround:** press Select All to re-check the whole column after
+  unchecking individual rows.

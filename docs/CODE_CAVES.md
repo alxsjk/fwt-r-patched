@@ -67,7 +67,7 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB29980..0xB29AC8` | 328 B | same (`0xB292E8..0xB29D74`) | `event_gene_count` (`02.04`: `shop_buy_count_for_code` `0x880904` bypass returning 0 for Event/Ancient/Honor hero-gene codes and Unknown Paradise unlimited `6105`/`6103`, fixing the `>= 255` lock bug; disjoint from `02.05` `0x88091C`) |
 | `0xB29AC8..0xB29B74` | 172 B | same (`0xB292E8..0xB29D74`) | `daily_reset_battle_fix` (`08.12`, always on: Guild Raid stale-period wrapper `0x815AB4`, period check `0x8DD704`, and `is_scored_guild_raid_dungeon` `0x8DE0B4` unscored gate; RW flag at `0xBE6B40..0xBE6B44`) |
 | `0xB29EBC..0xB2A1BC` | 768 B | `itanium_demangle::AbstractManglingParser::parseType` | `dev_dispatch_log` (+ `0xB2A13C..0xB2A164` RW scratch) |
-| `0xB2A1BC..0xB2A35C` | 416 B | same (`0xB29EBC..0xB2B098`) | `dev_handler_timing`; `rune_upgrade_client` at `0xB2A360..0xB2A3AC`; `costume_packages_all` at `0xB2A3AC..0xB2A6B8`; `equipment_tier_upgrades` at `0xB2A700..0xB2A75C` and `0xB2A800..0xB2AB00` |
+| `0xB2A1BC..0xB2A35C` | 416 B | same (`0xB29EBC..0xB2B098`) | `dev_handler_timing`; `rune_upgrade_client` at `0xB2A360..0xB2A3AC`; `costume_packages_all` at `0xB2A3AC..0xB2A6B8`; `equipment_tier_upgrades` at `0xB2A700..0xB2A75C` and `0xB2A800..0xB2AB00`; `multi_extraction_expanded` at `0xB2A75C..0xB2A7CC` (52 B tail `0xB2A7CC..0xB2A800` stays free) |
 | `0xB2AB00..0xB2ABC0` | 192 B | same | `wb_daily_kraken` (`mode_drops_x10`, fixed 500 Kraken Scales per Unknown Paradise attack) |
 | `0xB2ABC0..0xB2ACFC` | 316 B | same | `guild_raid_fire_support` (07.06: post-Covault installer `0xAB335C` -> minion-presence gate at `0x018E7060`) |
 | `0xB2AD10..0xB2AD68` | 88 B | same | `single_gem_fang` (05.05: unlock holes 1..3 via `0x8ADE80` -> `update_equipment_hole_json`) |
@@ -77,7 +77,8 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB2B098..0xB2B1B4` | 284 B | `itanium_demangle::AbstractManglingParser::parseName` (`0xB2B098..0xB2B750`) | `convert_hex_guard` (08.07 / KB-001: post-Covault installer `0xAB3370` -> `UtilFunc$$ConvertHexU32` `0x0181178C` non-hex guard; preserves `x0..x2`) |
 | `0xB2B1B4..0xB2B530` | 892 B | same (`0xB2B098..0xB2B750`) | `merlin_auto_support` (14.01: post-Covault installer `0xAB3300` -> `IsUseSupportSkillState` `0x20EDBCC`/`0x20F1AF0` and `CompareFindTargetStep` `0x20EEF2C`/`0x20F3338`) |
 | `0xB2B530..0xB2B620` | 240 B | same (`0xB2B098..0xB2B750`) | `trait_multi_unique` (13.04: 10-roll batch bitmask wrapper & Pass 1/Pass 2 filter + unconstrained fallback for `REQ_CHANGE_CREATURE_POTENTIAL` / `choose_potential_code_json`) |
-| `0xB2B620..0xB2B650` | 48 B | same (`0xB2B098..0xB2B750`; `0xB2B650..0xB2B750` free tail) | `merlin_auto_support` (14.01: awake-cooldown trampoline — saves `x8`/`x9`/`x10`/`x30`, resolves `IL2CPP_BASE_CACHE`, calls client RVA `0x1606428` `IsAwakeningSkill ? GetCurrentCoolTime : -1`; entered by the 3-word `bl` swap at `0xB2B3CC`) |
+| `0xB2B620..0xB2B650` | 48 B | same (`0xB2B098..0xB2B750`) | `merlin_auto_support` (14.01: awake-cooldown trampoline — saves `x8`/`x9`/`x10`/`x30`, resolves `IL2CPP_BASE_CACHE`, calls client RVA `0x1606428` `IsAwakeningSkill ? GetCurrentCoolTime : -1`; entered by the 3-word `bl` swap at `0xB2B3CC`) |
+| `0xB2B650..0xB2B750` | 256 B | same (`0xB2B098..0xB2B750`, remaining free tail) | `solo_story_rank_client` (15.02, always on: boot word `0xAB0118` -> 212-byte wrapper that calls friend-delete installer `0xB3D544`, then installs a 4-word absolute stub at client `0x1AB6690` `ScoreManager.CalculateFinalScoreGrade`; body zeroes `deadMemberCount` only for `0x121010`-`0x121012` and otherwise replays the four stock instructions, resuming at `0x1AB66A0`) |
 | `0xB301F8..0xB304D6` | 734 B | `itanium_demangle::AbstractManglingParser::parseEncoding` (`0xB301F8..0xB3101C`) | `dungeon_recom_info` (08.08: wraps the `handle_json_request` dispatch call `0x7DAED0`, scans the request for `"DUNGEON_RECOM_INFO"`, answers an empty `recom_list` without touching a `StateSnapshot`; the trailing bytes are cave-embedded literals) |
 | `0xB30538..0xB30990` | 1,112 B | same (`0xB301F8..0xB3101C`) | `merlin_auto_support` (14.02 bundled in 14.01: skills-before-cells — installer reached from the 14.01 installer tail (`ret` at `0xB2B244` -> `b 0xB30538`) installs a fifth 4-word absolute stub at client `0x1A35F68` (`CharactersAI::InitActing`, the `MoveEnableToTile` call site); the body promotes the Awakening rung (stock `IsEnableUsingSkill` + `EnableUseSkillToTarget`) and *Magic infusion* (support branch only) ahead of the cell move. 14.03 bundled in 14.01: `awaken_power` at `0xB3088C`, called from the 14.01 compare body, ranks allies by Awakening-skill damage through `SkillEffectTableManager::GetData` `0x202730C`) |
 | `0xB30990..0xB30B24` | 404 B | same (`0xB301F8..0xB3101C`) | `guild_raid_skill_turn_gate` (07.10: boot word `0xAB3374` -> per-turn gate at `Player$$ExecuteReservedLordSkill` `0x018E6FF0`; preserves `x0..x3`; state `{instance, turn, mask}` at `0xBE62C8..0xBE62D8`) |
@@ -104,6 +105,52 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB3BC10..0xB3C16C` | 1,372 B | `itanium_demangle::AbstractManglingParser::parseFunctionType` (`0xB3BC10..0xB3C220`; `0xB3C16C..0xB3C220` 180 B free tail) | `guild_raid_mercenary_gems` (07.14: boot word `0xAB3364` -> `0xB3BD7C` self-relocating dual installer + `0xB3BC10..0xB3BCBC` capture stub for `0x16041B4..0x16041C0` + `0xB3BCBC..0xB3BD3C` remap stub for `0x1EF0168` + `0xB3BD40..0xB3BD7C` replay buffers & idempotence flag) |
 | `0xB3C220..0xB3C638` | 1,048 B | `itanium_demangle::AbstractManglingParser::parseQualifiedType` | `summon_pool_completion` (`03.23`: bonus stub `0xB3C220`, normal stub `0xB3C2A0`, shared append routine `0xB3C320`, rotation wrapper `0xB3C3E4` + pair data at `0xB3C5C0`; fragments end at `0xB3C5E0`, 88 B tail reserved) |
 | `0xB3D5E0..0xB3D9FC` | 1,052 B | `itanium_demangle::FunctionType::printRight` free tail after `friend_delete_limit` (`0xB3D544..0xB3D5E0`) | `summon_pool_completion` (`03.23`: 24 x 16 B descriptors at `0xB3D5E0` + bonus weight array at `0xB3D760` + normal weight array at `0xB3D7C0`; 576 B used) |
+| `0xB2D984..0xB2E0F4` | 884 B | `itanium_demangle::AbstractManglingParser::parseTemplateParam` | `phamise_hard_hell` (`15.02`: 324 B of fallback lookup code; hooks at `0x8CEE88` reward lookup, `0x8CD6C4` installed-stage test and `0x981A44` first-reward lookup) |
+| `0xB3101C..0xB31400` | 996 B | `itanium_demangle::AbstractManglingParser::parseFunctionParam` | `phamise_hard_hell` (`15.02`: seven 140-byte Hard/Hell reward rows for Phamise stages 1-7, 980 B used) |
+| `0xB36EE4..0xB37258` | 884 B | `itanium_demangle::ClosureTypeName::printDeclarator` | `phamise_hard_hell` (`15.02`: two Hard/Hell reward rows for Phamise stage 8 + 16 x 24-byte first-clear rows, 664 B used; first-clear rows start at +280) |
+| `0xB39444..0xB3981C` | 984 B | `itanium_demangle::AbstractManglingParser::parseOperatorName` | `phamise_hard_hell` (`15.02`: seven 140-byte Hard/Hell reward rows for Phamise stages 2-8, 980 B used) |
+| `0xB3ED94..0xB3F0C4` | 816 B | `itanium_demangle::PointerType::printLeft` | `ark_hard_hell` (`16.01`, runtime fallbacks for Ark installed-stage acceptance, reward synthesis on a 140-byte RW scratch and 50-crystal first-clear lookup; 684 B standalone / 676 B when chained in front of the Phamise hooks) |
+
+### Sia campaign injection (15.02)
+
+The stock server keeps its 942-row `kFwtDungeonRewardRows` array (`0x71D900`, 140 B
+per row) and 916-row `fwt_first_reward_data::rows` array (`0x618910`, 24 B per
+row) untouched. The four demangler ranges above hold the 16 Phamise Hard/Hell
+reward rows, the 16 Hard/Hell first-clear rows, and the fallback lookup code.
+Three sites branch into that code only after the stock lookup/search misses:
+
+- `0x8CEE88` (`battle_reward_rule_for_cmd` lookup failure) -> `0xB2D984`; on a
+  Phamise extra ID the fallback reads row `dg_id` from the three row groups and
+  rejoins the normal row-copy path with `x10` at the row body.
+- `0x8CD6C4` (`is_installed_regular_dungeon_id` return path) -> `0xB2D9FC`; the
+  fallback accepts the 16 extra IDs and otherwise returns the stock Boolean.
+- `0x981A44` (`fwt_first_reward_data` miss path) -> `0xB2DA7C`; the fallback
+  copies a 24-byte first-clear row into the caller's output when matched.
+
+The code is 324 B and all four cave prefixes include their stock SHA-256. The
+client half lives in `core/sia_remediation.py`; its complete rule table and
+reference validation are in [SIA_REMEDIATION.md](SIA_REMEDIATION.md).
+
+### Ark Hard/Hell runtime fallbacks (16.01)
+
+`ark_hard_hell` uses one unused demangler range, `0xB3ED94..0xB3F0C4`
+(`PointerType::printLeft`, 816 B), for three branch-entered routines:
+installed-stage acceptance (`0x8CD6C4`), reward synthesis (`0x8CEE88`) and
+first-clear lookup (`0x981A44`).  The reward routine scans the existing
+942-row server stage table for the Normal row, copies its 140 bytes to RW
+scratch `0xBE6BC0..0xBE6C4C`, adds the Sia/Phamise EXP/mana/milestone-energy
+package, reduces the item weight and switches item-bearing stages to Balance
+Jade table 114, then rejoins the stock row-copy path.  The Normal row is read
+at request time, after every build-time table transform, so `campaign_xp`,
+`campaign_gold`, `no_equip_drops` and `gene_priority` apply to Ark Hard/Hell
+too.  If Feature 15.02 is enabled, the Ark dispatchers chain every non-Ark id
+to the existing Phamise code at `0xB2D984` / `0xB2D9FC` / `0xB2DA7C`.
+
+All cave prefixes and the scratch range are registered in
+`validate_cave_layout()`.  The generated cave bytes depend only on
+`XP_BONUS` (1 or 10) and whether Phamise chaining is active; the inspector
+accepts all four valid combinations.  Full behavior, routes, monster scaling
+and generated map details are in [ARK_REMEDIATION.md](ARK_REMEDIATION.md).
 
 ### Writable Scratch Slots
 
@@ -138,6 +185,11 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
   `guild_raid_mercenary_gems` (`07.14`) 128-entry × 16 B ring-buffer side table
   (`0xBE6338..0xBE6B38`, `{int64 synthetic_id, int64 original_equip_idx}`) plus
   monotonic 8-byte write cursor (`0xBE6B38..0xBE6B40`).
+- `0xBE6BC0..0xBE6C4C` (140 B, mapped RW tail of page `0xBE6000`, after the
+  `kitty_awakening_scratch` slot): `ark_hard_hell` (`16.01`) one-row
+  `FwtDungeonRewardRow` scratch.  The reward fallback fills it from the
+  transformed Normal row, applies the Sia package and the item-table switch,
+  and the stock copy path reads it within the same request.
 - `0xB3BD40..0xB3BD7C` (60 B inside `guild_raid_mercenary_gems` cave on single
   16 KB page `0xB38000`, temporarily flipped `PROT_READ|PROT_WRITE|PROT_EXEC`
   via `mprotect` PLT `0xB476D0` during boot installation and restored to
@@ -307,6 +359,25 @@ original bytes and both caves validate their SHA-256 before mutation;
 `equipment_tier_1` alongside the costume package slices, which they do not
 overlap.
 
+### Multi Extraction Expanded (03.32)
+
+`multi_extraction_expanded` reserves the 112-byte *Gap A* slice
+`0xB2A75C..0xB2A7CC` between the two `equipment_tier_upgrades` caves
+(`0xB2A700..0xB2A75C` and `0xB2A800..0xB2AB00`); the remaining 52 bytes
+`0xB2A7CC..0xB2A800` stay free. A branch scan of all 177,054 ARM64 branches
+in the binary found only stock edges inside the neighbouring caves, and the
+equipment-tier payloads do not branch into Gap A, so the three slices are
+disjoint. The installer hooks the common-exit boot word `0xAB32EC`
+(`mov x0, x21` -> `b 0xB2A75C`), reads the cached `libil2cpp.so` base from
+`0xBE3798`, and rewrites the two `EquipmentMenuGUI::BlockSelect` cap
+comparisons (client RVAs `0x1CE95F8` `cmp w28, #0x19` -> `#0x63` and
+`0x1CE9648` `cmp w23, #0x18` -> `#0x62`) through `patch_words` (`0xAB575C`),
+which verifies each expected word before writing and preserves `x19`-`x26`
+across the call. The cave replays the boot word and rejoins at `0xAB32F0`
+(`bl fclose`). Both the hook and the cave validate their original bytes
+(SHA-256 for the cave); `validate_cave_layout()` registers the slice as
+`multi_extraction_0`.
+
 ### Guild Raid Fire Support (07.06)
 
 `guild_raid_fire_support` reserves `0xB2ABC0..0xB2ACFC` (316 B) in the free
@@ -393,18 +464,37 @@ buffer while the read-only installer (`0xB3BD7C..0xB3C16C`) stays `RX`:
   the live window newest-to-oldest when `x1 < 0` and replaces `x1` with the
   stored original index on hit before replaying the 4 displaced prologue words.
 
-### Unlimited Friend Deletions (08.14)
+### Unlimited Friend Deletions (08.14) and Solo-Story Rank (15.02)
 
 `friend_delete_limit` reserves `0xB3D544..0xB3D5E0` (156 B) in the unused
 `itanium_demangle::FunctionType::printRight` body (1,208 B, demangler-only
-profile). The installer is entered from the second `patch_words` call of
-`patch_offline_convenience_flow` (`0xAB0118`, `bl 0xAB575C` -> `bl 0xB3D544`),
-replays the original helper call (preserving its `w0` for the caller), then
-rewrites client RVAs `0x1C3F904` (`cmp w0, #5` -> `#500`) and `0x1C40938`
-(`cmp w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER` (`0xAB575C`). No
-PC-relative addressing or literal loads in the body; the 2-entry
+profile). The second `patch_words` call of `patch_offline_convenience_flow`
+(`0xAB0118`, `bl 0xAB575C` -> `bl 0xB2B650`) now enters a 212-byte wrapper in
+the remaining `parseName` tail (`0xB2B650..0xB2B750`, 256 B reserved). The
+wrapper calls the friend-delete installer at `0xB3D544`, preserves its return
+value, loads the client base from `0xBE3798`, and installs the solo-story
+rank hook through `PATCH_IL2CPP_HELPER` (`0xAB575C`).
+
+The friend-delete installer saves the caller's argument registers, replays the
+original helper call (preserving its `w0` for the caller), then rewrites
+client RVAs `0x1C3F904` (`cmp w0, #5` -> `#500`) and `0x1C40938`
+(`cmp w20, #5` -> `#500`) through `PATCH_IL2CPP_HELPER`. No PC-relative
+addressing or literal loads in the body; the 2-entry
 `(rva, expected, replacement)` table follows the code at
 `0xB3D5C8..0xB3D5E0`.
+
+For the scripted Hella-only Sia 9-1 story battle, the wrapper writes a 16-byte
+trampoline (`ldr x16, #8; br x16; .quad body`) at client RVA `0x1AB6690`,
+validating the four stock words of
+`ScoreManager.CalculateFinalScoreGrade` first. The body checks
+`[DungeonManager.currentDungeonData + 0x10]`; for dungeon ids `0x121010`,
+`0x121011` and `0x121012` it sets `w6=0` instead of subtracting the hero count
+from the saved attack-team size. Every other stage runs the stock
+`sub w6, w20, w26`; both paths then replay the remaining three displaced
+instructions and resume at `0x1AB66A0`. The hook leaves turn thresholds,
+rewards, the server grade merge and all other stages unchanged. Unicorn tests
+in `tests/test_friend_delete_limit.py` cover both the wrapper chain and the
+body's 9-1/neighboring-id decision.
 
 ### Summon Pool Completion (03.23)
 

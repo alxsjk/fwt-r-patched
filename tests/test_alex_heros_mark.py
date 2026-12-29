@@ -152,7 +152,7 @@ def test_apply_alongside_battle_arena_save(
     result = apply_all_patches(
         so_bytes,
         dex_bytes,
-        PatchOptions(alex_heros_mark=True, battle_arena_save_fix=True),
+        PatchOptions(alex_heros_mark=True),
     )
     assert result.counts["alex_heros_mark"] == 8
     assert result.counts["battle_arena_save_fix"] == 1
@@ -164,7 +164,7 @@ def test_apply_alongside_battle_arena_save(
     again = apply_all_patches(
         result.so_bytes,
         dex_bytes,
-        PatchOptions(alex_heros_mark=True, battle_arena_save_fix=True, allow_unknown=True),
+        PatchOptions(alex_heros_mark=True, allow_unknown=True),
     )
     assert again.counts["alex_heros_mark"] == 0
     assert again.counts["battle_arena_save_fix"] == 0
@@ -199,11 +199,12 @@ def test_surgical_diff_only_declared_sites_and_caves(
     assert diffs <= allowed, "Hero's Mark changed bytes outside its declared sites"
     assert patched.so_bytes[offset(ALEX_MARK_CLIENT_INSTALL_SITE):
                             offset(ALEX_MARK_CLIENT_INSTALL_SITE) + 4] == install_bl
-    # The Arena late site keeps its stock word even though both features run.
+    # Battle Arena Save is a permanent fix, so both builds carry the same
+    # late-site hook and Hero's Mark must not overwrite it.
     assert patched.so_bytes[offset(BATTLE_ARENA_SAVE_LATE_SITE):
                             offset(BATTLE_ARENA_SAVE_LATE_SITE) + 4] == (
-        bytes(so_bytes[offset(BATTLE_ARENA_SAVE_LATE_SITE):
-                       offset(BATTLE_ARENA_SAVE_LATE_SITE) + 4])
+        bytes(base.so_bytes[offset(BATTLE_ARENA_SAVE_LATE_SITE):
+                            offset(BATTLE_ARENA_SAVE_LATE_SITE) + 4])
     )
 
 

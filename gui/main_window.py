@@ -651,7 +651,7 @@ class MainWindow(tk.Tk):
         self.var_kitty_rebalance = tk.BooleanVar(value=True)
         self.var_kitty_heros_mark = tk.BooleanVar(value=True)
         self.var_endorsi_reflect_duration = tk.BooleanVar(value=True)
-        self.var_hero_flat_rebalance = tk.BooleanVar(value=False)
+        self.var_hero_flat_rebalance = tk.BooleanVar(value=True)
         self.var_hp_percent_buff_caps = tk.BooleanVar(value=True)
         self.var_equipment_flat_rebalance = tk.BooleanVar(value=True)
         self.var_equipment_mastery_counter_rebalance = tk.BooleanVar(value=True)
@@ -661,8 +661,11 @@ class MainWindow(tk.Tk):
         self.var_transcend_4_5_star_26 = tk.BooleanVar(value=True)
         self.var_summon_pool_completion = tk.BooleanVar(value=True)
         self.var_tod_hell_six_star_sets = tk.BooleanVar(value=False)
-        self.var_set_ticket_whitelist = tk.BooleanVar(value=True)
         self.var_alchemy_points_half = tk.BooleanVar(value=True)
+        self.var_fast_inventory_expansion = tk.BooleanVar(value=True)
+        self.var_sia_difficulty_consistency = tk.BooleanVar(value=True)
+        self.var_phamise_hard_hell = tk.BooleanVar(value=True)
+        self.var_ark_hard_hell = tk.BooleanVar(value=True)
         self.var_mp_gem_bonus = tk.BooleanVar(value=False)
         self.var_awake_animation_clips = tk.BooleanVar(value=True)
         self.var_basic_skill_max = tk.BooleanVar(value=True)
@@ -679,7 +682,6 @@ class MainWindow(tk.Tk):
         self.var_campaign_shop_discount = tk.BooleanVar(value=True)
         self.var_mode_drops_x10 = tk.BooleanVar(value=True)
         self.var_devil_boost_x10 = tk.BooleanVar(value=True)
-        self.var_battle_arena_fix = tk.BooleanVar(value=True)
         self.var_guild_raid_mercenary = tk.BooleanVar(value=True)
         self.var_guild_raid_reward_x10 = tk.BooleanVar(value=True)
         self.var_energy_flask_x10 = tk.BooleanVar(value=True)
@@ -689,7 +691,6 @@ class MainWindow(tk.Tk):
         self.var_option_max_attributes = tk.BooleanVar(value=True)
         self.var_rune_box_random_type = tk.BooleanVar(value=True)
         self.var_rune_box_random_roll = tk.BooleanVar(value=True)
-        self.var_equipment_lock_fix = tk.BooleanVar(value=True)
         self.var_equipment_single_mod_stone = tk.BooleanVar(value=True)
         self.var_equipment_percent_options = tk.BooleanVar(value=True)
         self.var_equipment_upgrade_10_guarantee = tk.BooleanVar(value=True)
@@ -702,7 +703,6 @@ class MainWindow(tk.Tk):
         self.var_gold_cylinder_x10 = tk.BooleanVar(value=True)
         self.var_mana_cylinder_x10 = tk.BooleanVar(value=True)
         self.var_event_coin_x10 = tk.BooleanVar(value=True)
-        self.var_guild_raid_score_fix = tk.BooleanVar(value=True)
         self.var_guild_raid_fire_support = tk.BooleanVar(value=True)
         self.var_guild_raid_skills_max = tk.BooleanVar(value=True)
         self.var_guild_raid_boss_no_counter = tk.BooleanVar(value=True)
@@ -710,14 +710,12 @@ class MainWindow(tk.Tk):
         self.var_guild_raid_boss_no_immunities = tk.BooleanVar(value=True)
         self.var_guild_raid_boss_no_resist = tk.BooleanVar(value=True)
         self.var_guild_raid_protection_persist = tk.BooleanVar(value=True)
-        self.var_guild_raid_skill_turn_gate = tk.BooleanVar(value=True)
-        self.var_guild_raid_mercenary_gems = tk.BooleanVar(value=True)
         self.var_guild_raid_set_buffs = tk.BooleanVar(value=True)
         self.var_single_black_hammer = tk.BooleanVar(value=True)
         self.var_equipment_tier_upgrades = tk.BooleanVar(value=True)
+        self.var_multi_extraction_expanded = tk.BooleanVar(value=True)
         self.var_single_gem_fang = tk.BooleanVar(value=True)
         self.var_upgrade_no_fail_above_20 = tk.BooleanVar(value=True)
-        self.var_battle_arena_save_fix = tk.BooleanVar(value=True)
         self.var_sacred_lands_restore = tk.BooleanVar(value=True)
         self.var_coocoo_exp_x2 = tk.BooleanVar(value=True)
         self.var_coocoo_level_x2 = tk.BooleanVar(value=True)
@@ -779,7 +777,7 @@ class MainWindow(tk.Tk):
             (self.var_kitty_rebalance, "Kitty Skills 1-3, Passive & Lava Terrain Rebalance", "Adds Lava terrain advantage; S1 135-200% (Sione range, 3x3 AoE); S2 160-200% + face-away then 5-tile push + Stun; S3 200-250% + 60-100% DoT + 20-40% Weaken; Passive +0.5-5% Atk/enemy, +1-10% Atk on Lava terrain, 2-20% MAX HP heal every turn"),
             (self.var_kitty_heros_mark, "Kitty's Hero's Mark — Molten Core", "Based on MoMo's mark: >=2 Lava heroes grant party +10% ATK & +10% Final Skill Power; at Lv10 all of Kitty's skills turn affected tiles into Lava"),
             (self.var_endorsi_reflect_duration, "Endorsi Skill 2 Reflect Duration (2 turns)", "Compressed Shield's 37.5% Damage Reflection lasts 2 turns instead of 1 (the 80% Charming debuff on the same skill also lasts 2 turns)"),
-            (self.var_hero_flat_rebalance, "Hero Flat-Attribute Rebalance (opt-in)", "Rescales flat skill bonuses for 53 heroes while keeping enemy skills unchanged (13.08)"),
+            (self.var_hero_flat_rebalance, "Hero Flat-Attribute Rebalance", "Rescales flat skill bonuses for 53 heroes while keeping enemy skills unchanged (13.08)"),
             (self.var_hp_percent_buff_caps, "HP-Percent Buff Caps (Attack ×25, Defense ×2)", "Raises the %HP Attack/Defense buff caps with the flat-attribute rule: Lucas Skill 2 / Valkyrie Attack 15,000→375,000, Pink Bean / Dojin / set Attack 10,000→250,000, Valkyrie Defense 5,000→10,000, set Defense 6,000→12,000 (bosses keep the stock caps)"),
             (self.var_equipment_flat_rebalance, "Equipment Set Flat-Attribute Rebalance (issue #21)", "Rescales every equipment set flat bonus with the issue #21 multipliers (Attack ×25, HP ×28, Defense/Crit/Dodge ×2, Hit ×1.5, MP and MP regen ×3, Final Power ×50) times the star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00) and rounds each value and stacking cap up to the next multiple of 50 (Flat MP and MP regen use the next multiple of 10): 378 set effect rows and 32 caps in the 8 locales, with 5 clones so sets sharing a row keep their own tier (03.18)"),
             (self.var_equipment_mastery_counter_rebalance, "Equipment Set Mastery & Counter-Attack Rebalance (issue #23)", "Rescales the remaining flat set bonuses with ×2 times the star factor (3★/4★ 0.60, 5★ 0.75, 6★ 1.00), rounded up to the next multiple of 50: Mastery, Counter-attack rate and Counter-attack damage, 27 rows in 19 sets + 1 cap across the 8 locales (03.19)"),
@@ -792,14 +790,29 @@ class MainWindow(tk.Tk):
             (self.var_tod_hell_six_star_sets, "Tower-of-Dawn 6★ Rotation Sets (opt-in)", "Adds the three Tower-of-Dawn-exclusive ★★6 sets (5505 Oblivious Past, 5506 Progressive Present, 5507 Changing Future) to the six-star rotation catalogue (58 -> 60 pairs). These sets belong to the Tower-of-Dawn selection ticket and are not meant to be summonable, so this option is off by default, requires Server Summon Pool Completion and is NOT included in --all (03.24)"),
             (self.var_mp_gem_bonus, "MP Gem Bonus (Max MP from MP gems)", "Hooks StatContainer.GetMaxMPBonusConstant so MP gems grant their Max MP bonus for all heroes and Guild Raid mercenaries (opt-in; not included in --all)"),
             (
-                self.var_set_ticket_whitelist,
-                "Set Tickets Redeem Every Listed Set",
-                "Forces the server helper fwt_equip_select_entry_enabled (0xA3FB60) to accept the chosen ticket/set pair, so the selection tickets redeem every set their client list shows. Its compiled whitelist only knew the stock rows of the stock lists 10001-10013, which is why claiming a set that 03.20/03.22 added to a ticket (the sets with no other source in the game) answered invalid_selection and only sets the player already owned went through; a selection that does not expand into equipment is still refused (03.28)",
-            ),
-            (
                 self.var_alchemy_points_half,
                 "Alchemy Recycle Points Halved",
                 "Halves the alchemy points a recycled equipment yields (kBase at 0x674E48 and the set-piece kBonus at 0x674F68, floor-halved), so a recycling batch returns half the alchemy rewards. With Recycling Grants 6-star Equipment (03.01) every one of those rewards is a 6-star piece, so eight recycled 6-star pieces fell back to about five; halved they return about two (03.29)",
+            ),
+            (
+                self.var_fast_inventory_expansion,
+                "Fast Inventory Expansion (+100 slots for 100 crystals)",
+                "Grants +100 inventory slots per purchase for 100 crystals up to the stock caps: Equipment 1,000, Monster 600, Rune 200, Friend 500. Raises the existing server purchase paths from their stock small steps to a uniform 100-slot step; Rune stays capped at stock 200 (03.30)",
+            ),
+            (
+                self.var_sia_difficulty_consistency,
+                "Sia Difficulty Consistency (rewards, CP and levels)",
+                "Normalizes Hard/Hell on all eight completed Sia islands: Hard +3000 creature EXP / +10 player EXP, Hell +5000 / +20, mana x2, stage 4/8 energy x2, first clear 50 crystals; recommended CP is 2.5x Normal on Hard and 3.0x Normal on Hell, monster levels are Normal+250 (Hard) / Normal+500 (Hell), Geumhwa's stage 2 Hell extra creature is removed and its empty Hell stage 3 is rebuilt from Hard (15.01)",
+            ),
+            (
+                self.var_phamise_hard_hell,
+                "Phamise (Island 9): Hard/Hell",
+                "Keeps the solo Hella story stage 9-1 at its stock strength and generates the 16 Hard/Hell stages, 132 monster rows, 16 client map bundles, 16 routes, 16 mission rows, 16 reward rows and 16 first-clear rows using the Geumhwa difficulty curve (HP x1.8, AP x1.2, level +250 per step on stages 9-2..9-8) and the Balance Jade item table 114 (15.02)",
+            ),
+            (
+                self.var_ark_hard_hell,
+                "Ark (First Continent): Hard/Hell",
+                "Adds Normal/Hard/Hell to the first continent (11 combat regions, 123 stages): 246 dungeon rows, 246 routes, difficulty mission rows, rewards with the Sia package and 50-crystal first clears. Existing stock Hard/Hell maps keep their layouts; the 45 missing bundles reuse the Normal map with Hard/Hell monster ids; enemy levels and HP/AP rates follow the Sia curve, and recommended CP is 2.5x Normal on Hard and 3.0x Normal on Hell (16.01)",
             ),
             (self.var_awake_animation_clips, "Alex & Sione Simplified Awake Animations", "Injects short donor Awake animations (Dominic_Skill3 -> Paladin_Skill3; Dojin_Skill3 -> Scione_Skill3) into character bundles so slot 16 plays a body+weapon animation during Awake"),
             (self.var_basic_skill_max, "Basic Skill One-Click Max Upgrade", "Advances basic skills 1-4 toward Lv. 10 in one click using one gene type per request (own genes first, then perfect genes; Awakening skill stays +1)"),
@@ -816,7 +829,6 @@ class MainWindow(tk.Tk):
             (self.var_campaign_shop_discount, "90% Campaign Shop Discount", "90% discount across campaign shops (Honor, Ancient Coins, Guild Raid, Unknown Paradise, and Friend Shop)"),
             (self.var_mode_drops_x10, "10x Mode Drops", "10x drops across 6 game modes (Unknown Paradise, Battle of Honor, Dimension Breakthrough, Pit of Nephthys, Sky Library, Lost Island). Dimension genes are guaranteed and x10; Battle of Honor rank points are fixed at 100 on victory."),
             (self.var_devil_boost_x10, "10x Devil's Soul EXP Boost", "When a Devil's Soul is used in EXP synthesis, the native 2x EXP bonus becomes 20x"),
-            (self.var_battle_arena_fix, "Battle Arena Team Save Fix", "Fixes Battle Arena/PvP team saving: compacts the client's eight members (four pairs) to the four team leaders for REQ_REGISTER_PVP and SET_DEFENSE_TEAM_PVP, plus the week-state and empty-slot fixes"),
             (self.var_guild_raid_mercenary, "Guild Raid Self-Mercenary", "Uses today's configured hero with their equipment; falls back to the selected guild member if no valid hero is configured"),
             (self.var_guild_raid_reward_x10, "Guild Raid Reward x10", "Multiplies the Guild Raid daily and weekly rank reward mails (item 150001, gold and the secondary reward) by 10"),
             (self.var_energy_flask_x10, "Energy Flask x10 Stamina", "The Energy Flask awards 1000 stamina instead of 100 on each collection (windows unchanged)"),
@@ -828,7 +840,6 @@ class MainWindow(tk.Tk):
             (self.var_limit_break_cost_tenth, "Awake: 90% Cheaper Limit Break", "Creature transcend above level 70 charges a tenth of the gold and evolution items"),
             (self.var_limit_break_cost_fixed, "Awake: Fixed Limit Break Cost", "Every hero limit break costs a flat 1,000,000 gold and 100 Balance Jade, so the price no longer grows with the level (overrides the 90% discount)"),
             (self.var_soulgear_enchant_always, "Soulgear: Enchant Always Succeeds", "The gold-paid soulgear enchant skips its 84.75%..6% roll (the upgrade path has no roll)"),
-            (self.var_equipment_lock_fix, "Equipment: Locks Hold on the First Roll", "The option handler re-rolled the whole set before reading lock_list, so a locked line came back with a fresh value; with this on the locked lines survive"),
             (self.var_equipment_single_mod_stone, "Equipment: 1 Modification Stone", "Every attribute re-roll costs one Modification Stone, even with two or three locked lines (the stock formula charges 2 and 4)"),
             (self.var_equipment_percent_options, "Equipment: Percentage Options Only", "Removes the flat option rows (+100 Crit, +50 HP) from the roll; only percentage attributes (+10% Crit Rate, +2% HP) are drawn"),
             (self.var_equipment_upgrade_10_guarantee, "+10 Upgrade Always Succeeds", "Makes the +9 to +10 equipment upgrade succeed on the first attempt; +21..+26 keep their own option"),
@@ -839,7 +850,6 @@ class MainWindow(tk.Tk):
             (self.var_gold_cylinder_x10, "Gold Cylinder x10 Gold", "The Gold Cylinder yields ten times the gold per collection (the tool's own level XP also scales)"),
             (self.var_mana_cylinder_x10, "Mana Stone Compactor x10 Mana", "The Mana Stone Compactor yields ten times the mana per charge (the tool's own level XP also scales)"),
             (self.var_event_coin_x10, "10x Campaign Event Coin Drop", "Multiplies event coin battle rewards by 10x in map stages"),
-            (self.var_guild_raid_score_fix, "Guild Raid 64-bit Scores (>2.5B)", "Fixes the start-response overflow so Guild Raid records above 2.5B can load and settle"),
             (
                 self.var_guild_raid_fire_support,
                 "Guild Raid Fire Support (100% HP + Minion Auto-Cast)",
@@ -876,25 +886,15 @@ class MainWindow(tk.Tk):
                 "Keeps the Absolute Protection shield active for every hit on protected allies until its turn expiry, instead of only the first hit per ally",
             ),
             (
-                self.var_guild_raid_skill_turn_gate,
-                "Guild Raid Lord Skills Auto-Cast Once per Turn",
-                "Auto-casts Guild Shelling, Absolute Protection and Combat Support at most once per raid turn while reserved; Fire Support keeps its minion gate",
-            ),
-            (
-                self.var_guild_raid_mercenary_gems,
-                "Guild Raid Mercenary Gem Bridge",
-                "Captures cloned mercenary synthetic negative equip_idx values and remaps them in InventoryGemsManager.GetBonusAttributes so socketed gems apply",
-            ),
-            (
                 self.var_guild_raid_set_buffs,
                 "Guild Raid Set Buffs (Hail to the Lord! & Peace of Mind)",
                 "Hail to the Lord!: 2pc grants 5% Final Skill Power; 3pc grants 8,000 Attack and 10% Guild Raid score. Peace of Mind: 2pc ignores 30,000 enemy Defense; 3pc keeps +2 turns and adds 40% reflection. Both remain Dark Fortress-only",
             ),
             (self.var_single_black_hammer, "Single Black Hammer (+16..+26)", "Uses one black hammer per transcendence attempt instead of scaling 1, 2, 3..."),
             (self.var_equipment_tier_upgrades, "One Hammer per Equipment Tier", "One hammer advances equipment to +15, +20 or +26, depending on its current tier"),
+            (self.var_multi_extraction_expanded, "Multi Extraction Expanded (4★/5★ + Unique/Legendary, Cap 99)", "Adds 4-star and 5-star grade filter rows and all five quality rows (Normal, Rare, Epic, Unique, Legendary) to the Multi Extraction popup and raises the batch limit from 25 to 99 items; locked equipment stays excluded"),
             (self.var_single_gem_fang, "Single Dragon Fang Opens All 3 Gem Slots", "Uses one Dragon Fang to open all 3 gem slots on an equipment at once while keeping existing gems (also relaxes the client-side 2/3-fang inventory gate)"),
             (self.var_upgrade_no_fail_above_20, "No Upgrade Failure Above +20", "Makes +21..+26 equipment upgrades always succeed, so no insurance card is needed"),
-            (self.var_battle_arena_save_fix, "Battle Arena Save Button (Client Hook)", "Client runtime hook applied after the AppSealing/covault finalization; makes the Battle Arena team Save button work"),
             (self.var_sacred_lands_restore, "Restore Sacred Lands Set", "Fixes the Sacred Lands (Support, slot IV) client grade and adds it back to the ★4 set selection tickets and rotation"),
             (self.var_coocoo_exp_x2, "Coocoo EXP x2 Always", "Always applies the x2 EXP bonus when leveling heroes with coocoo experience items"),
             (self.var_coocoo_level_x2, "Coocoo Level x2", "Doubles the coocoo levels dropped by all 30 Coocoo Garden / Pit of Nephthys stages (final stage 220 -> 440)"),
@@ -1890,8 +1890,11 @@ class MainWindow(tk.Tk):
             transcend_4_5_star_26=self.var_transcend_4_5_star_26.get(),
             summon_pool_completion=self.var_summon_pool_completion.get(),
             tod_hell_six_star_sets=self.var_tod_hell_six_star_sets.get(),
-            set_ticket_whitelist=self.var_set_ticket_whitelist.get(),
             alchemy_points_half=self.var_alchemy_points_half.get(),
+            fast_inventory_expansion=self.var_fast_inventory_expansion.get(),
+            sia_difficulty_consistency=self.var_sia_difficulty_consistency.get(),
+            phamise_hard_hell=self.var_phamise_hard_hell.get(),
+            ark_hard_hell=self.var_ark_hard_hell.get(),
             kitty_heros_mark=self.var_kitty_heros_mark.get(),
             mp_gem_bonus=self.var_mp_gem_bonus.get(),
             awake_animation_clips=self.var_awake_animation_clips.get(),
@@ -1915,7 +1918,6 @@ class MainWindow(tk.Tk):
             campaign_shop_discount=self.var_campaign_shop_discount.get(),
             mode_drops_x10=self.var_mode_drops_x10.get(),
             devil_boost_x10=self.var_devil_boost_x10.get(),
-            battle_arena_fix=self.var_battle_arena_fix.get(),
             guild_raid_mercenary=self.var_guild_raid_mercenary.get(),
             guild_raid_reward_x10=self.var_guild_raid_reward_x10.get(),
             energy_flask_x10=self.var_energy_flask_x10.get(),
@@ -1925,7 +1927,6 @@ class MainWindow(tk.Tk):
             option_max_attributes=self.var_option_max_attributes.get(),
             rune_box_random_type=self.var_rune_box_random_type.get(),
             rune_box_random_roll=self.var_rune_box_random_roll.get(),
-            equipment_lock_fix=self.var_equipment_lock_fix.get(),
             equipment_single_mod_stone=self.var_equipment_single_mod_stone.get(),
             equipment_percent_options=self.var_equipment_percent_options.get(),
             equipment_upgrade_10_guarantee=(
@@ -1940,7 +1941,6 @@ class MainWindow(tk.Tk):
             gold_cylinder_x10=self.var_gold_cylinder_x10.get(),
             mana_cylinder_x10=self.var_mana_cylinder_x10.get(),
             event_coin_x10=self.var_event_coin_x10.get(),
-            guild_raid_score_fix=self.var_guild_raid_score_fix.get(),
             guild_raid_fire_support=self.var_guild_raid_fire_support.get(),
             guild_raid_skills_max=self.var_guild_raid_skills_max.get(),
             guild_raid_boss_no_counter=self.var_guild_raid_boss_no_counter.get(),
@@ -1948,14 +1948,12 @@ class MainWindow(tk.Tk):
             guild_raid_boss_no_immunities=self.var_guild_raid_boss_no_immunities.get(),
             guild_raid_boss_no_resist=self.var_guild_raid_boss_no_resist.get(),
             guild_raid_protection_persist=self.var_guild_raid_protection_persist.get(),
-            guild_raid_skill_turn_gate=self.var_guild_raid_skill_turn_gate.get(),
-            guild_raid_mercenary_gems=self.var_guild_raid_mercenary_gems.get(),
             guild_raid_set_buffs=self.var_guild_raid_set_buffs.get(),
             single_black_hammer=self.var_single_black_hammer.get(),
             equipment_tier_upgrades=self.var_equipment_tier_upgrades.get(),
+            multi_extraction_expanded=self.var_multi_extraction_expanded.get(),
             single_gem_fang=self.var_single_gem_fang.get(),
             upgrade_no_fail_above_20=self.var_upgrade_no_fail_above_20.get(),
-            battle_arena_save_fix=self.var_battle_arena_save_fix.get(),
             sacred_lands_restore=self.var_sacred_lands_restore.get(),
             coocoo_exp_x2=self.var_coocoo_exp_x2.get(),
             coocoo_level_x2=self.var_coocoo_level_x2.get(),
@@ -2257,4 +2255,3 @@ class MainWindow(tk.Tk):
             self.lbl_footer.config(text="Processing... Please wait (do not close the window).", fg=ACCENT_AMBER)
         else:
             self.lbl_footer.config(text="Ready.", fg=TEXT_MUTED)
-
