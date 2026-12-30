@@ -57,7 +57,7 @@ PASSIVE_TOOLTIP = (
     "allies within [00D4FF]2[FFFFFF] tiles of Lucas. Lucas gains [41FF3A]{1}%"
     "[FFFFFF] HP (max 40%) and [41FF3A]{2}%[FFFFFF] Attack (max 40%) per "
     "Infected unit on the map. With 3 or more Infected units, enemies within "
-    "[00D4FF]1[FFFFFF] tile lose [FF0000]25%[FFFFFF] Defense.@A-0-1@2-3@3-3"
+    "[00D4FF]1[FFFFFF] tile lose [FF0000]25%[FFFFFF] Defense.@A-0-1@3-3@4-3"
 )
 SKILL1_TOOLTIP = (
     "Bites the target for [FF0000]{0}%[FFFFFF] of Attack as damage and "
@@ -77,8 +77,8 @@ SKILL2_TOOLTIP_CAPPED = SKILL2_TOOLTIP.replace("15,000", "375,000")
 SKILL3_TOOLTIP = (
     "Deals [FF0000]{0}%[FFFFFF] of Attack to every enemy in the area, "
     "infects every enemy and ally in the area, and reduces the Defense of "
-    "Infected enemies. With 4 or more Infected units on the map, ignores "
-    "[FF0000]5,000[FFFFFF] Defense.@4-3"
+    "all enemies in the area. With 4 or more Infected units on the map, "
+    "ignores [FF0000]5,000[FFFFFF] Defense.@4-3"
 )
 
 
@@ -117,6 +117,9 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         _preconValue2=INFECTION_MARK_EFF,
     )
 
+    dot = _unique(rows, path, "_skillEffectId", 17174625, "Lucas S2 DoT")
+    dot["_effectTarget"] = 3
+
     hp_buff = _unique(rows, path, "_skillEffectId", LUCAS_PASSIVE_HP_RATE_EFF, "Lucas passive HP buff")
     hp_buff["_maxParameterValue"] = _f32(0.40)
 
@@ -125,9 +128,10 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
 
     def_down = _unique(rows, path, "_skillEffectId", DONOR_DR_DOWN_CONST_EFF, "Lucas S3 def down")
     def_down.update(
-        _precondition=98,
-        _preconValue=_f32(1.0),
-        _preconValue2=INFECTION_MARK_EFF,
+        _effectTarget=3,
+        _precondition=255,
+        _preconValue=_f32(-1.0),
+        _preconValue2=-1,
     )
 
     for eid, base, factor in (
@@ -225,9 +229,9 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
         _skillEffectRange=2,
         _skillEffectRangeType=10,
         _effect01=24580368,
-        _effect02=LUCAS_PASSIVE_HP_RATE_EFF,
-        _effect03=LUCAS_PASSIVE_ATK_RATE_EFF,
-        _effect04=LUCAS_PASSIVE_DEF_LINK_EFF,
+        _effect02=LUCAS_PASSIVE_DEF_LINK_EFF,
+        _effect03=LUCAS_PASSIVE_HP_RATE_EFF,
+        _effect04=LUCAS_PASSIVE_ATK_RATE_EFF,
         _tooltip=PASSIVE_TOOLTIP,
     )
     helper = _unique(rows, path, "_skillId", LUCAS_SKILL_HELPER, "Lucas helper")
@@ -384,7 +388,9 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or by_id[37163009].get("_preconValue2") != INFECTION_MARK_EFF
                 or by_id[LUCAS_PASSIVE_HP_RATE_EFF].get("_maxParameterValue") != _f32(0.40)
                 or by_id[SOULGEAR_ZOMBIE_EFF].get("_preconValue") != _f32(5.0)
-                or by_id[DONOR_DR_DOWN_CONST_EFF].get("_precondition") != 98
+                or by_id[17174625].get("_effectTarget") != 3
+                or by_id[DONOR_DR_DOWN_CONST_EFF].get("_precondition") != 255
+                or by_id[DONOR_DR_DOWN_CONST_EFF].get("_effectTarget") != 3
                 or dmg1.get("_effectValue") != _f32(SKILL1_DAMAGE_BASE)
                 or dmg1.get("_effectValueFactor") != _f32(SKILL1_DAMAGE_FACTOR)
                 or dmg2.get("_effectValue") != _f32(SKILL2_DAMAGE_BASE)
@@ -429,8 +435,10 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or p.get("_skillRangeType") != 10
                 or p.get("_skillEffectRange") != 2
                 or p.get("_skillEffectRangeType") != 10
-                or p.get("_effect03") != LUCAS_PASSIVE_ATK_RATE_EFF
-                or p.get("_effect04") != LUCAS_PASSIVE_DEF_LINK_EFF
+                or p.get("_effect01") != 24580368
+                or p.get("_effect02") != LUCAS_PASSIVE_DEF_LINK_EFF
+                or p.get("_effect03") != LUCAS_PASSIVE_HP_RATE_EFF
+                or p.get("_effect04") != LUCAS_PASSIVE_ATK_RATE_EFF
                 or p.get("_tooltip") != PASSIVE_TOOLTIP
                 or helper.get("_skillTarget") != 6
                 or helper.get("_range") != 2

@@ -17,9 +17,9 @@ from core.datatable_io import read_source as _read_source
 from core.elf_mapping import read_load_segments, translate_vaddr
 from core.kitty_heros_mark import KITTY_MARK_SERVER_CAVE_VADDR
 from core.lucas_common import (
-    DONOR_DR_DOWN_CONST_EFF,
     DONOR_FSP_BUFF_EFF,
     DONOR_MARK_SOULGEAR_ID,
+    DONOR_SET_IGNORE_DEF_EFF,
     LUCAS_MARK_ICON,
     LUCAS_MARK_ICON_FOLDER,
     LUCAS_MARK_NAME,
@@ -42,7 +42,8 @@ MARK_CR = 0.02
 LUCAS_SET_TOOLTIP = (
     "If there are at least [00D4FF]2[FFFFFF] Balance-type Heroes in the party, "
     "increases Final Skill Power for all allies by [41FF3A]10%[FFFFFF] and "
-    "reduces all enemies' Defense by [FF0000]4,000[FFFFFF]."
+    "lets all allies ignore [FF0000]4,000[FFFFFF] of enemies' Defense when "
+    "attacking."
 )
 
 LUCAS_MARK_SERVER_CAVE_VADDR = 0xB2E880
@@ -260,24 +261,24 @@ def _mutate_set_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str,
         _effectIcon="B_SkillIcon_68",
         _effectString="Increase Final Skill Power",
     )
-    def_donors = [r for r in rows if r.get("_skillEffectId") == DONOR_DR_DOWN_CONST_EFF]
+    def_donors = [r for r in rows if r.get("_skillEffectId") == DONOR_SET_IGNORE_DEF_EFF]
     if len(def_donors) != 1:
-        raise ValueError(f"Missing defense-down donor in {path}")
+        raise ValueError(f"Missing set defense-ignore donor in {path}")
     def_down = copy.deepcopy(def_donors[0])
     def_down.update(
         _skillEffectId=LUCAS_SET_EFFECT_DEF_DOWN_ID,
-        _effectName="Defense Down 4,000 (Set)",
-        _skillEffectType=33,
-        _effectTarget=3,
-        _precondition=255,
-        _preconValue=_f32(-1.0),
+        _effectName="Ignore Enemy Defense 4,000 (Set)",
+        _skillEffectType=36,
+        _effectTarget=2,
+        _precondition=125,
+        _preconValue=_f32(2.0),
         _preconValue2=-1,
-        _parameterKind=3,
+        _parameterKind=255,
         _effectValueType=4,
-        _effectValue=_f32(-0.40),
+        _effectValue=_f32(0.40),
         _effectValueFactor=_f32(0.0),
-        _skillAffectedType=4,
-        _effectString="Weaken Defense",
+        _skillAffectedType=3,
+        _effectString="Ignore Defense",
     )
     rows.extend((fsp, def_down))
     return rows
@@ -481,11 +482,13 @@ def inspect_lucas_heros_mark_assets(archive: zipfile.ZipFile) -> bool:
                 or fsp.get("_preconValue") != _f32(2.0)
                 or fsp.get("_effectValue") != _f32(0.10)
                 or fsp.get("_effectTarget") != 2
-                or def_down.get("_skillEffectType") != 33
-                or def_down.get("_effectTarget") != 3
-                or def_down.get("_precondition") != 255
+                or def_down.get("_skillEffectType") != 36
+                or def_down.get("_effectTarget") != 2
+                or def_down.get("_precondition") != 125
+                or def_down.get("_preconValue") != _f32(2.0)
                 or def_down.get("_effectValueType") != 4
-                or def_down.get("_effectValue") != _f32(-0.40)
+                or def_down.get("_effectValue") != _f32(0.40)
+                or def_down.get("_skillAffectedType") != 3
             ):
                 return False
     if not all(v == 8 for v in counts.values()):

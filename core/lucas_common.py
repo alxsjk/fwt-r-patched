@@ -65,6 +65,7 @@ DONOR_FSP_UTILITY_EFF = 23531795
 DONOR_DAMAGE_TAKEN_EFF = 154144903
 DONOR_IGNORE_DEF_EFF = 22351875
 DONOR_FSP_BUFF_EFF = 23662608  # 2+ Balance party: +10% Final Skill Power (precondition 125)
+DONOR_SET_IGNORE_DEF_EFF = 156242072  # Noble Kin 2pc: IgnoreDefenceRateBuff 3,000
 DONOR_MARK_SOULGEAR_ID = 302465296
 
 # Rebirth donor (Paper-type, Blue Awakening Stone 2228277, 160 stones).

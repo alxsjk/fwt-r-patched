@@ -15,6 +15,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **Lucas's Hero's Mark — Kraaagrr? (`12.15`, `--lucas-heros-mark`, included in `--all`, issue #13)**: adds mark `soulgearId 0x13071110` (group `20566`, set `30066`) with +380 Attack / +2% CR, Skill 2 overlap boosts (+1.5%→+15% damage and +0.5%→+5% max-HP Attack buff at Lv1–10), and a set effect granting +10% Final Skill Power to all allies and −4,000 Defense to all enemies when the party has 2+ Balance heroes. Server kIds validation stubs use cave `0xB2E880..0xB2E920`, chained after Kitty/Sione/Alex. The mark icon is Woryeong's Awakening skill icon (`SkillIcon_Woryeong_00`), repacked into a renamed `UI_Icon_Markofhero_Lucas_01` mark bundle including the NGUI sprite name; the Awakening skill uses the same icon.
 
 ### Fixed
+- **Lucas post-release test fixes (rebuild #5)**:
+  - Skill 2 DoT (`17174625`) is now pinned to Enemy targets, so infected allies only receive the Ally buff and Infection marker and never suffer damage over time.
+  - Skill 3 Defense-down (`20189256`) no longer requires the target to be Infected; every enemy in the Skill 3 area now receives the Defense reduction, with the tooltip updated accordingly.
+  - Passive Defense-down helper link moved from slot 4 to slot 2 (slots 1/2 = links, slots 3/4 = HP/Attack) so the 1-tile helper `1050391` executes reliably; tooltip value tokens updated to `@A-0-1@3-3@4-3`.
+  - Hero's Mark set Defense reduction now uses the native set-effect party `IgnoreDefenceRateBuff` (`SkillEffectType 36`, 0.40 = 4,000 Defense ignore) under condition 125, which applies to all party attacks and stacks with the Skill 3 and Passive Defense reductions; the old enemy-target `SkillEffectType 33` row did not execute from a set-skill passive.
 - **Lucas issue #13 build-79 follow-up fixes**:
   - Skill 1 description was blank because its tooltip had an orphan `{1}` placeholder without a mapping token; it now maps `{0}` damage and `{1}` turns with `@4-3@0-1`, and all four Lucas tooltips show the corrected 2,000/5,000 flat Defense ignore values.
   - Skill 3 range/AoE now copies Woryeong Skill 2 `(4,13)/(4,19)` instead of Woryeong Skill 3 `(2,10)/(2,10)`; Damage and Attack values scale from Lv1 floors to the requested max at Lv10.
