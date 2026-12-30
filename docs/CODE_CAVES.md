@@ -88,6 +88,10 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB323EC..0xB329B8` | 1,484 B | `itanium_demangle::AbstractManglingParser::parseUnresolvedName(bool)` (`0xB323EC..0xB329D8`, 32 B free tail) | `story_skip_button` (`01.11`: boot word `0xAB3368` -> `0xB326FC` self-relocating installer + replay buffers/flag `0xB323EC..0xB32430` + hooks for `DialogGUI.OpenDialogueWindow` `0x1787194`, `ScenarioSkipButton.OnSkipSceneButtonPressed + 0x60` `0x1AB1970`, and `SubSceneDialogueMgr.OnCloseDialogEvent` `0x1D24104`; RW scratch `0xBE6B48..0xBE6B58`) |
 | `0xB2D2F8..0xB2D8D8` | 1,504 B | `itanium_demangle::AbstractManglingParser` (`0xB2D2F8..0xB2D8D8`, page `0xB2C000`) | `kitty_awakening_native` (`12.09`: Kitty 5★→6★ rebirth/backwalk/skill ID/cost stubs + client cave `0xB2D520..0xB2D8D8` (943/952 B in `--all`) chained on `0xAB3378`: `SkillContainer::get_animationType` `0x2022FA0`, `HandleInputState::CastingAction` `0x1885DBC`, `GameRule::IsCastableSkillWithCoopPlay` `0x15D946C` (S2 Coop despite Push), and `GameRule::CheckDirectionFactorCondition` `0x15D91CC` (S2 Direction Bonus indicator); RW scratch `0xBE6B58..0xBE6BB8`) |
 | `0xB2E0F4..0xB2E630` | 1,340 B | `itanium_demangle::AbstractManglingParser` (`0xB2E0F4..0xB2E630`, page `0xB2C000`) | `kitty_heros_mark` (`12.11`: 5 × 32 B `kIds` stubs `0xB2E0F4..0xB2E194` + post-Covault installer at `0xAB32FC` -> `0xB2E198..0xB2E620` (1,160 B used, 16 B free) hooking `Character::TakeSkill` `0x1F06D10` (Lv10 Lava `ChangeTileType`, counterattack skip via `CastPowerInfo.attackType == 3`, and own-tile Lava for Skills 2–3 via `ICharacterAsset::get_tile` + temporary `_skillEffectRange=0/_skillEffectRangeType=9`) and `GameRule::CalculateDirectionFactor` `0x15E8EE0` (S2 guaranteed back-attack multiplier)) |
+| `0xB2E630..0xB2E880` | 592 B | `itanium_demangle` family (multiple dead symbols, page `0xB2C000`) | `lucas_awakening_native` (`12.13`: 256 B rebirth stub `0xB2E630`, 3 × 64 B backwalk stubs `0xB2E730`, 48 B ID stub `0xB2E7F0`, 48 B cost stub `0xB2E820`, 44 B candidate cost row `0xB2E850`; RW scratch `0xBE6C50..0xBE6CB0`) |
+| `0xB2E880..0xB2E920` | 160 B | `itanium_demangle::ForwardTemplateReference::hasFunctionSlow` / `getSyntaxNode` / `printLeft` (page `0xB2C000`) | `lucas_heros_mark` (`12.15`: 5 × 32 B `kIds` stubs chained after Kitty/Sione/Alex) |
+| `0xB2E920..0xB2E9E0` | 192 B | `itanium_demangle::ForwardTemplateReference` dead tail (`0xB2E920..0xB2EA8C`, page `0xB2C000`) | `tower_ranking_delay` (`17.01`: 88 B Tower of Heaven Sunday-UTC stub + 104 B Tower of Dawn last-UTC-month-day stub; entered from three patched `top_ranking_opponents()` calls `0x9384B8`, `0x94F5EC`, `0x9508B8`; `0x950948` is left stock) |
+| `0xB29B74..0xB29CEC` | 376 B | `itanium_demangle::AbstractManglingParser::parseEncoding` dead tail after `daily_reset_battle_fix` (`0xB292E8..0xB29D74`) | `tower_weekly_reset` (`17.02`: `tower_week_event_filter` at `0xB29B74` and `tower_stamp_and_upsert` at `0xB29C14`; hooks `0x939770`, `0x935EE8`, `0x833FB8`) |
 | `0xB33314..0xB33624` | 784 B | `itanium_demangle::NewExpr::printLeft` (`0xB33314..0xB3384C`) | `campaign_gold` (gold/gene/mana), `recycle_completion_ticket` (+ tail), `event_coin`, `expedition_x10`, `dimension_x10`, `patch_flags`, `guild_raid_client`, `guild_raid_sentinel` |
 | `0xB33634..0xB33724` | 240 B | same (shared exclusive slot) | `battle_arena_save` (`0xB33634..0xB3367C`) + `single_gem_fang_client` (`0xB3367C..0xB336C8`) + `guild_raid_mercenary_client` (`0xB336D8..0xB33724`) |
 | `0xB33724..0xB3384C` | 296 B | same | `campaign_gold` (items at `0xB33734`), `dimension_gene_x10`, `recycle_reward_flag`, `gem_mining_x10`, `honor_points_x2`; `0xB337B4..0xB33800` is the One Modification Stone client cave (0x4C); `0xB33724..0xB33734` (16 B) and `0xB33800..0xB33820` (32 B) are free |
@@ -190,8 +194,11 @@ and generated map details are in [ARK_REMEDIATION.md](ARK_REMEDIATION.md).
   `FwtDungeonRewardRow` scratch.  The reward fallback fills it from the
   transformed Normal row, applies the Sia package and the item-table switch,
   and the stock copy path reads it within the same request.
-  **Margin warning:** only 948 bytes remain before the 4 KB page end
-  `0xBE7000` (`0xBE6C4C..0xBE7000`); `validate_cave_layout()` now rejects any
+- `0xBE6C50..0xBE6CB0` (96 B, mapped RW tail of page `0xBE6000`, after the
+  `ark_hard_hell` scratch): `lucas_awakening` (`12.13`) rebirth-rule row
+  scratch (`0x130715 -> 0x130716`), matching the Kitty/Alex scratch layout.
+  **Margin warning:** only 848 bytes remain before the 4 KB page end
+  `0xBE7000` (`0xBE6CB0..0xBE7000`); `validate_cave_layout()` now rejects any
   scratch range crossing `0xBE7000`, because 4 KB kernels map only up to that
   boundary (16 KB kernels map to `0xBE8000`).  Any further allocation must
   extend `PT_LOAD.p_memsz` (and keep `alex_awakening`'s `== 0xBE6268` guard

@@ -3173,6 +3173,54 @@ def _patch_resources_zip_file(
             except Exception as exc:
                 failures.append(f"Kitty Hero's Mark resources: {exc}")
 
+        if options.lucas_awakening:
+            from core.lucas_awakening_assets import prepare_lucas_awakening_assets
+
+            try:
+                lucas_assets = prepare_lucas_awakening_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(lucas_assets)
+                if log_fn:
+                    log_fn(f"Prepared Lucas Awakening in {len(lucas_assets)} resource tables")
+            except Exception as exc:
+                failures.append(f"Lucas Awakening resources: {exc}")
+
+        if options.lucas_rebalance:
+            from core.lucas_rebalance import prepare_lucas_rebalance_assets
+
+            try:
+                lucas_rebal = prepare_lucas_rebalance_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(lucas_rebal)
+                if log_fn:
+                    log_fn(f"Prepared Lucas Rebalance in {len(lucas_rebal)} resource tables")
+            except Exception as exc:
+                failures.append(f"Lucas Rebalance resources: {exc}")
+
+        if options.lucas_heros_mark:
+            from core.lucas_heros_mark import (
+                build_lucas_mark_icon_bundle,
+                prepare_lucas_heros_mark_assets,
+            )
+
+            try:
+                lucas_mark = prepare_lucas_heros_mark_assets(
+                    archive,
+                    existing_replacements=replacements,
+                )
+                replacements.update(lucas_mark)
+                icon_path, icon_bytes = build_lucas_mark_icon_bundle(archive)
+                archive_additions[icon_path] = icon_bytes
+                if log_fn:
+                    log_fn(f"Prepared Lucas's Hero's Mark in {len(lucas_mark)} resource tables")
+                    log_fn(f"Lucas Hero's Mark icon addition: {icon_path}")
+            except Exception as exc:
+                failures.append(f"Lucas Hero's Mark resources: {exc}")
+
         if options.awake_animation_clips:
             from core.awake_animation_clips import prepare_awake_animation_assets
 

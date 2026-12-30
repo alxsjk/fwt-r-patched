@@ -209,6 +209,8 @@ def build_patch_options_from_args(
         campaign_xp=(args.all or args.campaign_xp),
         no_equip_drops=(args.all or args.no_equip_drops),
         equipment_maze_drops=(args.all or args.equipment_maze_drops),
+        tower_ranking_delay=(args.all or args.tower_ranking_delay),
+        tower_weekly_reset=(args.all or args.tower_weekly_reset),
         gene_priority=(args.all or args.gene_priority),
         summon_rates=summon_70_20_10,
         summon_rates_50_30_20=summon_50_30_20,
@@ -232,6 +234,9 @@ def build_patch_options_from_args(
         sione_rebalance=(args.all or args.sione_rebalance),
         kitty_awakening=(args.all or args.kitty_awakening),
         kitty_rebalance=(args.all or args.kitty_rebalance),
+        lucas_awakening=(args.all or args.lucas_awakening),
+        lucas_rebalance=(args.all or args.lucas_rebalance),
+        lucas_heros_mark=(args.all or args.lucas_heros_mark),
         endorsi_reflect_duration=(args.all or args.endorsi_reflect_duration),
         hero_flat_rebalance=resolve_feature_enabled(args, "hero_flat_rebalance"),
         hp_percent_buff_caps=(args.all or args.hp_percent_buff_caps),
@@ -731,6 +736,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Equipment Maze 1-10 drops only equipment, from the full star-tier pool (every piece of the tier, hero-exclusive sets excluded) via the embedded equipreward table (03.27)",
     )
+    parser.add_argument(
+        "--tower-ranking-delay",
+        action="store_true",
+        help="Hide the Tower of Heaven and Tower of Dawn bot rankings until the last day of the week/month (UTC): Tower of Heaven bots appear on Sunday, Tower of Dawn bots on the last day of the month (17.01, included in --all)",
+    )
+    parser.add_argument(
+        "--tower-weekly-reset",
+        action="store_true",
+        help="Reset Tower of Heaven floor clears every Monday 00:00 UTC so floor 1 is enterable again each week (17.02, included in --all)",
+    )
     parser.add_argument("--gene-priority", action="store_true", help="Enable Hero Gene Drop Priority")
     summon = parser.add_mutually_exclusive_group()
     summon.add_argument("--summon-rates", action="store_true", help="Enable 70/20/10 Summon Rates (70%% 4*, 20%% 5*, 10%% 6*)")
@@ -778,6 +793,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--transcend-4-5-star-26", action="store_true", help="Allow 4-star and 5-star equipment to transcend from +15 to +26 by raising transcendtable _transcendMax to 16 and cloning the 594 6-star +16..+26 transcendenchant rows at stock 60%%/75%% scaling (1,188 added rows) (03.31)")
     parser.add_argument("--kitty-rebalance", action="store_true", help="Rebalance Kitty Skills 1-3, Passive (+0.5%%-5%% Atk/enemy, +1%%-10%% on Lava terrain, 2%%-20%% MAX HP heal every turn) and add Lava terrain advantage")
     parser.add_argument("--kitty-heros-mark", action="store_true", help="Give Kitty a Hero's Mark (Molten Core): >=2 Lava party +10%% ATK & +10%% Final Skill Power; Lv10 turns all Kitty skills' tiles into Lava")
+    parser.add_argument("--lucas-awakening", action="store_true", help="Enable Lucas's original Awakening (Waaagaaarrrrr, Paper/Blue stones, 6-star stat growth)")
+    parser.add_argument("--lucas-rebalance", action="store_true", help="Rebalance Lucas Skills 1-3 and Passive (160%%/180%%/205%% damage, 450%% Awakening, ally infection, party max-HP Attack buff, defense ignore and +40%% damage taken)")
+    parser.add_argument("--lucas-heros-mark", action="store_true", help="Give Lucas a Hero's Mark (Kraaagrr?): Skill 2 +1.5%%-15%% damage and +0.5%%-5%% max-HP Attack buff; >=2 Balance party +10%% Final Skill Power")
     parser.add_argument("--mp-gem-bonus", action="store_true", help="Enable Max MP bonus from MP gems via StatContainer.GetMaxMPBonusConstant client hook (opt-in; not included in --all)")
     parser.add_argument("--awake-animation-clips", action="store_true", help="Inject donor simplified Awake animations (Paladin_Skill3 / Scione_Skill3 / AndroidGirl_Skill3) for Alex, Sione and Kitty")
     parser.add_argument("--basic-skill-max", action="store_true", help="Basic skills 1-4 advance toward Lv. 10 in one click using one gene type per request")

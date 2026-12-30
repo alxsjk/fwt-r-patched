@@ -1,0 +1,284 @@
+"""Unit and reference-integration checks for issue #13 (Lucas features)."""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from core import lucas_awakening as lucas_native
+from core import lucas_awakening_assets as lucas_awake_assets
+from core import lucas_heros_mark as lucas_mark
+from core import lucas_rebalance as lucas_rebalance
+from core.lucas_common import (
+    INFECTION_MARK_EFF,
+    LUCAS_AWAKE_DMG_EFF,
+    LUCAS_AWAKE_FSP_EFF,
+    LUCAS_AWAKE_SKILL_ID,
+    LUCAS_AWAKE_TAKEN_EFF,
+    LUCAS_MARK_SET_GROUP_ID,
+    LUCAS_MARK_SKILL_GROUP_ID,
+    LUCAS_PASSIVE_ATK_RATE_EFF,
+    LUCAS_PASSIVE_DEF_DOWN_EFF,
+    LUCAS_PASSIVE_HP_RATE_EFF,
+    LUCAS_S1_IGNORE_DEF_EFF,
+    LUCAS_S3_IGNORE_DEF_EFF,
+    LUCAS_SET_EFFECT_FSP_ID,
+    LUCAS_SET_SKILL_ID,
+    LUCAS_SKILL1,
+    LUCAS_SKILL2,
+    LUCAS_SKILL3,
+    LUCAS_SKILL_HELPER,
+    LUCAS_SKILL_PASSIVE,
+    SOULGEAR_ZOMBIE_EFF,
+)
+
+
+def _effect(eid: int, etype: int = 0) -> dict:
+    return {
+        "_skillEffectId": eid,
+        "_effectName": "donor",
+        "_skillEffectType": etype,
+        "_effectTarget": 0,
+        "_precondition": 255,
+        "_preconValue": -1.0,
+        "_preconValue2": -1,
+        "_linkSkillType": 255,
+        "_linkSkillId": -1,
+        "_parameterKind": 255,
+        "_effectValueType": 1,
+        "_effectValue": 1.0,
+        "_effectValueFactor": 0.0,
+        "_maxParameterValue": -1.0,
+        "_effectChance": -1.0,
+        "_effectChanceFactor": -1.0,
+        "_skillAffectedType": 3,
+        "_panelType": 1,
+        "_effectDuplicate": 255,
+        "_effectOverlap": 1,
+        "_effectIcon": "-1",
+        "_effectFxPrefab": "-1",
+        "_dispelAllow": 255,
+        "_effectString": "-1",
+    }
+
+
+def _skill(sid: int) -> dict:
+    return {
+        "_skillId": sid,
+        "_skillName": "donor",
+        "_creatureName": "Lucas",
+        "_skillType": 0,
+        "_skillTarget": 0,
+        "_range": 1,
+        "_skillRangeType": 1,
+        "_skillEffectRange": 1,
+        "_skillEffectRangeType": 10,
+        "_effect01": -1,
+        "_effect02": -1,
+        "_effect03": -1,
+        "_effect04": -1,
+        "_cooltime": 0,
+        "_useParameterKind": 0,
+        "_useParameter": 0,
+        "_turnStart": 0,
+        "_turnEnd": 0,
+        "_tooltip": "donor",
+    }
+
+
+def test_lucas_awakening_skill_mutator_adds_woryeong_clone() -> None:
+    rows = [
+        _skill(1050949),
+        _skill(1050385),
+    ]
+    rows[0]["_skillName"] = "Woryeong Awake"
+    lucas_awake_assets._mutate_skill(rows, "base")
+    row = next(r for r in rows if r["_skillId"] == LUCAS_AWAKE_SKILL_ID)
+    assert row["_skillTarget"] == 6
+    assert row["_range"] == 3
+    assert row["_skillRangeType"] == 9
+    assert row["_cooltime"] == 3
+    assert row["_useParameterKind"] == 5
+    assert row["_effect01"] == INFECTION_MARK_EFF
+    assert row["_effect02"] == LUCAS_AWAKE_FSP_EFF
+    assert row["_effect03"] == LUCAS_AWAKE_TAKEN_EFF
+    assert row["_effect04"] == LUCAS_AWAKE_DMG_EFF
+    assert row["_creatureName"] == "Lucas"
+    assert row["_iconName"] == "SkillIcon_Woryeong_00"
+
+
+def test_lucas_awakening_effects_mutator_adds_awakening_rows() -> None:
+    rows = [
+        _effect(16848468),
+        _effect(INFECTION_MARK_EFF, 130),
+        _effect(23531795, 66),
+        _effect(154144903, 142),
+    ]
+    lucas_awake_assets._mutate_effects(rows, "base")
+    by_id = {r["_skillEffectId"]: r for r in rows}
+    assert by_id[LUCAS_AWAKE_DMG_EFF]["_effectValue"] == pytest.approx(4.5)
+    assert by_id[LUCAS_AWAKE_DMG_EFF]["_effectTarget"] == 3
+    assert by_id[INFECTION_MARK_EFF]["_effectTarget"] == 0
+    assert by_id[LUCAS_AWAKE_FSP_EFF]["_precondition"] == 150
+    assert by_id[LUCAS_AWAKE_FSP_EFF]["_preconValue"] == pytest.approx(4.0)
+    assert by_id[LUCAS_AWAKE_FSP_EFF]["_effectValue"] == pytest.approx(1.0)
+    assert by_id[LUCAS_AWAKE_TAKEN_EFF]["_effectValue"] == pytest.approx(0.4)
+    assert by_id[LUCAS_AWAKE_TAKEN_EFF]["_effectTarget"] == 3
+
+
+def test_lucas_rebalance_effects_mutator() -> None:
+    rows = [
+        _effect(37163009, 138),
+        _effect(LUCAS_PASSIVE_HP_RATE_EFF, 87),
+        _effect(SOULGEAR_ZOMBIE_EFF, 148),
+        _effect(20189256, 33),
+        _effect(16848466),
+        _effect(16848467),
+        _effect(16848468),
+        _effect(22351875, 54),
+        _effect(INFECTION_MARK_EFF, 130),
+        _effect(22614168, 58),
+    ]
+    lucas_rebalance._mutate_effects(rows, "base")
+    by_id = {r["_skillEffectId"]: r for r in rows}
+    assert by_id[37163009]["_effectTarget"] == 2
+    assert by_id[37163009]["_precondition"] == 150
+    assert by_id[37163009]["_preconValue"] == pytest.approx(3.0)
+    assert by_id[37163009]["_preconValue2"] == INFECTION_MARK_EFF
+    assert by_id[LUCAS_PASSIVE_HP_RATE_EFF]["_maxParameterValue"] == pytest.approx(0.4)
+    assert by_id[SOULGEAR_ZOMBIE_EFF]["_preconValue"] == pytest.approx(5.0)
+    assert by_id[20189256]["_precondition"] == 98
+    assert by_id[16848466]["_effectValue"] == pytest.approx(1.60)
+    assert by_id[16848467]["_effectValue"] == pytest.approx(1.80)
+    assert by_id[16848468]["_effectValue"] == pytest.approx(2.05)
+    assert by_id[INFECTION_MARK_EFF]["_effectTarget"] == 0
+    assert by_id[LUCAS_S1_IGNORE_DEF_EFF]["_effectValue"] == pytest.approx(0.20)
+    assert by_id[LUCAS_S3_IGNORE_DEF_EFF]["_effectValue"] == pytest.approx(0.50)
+    assert by_id[LUCAS_PASSIVE_ATK_RATE_EFF]["_skillEffectType"] == 58
+    assert by_id[LUCAS_PASSIVE_ATK_RATE_EFF]["_effectValue"] == pytest.approx(0.04)
+    assert by_id[LUCAS_PASSIVE_ATK_RATE_EFF]["_maxParameterValue"] == pytest.approx(0.40)
+    assert by_id[LUCAS_PASSIVE_DEF_DOWN_EFF]["_effectValue"] == pytest.approx(-0.25)
+    assert by_id[LUCAS_PASSIVE_DEF_DOWN_EFF]["_preconValue"] == pytest.approx(3.0)
+
+
+def test_lucas_rebalance_skills_mutator() -> None:
+    rows = [_skill(sid) for sid in (
+        LUCAS_SKILL_PASSIVE, LUCAS_SKILL1, LUCAS_SKILL2, LUCAS_SKILL3, LUCAS_SKILL_HELPER
+    )]
+    lucas_rebalance._mutate_skills(rows, "base")
+    by_id = {r["_skillId"]: r for r in rows}
+    assert by_id[LUCAS_SKILL_PASSIVE]["_range"] == 2
+    assert by_id[LUCAS_SKILL_PASSIVE]["_skillRangeType"] == 10
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect03"] == LUCAS_PASSIVE_ATK_RATE_EFF
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == LUCAS_PASSIVE_DEF_DOWN_EFF
+    assert by_id[LUCAS_SKILL_HELPER]["_skillTarget"] == 6
+    assert by_id[LUCAS_SKILL_HELPER]["_effect01"] == INFECTION_MARK_EFF
+    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == -1
+    assert by_id[LUCAS_SKILL1]["_skillRangeType"] == 1
+    assert by_id[LUCAS_SKILL1]["_effect02"] == INFECTION_MARK_EFF
+    assert by_id[LUCAS_SKILL1]["_effect03"] == LUCAS_S1_IGNORE_DEF_EFF
+    assert by_id[LUCAS_SKILL1]["_effect04"] == 16848466
+    assert by_id[LUCAS_SKILL2]["_skillTarget"] == 6
+    assert by_id[LUCAS_SKILL2]["_effect03"] == INFECTION_MARK_EFF
+    assert by_id[LUCAS_SKILL3]["_skillTarget"] == 6
+    assert by_id[LUCAS_SKILL3]["_effect02"] == INFECTION_MARK_EFF
+    assert by_id[LUCAS_SKILL3]["_effect03"] == LUCAS_S3_IGNORE_DEF_EFF
+
+
+def test_lucas_heros_mark_overlap_and_set_effect() -> None:
+    template = {
+        "_groupId": 4405,
+        "_equipLevel": 1,
+        "_skillId": 1050388,
+        "_range": 0,
+        "_effectRange": 0,
+        "_effectChance": 0.0,
+        "_turnEnd": 0,
+        "_useParameter": 0,
+        "_effect01ExtravalueType": 255,
+        "_effect01Extravalue": 0.0,
+        "_effect01ExtraSkilleffectId": -1,
+        "_effect02ExtravalueType": 255,
+        "_effect02Extravalue": 0.0,
+        "_effect02ExtraSkilleffectId": -1,
+        "_effect03ExtravalueType": 255,
+        "_effect03Extravalue": 0.0,
+        "_effect03ExtraSkilleffectId": -1,
+        "_effect04ExtravalueType": 1,
+        "_effect04Extravalue": 0.1,
+        "_effect04ExtraSkilleffectId": -1,
+        "_desEquip": "",
+        "_desSwitch": 255,
+        "_desSkilldata": "-1",
+    }
+    rows = [copy.deepcopy(template)]
+    lucas_mark._mutate_overlap(rows, "base")
+    added = [r for r in rows if r["_groupId"] == LUCAS_MARK_SKILL_GROUP_ID]
+    assert len(added) == 10
+    by_level = {r["_equipLevel"]: r for r in added}
+    assert all(r["_skillId"] == LUCAS_SKILL2 for r in added)
+    assert by_level[10]["_effect04Extravalue"] == pytest.approx(0.15)
+    assert by_level[10]["_effect02Extravalue"] == pytest.approx(0.05)
+    assert by_level[1]["_effect04ExtravalueType"] == 1
+    assert by_level[1]["_effect02ExtravalueType"] == 1
+
+    effect_rows = [_effect(23667812, 68)]
+    lucas_mark._mutate_set_effects(effect_rows, "base")
+    mark_fx = next(r for r in effect_rows if r["_skillEffectId"] == LUCAS_SET_EFFECT_FSP_ID)
+    assert mark_fx["_precondition"] == 19
+    assert mark_fx["_preconValue"] == pytest.approx(2.0)
+    assert mark_fx["_effectValue"] == pytest.approx(0.10)
+    assert mark_fx["_effectTarget"] == 2
+    assert LUCAS_MARK_SET_GROUP_ID == 30066
+    assert LUCAS_SET_SKILL_ID == 11557013
+    assert lucas_mark.LUCAS_MARK_ICON == "UI_Icon_Markofhero_Lucas_01"
+    assert lucas_mark.LUCAS_MARK_ICON_PATH.endswith(
+        "ui_icon_markofhero_lucas_01.unity3d"
+    )
+
+
+def test_lucas_native_stub_sizes() -> None:
+    assert len(lucas_native._rebirth_stub(None)) == 196
+    assert len(lucas_native._backwalk_cave((0xA360E8, 0x8C3BE0, 0xA11F50))) == 192
+    assert len(lucas_native._id_stub(0x8C39D4)) == 32
+    assert len(lucas_native._cost_stub(0x800E10)) == 36
+    assert len(lucas_native._cost_row()) == 44
+    assert lucas_native.LUCAS_NATIVE_CAVE_END <= lucas_mark.LUCAS_MARK_SERVER_CAVE_VADDR
+    assert lucas_mark.LUCAS_MARK_SERVER_CAVE_VADDR + lucas_mark.LUCAS_MARK_SERVER_CAVE_SIZE <= 0xB2EA8C
+
+
+def test_lucas_heros_mark_stub_size_and_id() -> None:
+    stub = lucas_mark._lucas_stub("x8", 0x7EBDEC, 0x800000, lucas_mark.LUCAS_MARK_SERVER_CAVE_VADDR)
+    assert len(stub) == 32
+
+
+@pytest.mark.integration
+def test_lucas_native_reference_and_chaining(reference_buffers: tuple[bytes, bytes]) -> None:
+    so, _dex = reference_buffers
+    from core.alex_awakening import apply_alex_awakening, inspect_alex_awakening_native
+    from core.kitty_awakening import apply_kitty_awakening, inspect_kitty_awakening
+    from core.kitty_heros_mark import apply_kitty_heros_mark_native, inspect_kitty_heros_mark_native
+    from core.sione_awakening import apply_sione_awakening, inspect_sione_awakening
+    from core.sione_heros_mark import apply_sione_heros_mark_native, inspect_sione_heros_mark_native
+
+    alone = lucas_native.apply_lucas_awakening_native(so, so)
+    assert lucas_native.inspect_lucas_awakening_native(alone)
+    assert lucas_native.apply_lucas_awakening_native(so, alone) == alone
+
+    cur = apply_sione_heros_mark_native(so, so)
+    cur = apply_kitty_heros_mark_native(so, cur)
+    cur = lucas_mark.apply_lucas_heros_mark_native(so, cur)
+    assert inspect_sione_heros_mark_native(cur)
+    assert inspect_kitty_heros_mark_native(cur)
+    assert lucas_mark.inspect_lucas_heros_mark_native(cur)
+    assert lucas_mark.apply_lucas_heros_mark_native(so, cur) == cur
+
+    cur = apply_alex_awakening(so, cur)
+    cur = apply_sione_awakening(so, cur)
+    cur = apply_kitty_awakening(so, cur)
+    cur = lucas_native.apply_lucas_awakening_native(so, cur)
+    assert inspect_alex_awakening_native(cur)
+    assert inspect_sione_awakening(cur)
+    assert inspect_kitty_awakening(cur)
+    assert lucas_native.inspect_lucas_awakening_native(cur)

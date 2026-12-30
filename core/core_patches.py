@@ -2232,6 +2232,8 @@ EXPECTED_PATCH_COUNTS = {
     # 10 Equipment Maze stage rows + 5,610 equipreward rows for the five tier
     # pools (core.equipment_maze_drops.EXPECTED_MAZE_DROPS_CHANGES).
     "equipment_maze_drops": 5620,
+    "tower_ranking_delay": 3,
+    "tower_weekly_reset": 3,
     "campaign_xp": 381,
     "campaign_gold": 381,
     "campaign_shop_discount": 104,
@@ -2274,6 +2276,8 @@ EXPECTED_PATCH_COUNTS = {
     "sione_heros_mark": 5,
     "kitty_awakening": 1,
     "kitty_heros_mark": 6,
+    "lucas_awakening": 1,
+    "lucas_heros_mark": 5,
     "awake_animation_clips": 1,
     "basic_skill_max": 1,
     "rune_reveal": 1,
@@ -2396,6 +2400,8 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "gene_priority",
     "no_equip_drops",
     "equipment_maze_drops",
+    "tower_ranking_delay",
+    "tower_weekly_reset",
     "campaign_xp",
     "campaign_gold",
     "campaign_shop_discount",
@@ -2453,6 +2459,8 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "alex_heros_mark",
     "sione_heros_mark",
     "kitty_heros_mark",
+    "lucas_awakening",
+    "lucas_heros_mark",
     "mp_gem_bonus",
     "dev_log_dispatch",
     "dev_build_marker",
@@ -2632,6 +2640,8 @@ class PatchOptions:
     campaign_xp: bool = False        # 10x Campaign XP
     no_equip_drops: bool = False     # Remove equipment from stage drop pools
     equipment_maze_drops: bool = False  # Equipment Maze 1-10 drops only equipment (full tier pool, 03.27)
+    tower_ranking_delay: bool = False  # Tower of Heaven/Dawn bots join ranking only on last day of period (17.01)
+    tower_weekly_reset: bool = False  # Tower of Heaven clears reset every Monday 00:00 UTC (17.02)
     gene_priority: bool = False      # Hero Gene Priority
     summon_rates: bool = False       # 70/20/10 Equipment Summon Rates (70% 4★, 20% 5★, 10% 6★)
     summon_rates_50_30_20: bool = False  # 50/30/20 Equipment Summon Rates (50% 4★, 30% 5★, 20% 6★)
@@ -2655,6 +2665,8 @@ class PatchOptions:
     sione_rebalance: bool = False  # Sione Passive 30k Atk stack & Poison terrain (12.05)
     kitty_awakening: bool = False  # Original Kitty Awakening and "Overdrive Cannonball" (12.09)
     kitty_rebalance: bool = False  # Kitty Skills 1-3, Passive & Lava terrain rebalance (12.10)
+    lucas_awakening: bool = False  # Original Lucas Awakening and "Waaagaaarrrrr" (12.13)
+    lucas_rebalance: bool = False  # Lucas Skills 1-3 and Passive rebalance (12.14)
     endorsi_reflect_duration: bool = False  # Endorsi Skill 2 reflect lasts 2 turns (12.12)
     costume_packages_all: bool = False  # One copy of each eligible owned costume
     equipment_tier_upgrades: bool = False  # One hammer completes each tier
@@ -2724,6 +2736,7 @@ class PatchOptions:
     alex_heros_mark: bool = False  # Alex's Hero's Mark "The Unbroken Lance" (12.03)
     sione_heros_mark: bool = False  # Sione's Hero's Mark "Black Bride Book" (12.06)
     kitty_heros_mark: bool = False  # Kitty's Hero's Mark "Molten Core" + Lv10 Lava hook (12.11)
+    lucas_heros_mark: bool = False  # Lucas's Hero's Mark "Kraaagrr?" (12.15)
     mp_gem_bonus: bool = False  # MP gems grant Max MP bonus via StatContainer hook (12.07, opt-in)
     awake_animation_clips: bool = False  # Inject donor _Skill3 Awake clips for Alex & Sione (12.08)
     basic_skill_max: bool = False  # Basic skills 1-4 one-click max upgrade toward Lv. 10 (13.06)
@@ -3998,6 +4011,10 @@ def validate_cave_layout() -> None:
     common_ranges.append(("sione_heros_mark_server", 0xB30B24, 0xB30BC4))
     common_ranges.append(("kitty_awakening_native", 0xB2D2F8, 0xB2D8D8))
     common_ranges.append(("kitty_heros_mark", 0xB2E0F4, 0xB2E630))
+    common_ranges.append(("lucas_awakening_native", 0xB2E630, 0xB2E880))
+    common_ranges.append(("lucas_heros_mark_server", 0xB2E880, 0xB2E920))
+    common_ranges.append(("tower_ranking_delay", 0xB2E920, 0xB2E9E0))
+    common_ranges.append(("tower_weekly_reset", 0xB29B74, 0xB29CEC))
     common_ranges.append(("equipment_guaranteed_10", 0xB35DE4, 0xB36080))
     common_ranges.append(("rune_max_upgrade", 0xB36080, 0xB360A0))
     common_ranges.append(("rune_guaranteed_15", 0xB360A0, 0xB36100))
@@ -4334,6 +4351,7 @@ def validate_cave_layout() -> None:
             STORY_SKIP_BUTTON_SCRATCH_VADDR + STORY_SKIP_BUTTON_SCRATCH_SIZE,
         ),
         ("kitty_awakening_scratch", 0xBE6B58, 0xBE6BB8),
+        ("lucas_awakening_scratch", 0xBE6C50, 0xBE6CB0),
         (
             "ark_hard_hell_reward_row_scratch",
             ARK_HARD_HELL_SCRATCH_VADDR,
@@ -8176,6 +8194,8 @@ def validate_patch_options(options: PatchOptions) -> None:
 
     reference_only_flags = (
         "basic_skill_max",
+        "tower_ranking_delay",
+        "tower_weekly_reset",
         "equipment_guaranteed_10",
         "rune_reveal",
         "rune_max_upgrade",
@@ -8395,6 +8415,16 @@ def apply_all_patches(
         from core.equipment_maze_drops import apply_equipment_maze_drops
 
         record("equipment_maze_drops", apply_equipment_maze_drops(so_buf))
+
+    if options.tower_ranking_delay:
+        from core.tower_ranking_delay import apply_tower_ranking_delay
+
+        record("tower_ranking_delay", apply_tower_ranking_delay(so_buf))
+
+    if options.tower_weekly_reset:
+        from core.tower_weekly_reset import apply_tower_weekly_reset
+
+        record("tower_weekly_reset", apply_tower_weekly_reset(so_buf))
 
     if options.gene_priority:
         record("gene_priority", apply_gene_priority(so_buf))
@@ -8778,6 +8808,8 @@ def apply_all_patches(
         "costume_upgrade_max",
         "sione_heros_mark",
         "kitty_heros_mark",
+        "lucas_heros_mark",
+        "lucas_awakening",
     )
     for dev_key, dev_value in apply_dev_instrumentation(
         so_buf,
@@ -8815,6 +8847,12 @@ def apply_all_patches(
         updated_so = apply_kitty_heros_mark_native(so_bytes, patched_so)
         record("kitty_heros_mark", 0 if updated_so == patched_so else 6)
         patched_so = updated_so
+    if options.lucas_heros_mark:
+        from core.lucas_heros_mark import apply_lucas_heros_mark_native
+
+        updated_so = apply_lucas_heros_mark_native(so_bytes, patched_so)
+        record("lucas_heros_mark", 0 if updated_so == patched_so else 5)
+        patched_so = updated_so
     if options.alex_awakening:
         from core.alex_awakening import apply_alex_awakening
 
@@ -8842,6 +8880,12 @@ def apply_all_patches(
             use_skill3_anim=options.awake_animation_clips,
         )
         record("kitty_awakening", 1)
+    if options.lucas_awakening:
+        from core.lucas_awakening import apply_lucas_awakening_native
+
+        updated_so = apply_lucas_awakening_native(so_bytes, patched_so)
+        record("lucas_awakening", 0 if updated_so == patched_so else 1)
+        patched_so = updated_so
     if options.awake_animation_clips:
         from core.awake_animation_clips import apply_awake_animation_so
 

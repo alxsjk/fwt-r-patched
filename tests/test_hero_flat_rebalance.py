@@ -86,7 +86,7 @@ def test_isolated_skill_graph_and_repack(reference_apk: Path, tmp_path: Path):
                     sid = original[slot]
                     if sid != patched[slot]:
                         assert dict(skills[patched[slot]], _skillId=sid) == stock[sid]
-            assert shared == 68
+            assert shared == 67
             for row in old[2]:
                 eid = row["_skillEffectId"]
                 if eid not in flat.HERO_ONLY:

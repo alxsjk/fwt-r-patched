@@ -21,7 +21,9 @@ The patched server and client tables apply the same package:
 | First clear, crystals | 50 | 50 |
 
 Recommended combat power scales from the island's Normal `_combatpower`:
-Hard is 2.5× Normal and Hell is 3.0× Normal (rounded half-up). Monster levels
+Hard is 1.25× Normal and Hell is 1.5× Normal (rounded half-up), matching the
+modest HP x1.8 / AP x1.2 (Phamise/Ark) or Normal HP/AP (Sia) difficulty while
+keeping endgame recommended CP below a sub-500k endgame party's power. Monster levels
 follow the final complete island (`288`): Hard is Normal + 250 and Hell is
 Normal + 500. Existing islands' Hard/Hell HP-rate and AP-rate curves are
 deliberately left untouched. `_recomLevel` stays stock.
@@ -47,7 +49,7 @@ Hell. The rest of the Normal data stays stock.
 Sixteen new stages are generated from the Normal data:
 
 - 16 `dungeondata` rows in every locale (`_miNo` and `_strategy` = difficulty
-  number, recommended CP = 2.5× Normal on Hard and 3.0× Normal on Hell);
+  number, recommended CP = 1.25× Normal on Hard and 1.5× Normal on Hell);
 - 132 `monsterdata` rows (two per Normal monster), with Hard/Hell levels at
   Normal + 250 / Normal + 500, HP rate × 1.8 and AP rate × 1.2 for both
   difficulties, following Geumhwa. Stage 9-1 is the exception: its Hard/Hell
@@ -150,8 +152,10 @@ server remains the drop/reward authority.
   host reported 1046 passed, 2 skipped and 8 deselected; four tests hit the
   120 s per-test timeout, and all four passed when rerun without the build
   running (three at the default timeout; the slow equipment reference-archive
-  round trip needed 140.7 s with `--timeout=300`). The 03.32 recut also raises
-  recommended Hard/Hell CP to 2.5×/3.0× Normal for 15.01 and 15.02 while
+  round trip needed 140.7 s with `--timeout=300`). The 03.32 recut raised
+  recommended Hard/Hell CP; the 2.5.79 rebuild retuned it to 1.25×/1.5× Normal
+  after endgame testing showed the earlier 2.5×/3.0× values were far above the
+  real difficulty for 15.01, 15.02 and 16.01;
   leaving `_recomLevel` stock; device validation of this integrated build is
   still pending.
 - Chaos, Phamise Chaos, and changes to existing islands' HP/AP curves,

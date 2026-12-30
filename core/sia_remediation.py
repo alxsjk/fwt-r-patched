@@ -5,8 +5,8 @@ Sia islands (275-281 and 288 Geumhwa) as one campaign:
 
 * Hard/Hell reward EXP, player EXP, mana and stage 4/8 energy follow one
   package on the server and client;
-* Hard/Hell recommended CP scales from the island's Normal CP (2.5x on Hard,
-  3.0x on Hell, rounded half-up) and monster levels are Normal+250 (Hard) /
+* Hard/Hell recommended CP scales from the island's Normal CP (1.25x on Hard,
+  1.5x on Hell, rounded half-up) and monster levels are Normal+250 (Hard) /
   Normal+500 (Hell), the level curve of the last complete island (288);
 * Geumhwa's Hard/Hell first clear grants 50 crystals instead of 5, the Hell
   stage 2 extra creature (ordinal 17) is removed, and the empty Hell stage 3
@@ -97,11 +97,12 @@ ENERGY_BOOST_STAGES = frozenset({4, 8})
 FIRST_CLEAR_CRYSTALS = 50
 PHAMISE_HP_SCALE = 1.8
 PHAMISE_AP_SCALE = 1.2
-# Recommended combat power shown on the stage list.  Hard/Hell enemies are
-# much stronger than Normal, so their guidance must not stay at the Normal
-# value.  Percentages are integer-based so the result is deterministic:
-# Hard = 2.5x Normal, Hell = 3.0x Normal (rounded half-up).
-COMBAT_POWER_SCALE_PERCENT = {1: 250, 2: 300}
+# Recommended combat power shown on the stage list.  Hard/Hell monsters scale
+# mildly over Normal: HP x1.8, AP x1.2 and +250/+500 levels for Phamise/Ark
+# (Sia Geumhwa keeps Normal HP/AP rates), so a 2.5x/3.0x guide was far above
+# real endgame requirements.  Percentages are integer-based so the result is
+# deterministic: Hard = 1.25x Normal, Hell = 1.5x Normal (rounded half-up).
+COMBAT_POWER_SCALE_PERCENT = {1: 125, 2: 150}
 GEUMHWA_EXTRA_MONSTER_ID = (0x120022 << 8) | 17
 GEUMHWA_MISSING_HELL_STAGE = 0x120032
 

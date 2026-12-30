@@ -19,6 +19,7 @@ from core.core_patches import (
     apply_all_patches,
 )
 from core.equipment_maze_drops import (
+    ALCHEMY_WEIGHT_TABLES,
     EQUIP_REWARD_ROW_COUNT,
     EQUIP_REWARD_ROW_SIZE,
     EQUIP_REWARD_TABLE_OFFSET,
@@ -31,6 +32,7 @@ from core.equipment_maze_drops import (
     MAZE_WEIGHT_TABLES,
     NO_SECRET_GRADE,
     QUALITY_WEIGHT,
+    RUNTIME_SHOP_WEIGHT_TABLES,
     apply_equipment_maze_drops,
     build_maze_pool,
     hero_exclusive_groups,
@@ -206,6 +208,31 @@ def test_apply_rewrites_the_maze_stage_rows_and_the_pool(reference_buffers) -> N
     snapshot = bytes(buf)
     assert apply_equipment_maze_drops(buf) == 0
     assert bytes(buf) == snapshot
+
+
+@pytest.mark.integration
+def test_apply_preserves_shop_and_alchemy_weight_tables(reference_buffers) -> None:
+    so_bytes, _dex = reference_buffers
+    buf = bytearray(so_bytes)
+    protected = referenced_weight_tables(buf)
+    # Tower of Dawn reward mails 22886-22890 point at shop codes
+    # 41103..41503 -> gacha weights 33, 35, 37, 39, 41.
+    assert {33, 35, 37, 39, 41}.issubset(protected)
+    assert protected >= RUNTIME_SHOP_WEIGHT_TABLES
+    assert protected >= ALCHEMY_WEIGHT_TABLES
+    before = _reward_rows(buf)
+    apply_equipment_maze_drops(buf)
+    after = _reward_rows(buf)
+    before_by_weight: dict[int, list[tuple[int, int, int]]] = {}
+    after_by_weight: dict[int, list[tuple[int, int, int]]] = {}
+    for row in before:
+        before_by_weight.setdefault(row[0], []).append(row)
+    for row in after:
+        after_by_weight.setdefault(row[0], []).append(row)
+    for weight in protected - MAZE_TABLES:
+        assert after_by_weight.get(weight) == before_by_weight.get(weight), weight
+    # Weight 33 carries the five ★4+ Slot I scroll rewards used by the tower.
+    assert len(after_by_weight[33]) == 114
 
 
 @pytest.mark.integration

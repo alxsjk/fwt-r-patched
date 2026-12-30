@@ -588,14 +588,36 @@ def inspect_sione_awakening_native(data: bytes | bytearray) -> bool:
         return False
 
     checks = [
-        (_MISS, {_asm(f"b {SIONE_REBIRTH_CAVE:#x}", _MISS), _asm("b 0xb2d2f8", _MISS)}),
-        (_ID_HOOK_VADDR, {_asm(f"b {SIONE_ID_CAVE:#x}", _ID_HOOK_VADDR), _asm("b 0xb2d490", _ID_HOOK_VADDR)}),
-        (_COST_HOOK_VADDR, {_asm(f"b {SIONE_COST_CAVE:#x}", _COST_HOOK_VADDR), _asm("b 0xb2d4c0", _COST_HOOK_VADDR)}),
+        (_MISS, {
+            _asm(f"b {SIONE_REBIRTH_CAVE:#x}", _MISS),
+            _asm("b 0xb2d2f8", _MISS),
+            _asm("b 0xb2e630", _MISS),
+        }),
+        (_ID_HOOK_VADDR, {
+            _asm(f"b {SIONE_ID_CAVE:#x}", _ID_HOOK_VADDR),
+            _asm("b 0xb2d490", _ID_HOOK_VADDR),
+            _asm("b 0xb2e7f0", _ID_HOOK_VADDR),
+        }),
+        (_COST_HOOK_VADDR, {
+            _asm(f"b {SIONE_COST_CAVE:#x}", _COST_HOOK_VADDR),
+            _asm("b 0xb2d4c0", _COST_HOOK_VADDR),
+            _asm("b 0xb2e820", _COST_HOOK_VADDR),
+        }),
     ]
     for idx, (_name, site, *_rest) in enumerate(BACKWALK_SPECS):
         target = SIONE_BACKWALK_CAVE + idx * ALEX_BACKWALK_STRIDE
         kitty_target = 0xB2D3D0 + idx * ALEX_BACKWALK_STRIDE
-        checks.append((site, {_asm(f"b {target:#x}", site), _asm(f"b {kitty_target:#x}", site)}))
+        lucas_target = 0xB2E730 + idx * ALEX_BACKWALK_STRIDE
+        checks.append(
+            (
+                site,
+                {
+                    _asm(f"b {target:#x}", site),
+                    _asm(f"b {kitty_target:#x}", site),
+                    _asm(f"b {lucas_target:#x}", site),
+                },
+            )
+        )
 
     for addr, expected_set in checks:
         off = translate_vaddr(loads, addr, 4)

@@ -808,8 +808,13 @@ def inspect_kitty_heros_mark_native(data: bytes | bytearray) -> bool:
     loads = read_load_segments(raw)
     for idx, (site_va, *_rest) in enumerate(KIDS_HOOK_SITES):
         stub_va = KITTY_MARK_SERVER_CAVE_VADDR + idx * KITTY_MARK_SERVER_STUB_SIZE
+        lucas_stub_va = 0xB2E880 + idx * 32
         site_off = translate_vaddr(loads, site_va, 4)
-        if raw[site_off : site_off + 4] != _asm(f"b {stub_va:#x}", site_va):
+        actual = raw[site_off : site_off + 4]
+        if actual not in (
+            _asm(f"b {stub_va:#x}", site_va),
+            _asm(f"b {lucas_stub_va:#x}", site_va),
+        ):
             return False
     late_off = translate_vaddr(loads, KITTY_MARK_LATE_HOOK_SITE, 4)
     if raw[late_off : late_off + 4] != _CLIENT_BL:

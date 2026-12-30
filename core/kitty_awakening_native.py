@@ -708,17 +708,35 @@ def inspect_kitty_awakening_native(data: bytes | bytearray) -> bool:
         return False
 
     checks = [
-        (_MISS, _asm(f"b {KITTY_REBIRTH_CAVE:#x}", _MISS)),
-        (_ID_HOOK_VADDR, _asm(f"b {KITTY_ID_CAVE:#x}", _ID_HOOK_VADDR)),
-        (_COST_HOOK_VADDR, _asm(f"b {KITTY_COST_CAVE:#x}", _COST_HOOK_VADDR)),
+        (_MISS, {
+            _asm(f"b {KITTY_REBIRTH_CAVE:#x}", _MISS),
+            _asm("b 0xb2e630", _MISS),
+        }),
+        (_ID_HOOK_VADDR, {
+            _asm(f"b {KITTY_ID_CAVE:#x}", _ID_HOOK_VADDR),
+            _asm("b 0xb2e7f0", _ID_HOOK_VADDR),
+        }),
+        (_COST_HOOK_VADDR, {
+            _asm(f"b {KITTY_COST_CAVE:#x}", _COST_HOOK_VADDR),
+            _asm("b 0xb2e820", _COST_HOOK_VADDR),
+        }),
     ]
     for idx, (_name, site, *_rest) in enumerate(BACKWALK_SPECS):
         target = KITTY_BACKWALK_CAVE + idx * ALEX_BACKWALK_STRIDE
-        checks.append((site, _asm(f"b {target:#x}", site)))
+        lucas_target = 0xB2E730 + idx * ALEX_BACKWALK_STRIDE
+        checks.append(
+            (
+                site,
+                {
+                    _asm(f"b {target:#x}", site),
+                    _asm(f"b {lucas_target:#x}", site),
+                },
+            )
+        )
 
-    for addr, expected in checks:
-        off = translate_vaddr(loads, addr, len(expected))
-        if raw[off:off + len(expected)] != expected:
+    for addr, expected_set in checks:
+        off = translate_vaddr(loads, addr, 4)
+        if raw[off:off + 4] not in expected_set:
             return False
 
     cost_off = translate_vaddr(loads, KITTY_CANDIDATE_COST, 44)

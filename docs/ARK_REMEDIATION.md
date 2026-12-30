@@ -37,7 +37,7 @@ The preparation appends, per archive:
 1. **246 `dungeondata` rows** in all 8 localized bundles.  Each is a copy of
    the stage's Normal row with `_dgId` low nibble 1/2, `_miNo` 1/2 and
    `_strategy` 1/2, and the Normal map prefab.  The recommended combat power
-   (`_combatpower`) is 2.5× the Normal value on Hard and 3.0× on Hell,
+   (`_combatpower`) is 1.25× the Normal value on Hard and 1.5× on Hell,
    rounded half-up, using the same policy as Sia 15.01/15.02.  `_recomLevel`
    stays at the Normal value.
 2. **246 `monsterdata` rows** when a difficulty set did not exist yet (all

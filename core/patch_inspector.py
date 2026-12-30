@@ -734,6 +734,56 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             str(exc),
         )
 
+    # 3d. Tower of Heaven / Tower of Dawn bot-ranking delay (17.01)
+    try:
+        from core.tower_ranking_delay import inspect_tower_ranking_delay
+
+        active = inspect_tower_ranking_delay(so_bytes)
+        _feature(
+            reports,
+            "tower_ranking_delay",
+            "Tower Ranking Bot Delay",
+            active,
+            "Active (bots only on last day of week/month)" if active else "Original / Partial",
+            "Tower of Heaven and Tower of Dawn ranking gates verified"
+            if active
+            else "Tower ranking date gates not fully installed",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "tower_ranking_delay",
+            "Tower Ranking Bot Delay",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 3e. Tower of Heaven weekly clear reset (17.02)
+    try:
+        from core.tower_weekly_reset import inspect_tower_weekly_reset
+
+        active = inspect_tower_weekly_reset(so_bytes)
+        _feature(
+            reports,
+            "tower_weekly_reset",
+            "Tower of Heaven Weekly Clear Reset",
+            active,
+            "Active (clears reset Monday 00:00 UTC)" if active else "Original / Partial",
+            "Tower clear-list week stamp and filters verified"
+            if active
+            else "Tower weekly reset helpers not fully installed",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "tower_weekly_reset",
+            "Tower of Heaven Weekly Clear Reset",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
     # 4. Campaign 10x XP Check (all 381 campaign stage rows + FXP1 flag)
     try:
         campaign_rows: list[tuple[int, int, int]] = []
@@ -1095,6 +1145,22 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         _feature(reports, "kitty_awakening", "Kitty Awakening: Overdrive Cannonball", False, "Unknown", str(exc))
 
     try:
+        from core.lucas_awakening import inspect_lucas_awakening_native
+
+        active = inspect_lucas_awakening_native(raw_so)
+        _feature(
+            reports,
+            "lucas_awakening",
+            "Lucas Awakening: Waaagaaarrrrr",
+            active,
+            "Active" if active else "Original / Partial",
+            "Rebirth rule, six-star skill slot and recognition/cost hooks verified"
+            if active else "Hooks not fully patched",
+        )
+    except Exception as exc:
+        _feature(reports, "lucas_awakening", "Lucas Awakening: Waaagaaarrrrr", False, "Unknown", str(exc))
+
+    try:
         from core.awake_animation_clips import inspect_awake_animation_so
 
         active, details = inspect_awake_animation_so(raw_so)
@@ -1200,6 +1266,21 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         )
     except Exception as exc:
         _feature(reports, "kitty_heros_mark", "Kitty's Hero's Mark — Molten Core", False, "Unknown", str(exc))
+
+    try:
+        from core.lucas_heros_mark import inspect_lucas_heros_mark_native
+
+        active = inspect_lucas_heros_mark_native(raw_so)
+        _feature(
+            reports,
+            "lucas_heros_mark",
+            "Lucas's Hero's Mark — Kraaagrr?",
+            active,
+            "Active" if active else "Original / Partial",
+            "kIds 5 sites verified" if active else "kIds sites not fully patched",
+        )
+    except Exception as exc:
+        _feature(reports, "lucas_heros_mark", "Lucas's Hero's Mark — Kraaagrr?", False, "Unknown", str(exc))
 
     try:
         active = inspect_costume_packages(so_bytes, seg_offset)
@@ -4201,6 +4282,9 @@ def _inspect_apk_resources(
     from core.kitty_awakening_assets import inspect_kitty_awakening_assets
     from core.kitty_heros_mark import inspect_kitty_heros_mark_assets
     from core.kitty_rebalance import inspect_kitty_rebalance_assets
+    from core.lucas_awakening_assets import inspect_lucas_awakening_assets
+    from core.lucas_heros_mark import inspect_lucas_heros_mark_assets
+    from core.lucas_rebalance import inspect_lucas_rebalance_assets
     from core.set_ticket_completion import inspect_set_ticket_completion_assets
     from core.sione_awakening_assets import inspect_sione_awakening_assets
     from core.sione_heros_mark import inspect_sione_heros_mark_assets
@@ -4231,6 +4315,32 @@ def _inspect_apk_resources(
             "40 datatables verified" if ok else "Kitty Hero's Mark datatables incomplete",
         ),
         missing_archive_detail=missing_detail or "Kitty Hero's Mark resource archive missing",
+        missing_status=missing_status,
+    )
+    _reconcile_so_and_resource_report(
+        features,
+        key="lucas_awakening",
+        name="Lucas Awakening: Waaagaaarrrrr",
+        active_status="Active (rebirth rule, skill 0x100716, cut-in FX)",
+        inner_zip=inner_zip,
+        inspector=lambda z: (
+            (ok := inspect_lucas_awakening_assets(z)),
+            "27 datatables verified" if ok else "Lucas Awakening datatables incomplete",
+        ),
+        missing_archive_detail=missing_detail or "Lucas Awakening resource archive missing",
+        missing_status=missing_status,
+    )
+    _reconcile_so_and_resource_report(
+        features,
+        key="lucas_heros_mark",
+        name="Lucas's Hero's Mark — Kraaagrr?",
+        active_status="Active (mark row, Skill 2 overlap boost, Balance party set effect)",
+        inner_zip=inner_zip,
+        inspector=lambda z: (
+            (ok := inspect_lucas_heros_mark_assets(z)),
+            "40 datatables verified" if ok else "Lucas Hero's Mark datatables incomplete",
+        ),
+        missing_archive_detail=missing_detail or "Lucas Hero's Mark resource archive missing",
         missing_status=missing_status,
     )
 
@@ -4549,6 +4659,15 @@ def _inspect_apk_resources(
             ),
         ),
         (
+            "lucas_rebalance",
+            "Lucas Skills 1-3 & Passive Rebalance",
+            "Active (Skills 1-3, Passive, infection and defense-ignore rows)",
+            lambda z: (
+                (ok := inspect_lucas_rebalance_assets(z)),
+                "16 datatables verified" if ok else "Lucas Rebalance datatables incomplete",
+            ),
+        ),
+        (
             "endorsi_reflect_duration",
             "Endorsi Skill 2 Reflect Duration (2 turns)",
             "Active (Compressed Shield buffs last 2 turns)",
@@ -4848,6 +4967,10 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["equipment_maze_drops"] = (
             "Equipment Maze: Equipment Only (full tier pool)"
         )
+    if options.tower_ranking_delay:
+        expected["tower_ranking_delay"] = "Tower Ranking Bot Delay"
+    if options.tower_weekly_reset:
+        expected["tower_weekly_reset"] = "Tower of Heaven Weekly Clear Reset"
     if options.gene_priority:
         expected["gene_priority"] = "Hero Gene Drop Priority"
     if options.summon_rates:
@@ -4899,6 +5022,12 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["kitty_awakening"] = "Kitty Awakening: Overdrive Cannonball"
     if options.kitty_rebalance:
         expected["kitty_rebalance"] = "Kitty Skills 1-3, Passive & Lava Terrain Rebalance"
+    if options.lucas_awakening:
+        expected["lucas_awakening"] = "Lucas Awakening: Waaagaaarrrrr"
+    if options.lucas_rebalance:
+        expected["lucas_rebalance"] = "Lucas Skills 1-3 & Passive Rebalance"
+    if options.lucas_heros_mark:
+        expected["lucas_heros_mark"] = "Lucas's Hero's Mark — Kraaagrr?"
     if options.endorsi_reflect_duration:
         expected["endorsi_reflect_duration"] = "Endorsi Skill 2 Reflect Duration (2 turns)"
     if options.guild_raid_set_buffs:

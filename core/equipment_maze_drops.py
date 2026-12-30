@@ -15,8 +15,10 @@ the game's equipment source:
   ``(weight_no, weight_value, equip_code)``, byte-identical to the client
   datatable) has its ten maze weight tables rewritten to the **full pool** of
   the floor's star tier -- every piece of every slot and quality.
-* the rows come from weight tables no dungeon references: ``dungeonreward``
-  points at 25 tables (810 rows) out of 13 011, so 12 201 rows are free.
+* the rows come from weight tables no server data or code path references:
+  ``dungeonreward`` stages, embedded shop rows (``gacha_weight_no`` /
+  ``gacha_weight_10``), runtime shop weights 7/12 and the alchemy groups
+  102..111 are preserved; 7,038 rows are free.
 * the only exclusion is the **hero-exclusive** sets, identified exactly as in
   the ticket work: ``setitemtable._setPreconditionid == 101``.
 
@@ -40,6 +42,7 @@ tables use for qualities 1-3, extended to all five).
 from __future__ import annotations
 
 import hashlib
+import re
 import struct
 from collections.abc import Iterable
 from typing import Any
@@ -495,14 +498,40 @@ def pool_row_count(pool: dict[int, list[tuple[int, int]]]) -> int:
     return sum(len(rows) * 2 for rows in pool.values())
 
 
+#: Weight tables used by the equipment disassembler (alchemy): the native
+#: selector adds the 1..5 grade to 0x65 (normal) or 0x6A (final) -> 102..111.
+ALCHEMY_WEIGHT_TABLES: frozenset[int] = frozenset(range(102, 112))
+
+#: Two shop rows (shop codes 470005 and 370003) are synthesised at runtime and
+#: reference tables 7 and 12 even though those weight numbers do not appear in
+#: the embedded shop-list JSON fragments.  Keep them out of the free pool too.
+RUNTIME_SHOP_WEIGHT_TABLES: frozenset[int] = frozenset({7, 12})
+
+_GACHA_WEIGHT_FIELD_RE = re.compile(rb'"gacha_weight_(?:no|10)":(-?\d+)')
+
+
 def referenced_weight_tables(so_buf: bytes | bytearray) -> set[int]:
-    """Weight tables any of the 942 ``dungeonreward`` rows points at."""
+    """Equipment weight tables referenced by any server data or code path.
+
+    Includes the ``dungeonreward`` stage rows (``_rewardEquipTable``), every
+    embedded shop row's ``gacha_weight_no`` / ``gacha_weight_10``, the two
+    runtime-synthesised shop weights, and the equipment disassembler's alchemy
+    groups 102..111.  Rows of these tables must stay byte-identical: overwriting
+    them silently breaks unrelated rewards (for example the Tower of Dawn
+    reward mails use shop weight 33).
+    """
     tables: set[int] = set()
     for index in range(STAGE_ROW_COUNT):
         at = STAGE_TABLE_OFFSET + index * STAGE_ROW_SIZE
         table = struct.unpack_from("<35i", so_buf, at)[STAGE_EQUIP_TABLE]
         if table > 0:
             tables.add(table)
+    for match in _GACHA_WEIGHT_FIELD_RE.finditer(so_buf):
+        table = int(match.group(1))
+        if table > 0:
+            tables.add(table)
+    tables.update(RUNTIME_SHOP_WEIGHT_TABLES)
+    tables.update(ALCHEMY_WEIGHT_TABLES)
     return tables
 
 
@@ -522,7 +551,8 @@ def _plan(
     """Returns (target row per index, indices of surplus maze rows to zero).
 
     The maze tables keep their own rows first; whatever the pool needs beyond
-    that is taken from rows of weight tables no ``dungeonreward`` row uses.
+    that is taken from rows of weight tables no server data or code path
+    references (see ``referenced_weight_tables``).
     """
     referenced = referenced_weight_tables(so_buf)
     # Candidate slots: the rows already in a maze table plus the rows of weight

@@ -218,6 +218,9 @@ FEATURE_GROUPS = (
         Feature("12.10", "kitty_rebalance", "var_kitty_rebalance", "--kitty-rebalance", "Kitty Skills 1-3, Passive & Lava Terrain Rebalance"),
         Feature("12.11", "kitty_heros_mark", "var_kitty_heros_mark", "--kitty-heros-mark", "Kitty's Hero's Mark — Molten Core"),
         Feature("12.12", "endorsi_reflect_duration", "var_endorsi_reflect_duration", "--endorsi-reflect-duration", "Endorsi Skill 2 Reflect Duration (2 turns)"),
+        Feature("12.13", "lucas_awakening", "var_lucas_awakening", "--lucas-awakening", "Lucas Awakening: Waaagaaarrrrr"),
+        Feature("12.14", "lucas_rebalance", "var_lucas_rebalance", "--lucas-rebalance", "Lucas Skills 1-3 & Passive Rebalance"),
+        Feature("12.15", "lucas_heros_mark", "var_lucas_heros_mark", "--lucas-heros-mark", "Lucas's Hero's Mark — Kraaagrr?"),
     )),
     FeatureGroup("13", "Heroes and traits", (
         Feature("13.01", "trait_max_quality", "var_trait_max_quality", "--trait-max-quality", "Traits: Max quality on every roll"),
@@ -238,6 +241,10 @@ FEATURE_GROUPS = (
     )),
     FeatureGroup("16", "Ark campaign", (
         Feature("16.01", "ark_hard_hell", "var_ark_hard_hell", "--ark-hard-hell", "Ark (First Continent) Hard/Hell"),
+    )),
+    FeatureGroup("17", "Tower rankings", (
+        Feature("17.01", "tower_ranking_delay", "var_tower_ranking_delay", "--tower-ranking-delay", "Tower of Heaven and Tower of Dawn bot rankings open empty and stay empty until the last day of the period"),
+        Feature("17.02", "tower_weekly_reset", "var_tower_weekly_reset", "--tower-weekly-reset", "Tower of Heaven clears reset every Monday 00:00 UTC"),
     )),
 )
 

@@ -1079,11 +1079,21 @@ def inspect_alex_heros_mark_so(
         diff = stub_va - site_va
         return struct.pack("<I", 0x14000000 | ((diff >> 2) & 0x03FFFFFF))
 
+    def _lucas_chained_br(idx: int, site_va: int) -> bytes:
+        stub_va = 0xB2E880 + idx * 32
+        diff = stub_va - site_va
+        return struct.pack("<I", 0x14000000 | ((diff >> 2) & 0x03FFFFFF))
+
     sites_ok = sum(
         1
         for idx, (site_va, hook_br) in enumerate(ALEX_MARK_KIDS_PATCHED_SITES)
         if bytes(so_bytes[seg_offset(site_va) : seg_offset(site_va) + 4])
-        in (hook_br, _sione_chained_br(idx, site_va), _kitty_chained_br(idx, site_va))
+        in (
+            hook_br,
+            _sione_chained_br(idx, site_va),
+            _kitty_chained_br(idx, site_va),
+            _lucas_chained_br(idx, site_va),
+        )
     )
 
     cli_cave_off = seg_offset(ALEX_MARK_CLIENT_CAVE_VADDR)

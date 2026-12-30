@@ -1,6 +1,6 @@
 # FWT Reborn - Offline Client Patcher & Modding Suite
 
-**Version 2.5.78** · [Changelog](CHANGELOG.md) · [Technical documentation](docs/SERVER_ARCHITECTURE_AND_REVERSE_ENGINEERING.md) · [Contributing](CONTRIBUTING.md)
+**Version 2.5.79** · [Changelog](CHANGELOG.md) · [Technical documentation](docs/SERVER_ARCHITECTURE_AND_REVERSE_ENGINEERING.md) · [Contributing](CONTRIBUTING.md)
 
 Cross-platform desktop application (**Windows & Linux**) in Python for applying deterministic patches directly to the offline Korean APK of Fantasy War Tactics (**0.682 v1574**), eliminating the need to compile a separate server when playing 100% offline on a phone or emulator with all quality-of-life enhancements enabled.
 
@@ -53,23 +53,38 @@ The interface and the [complete feature catalog](docs/FEATURE_CATALOG.md) share 
 09. **Development: telemetry and controls** — 09.01–09.06
 10. **Development: tools** — 10.01–10.05
 11. **Development: experimental** — 11.01–11.02
-12. **Original hero modifications** — 12.01–12.12
+12. **Original hero modifications** — 12.01–12.15
 13. **Heroes and traits** — 13.01–13.08 (including `--hero-flat-rebalance` for 53 heroes; in `--all`)
 14. **Auto-battle AI** — 14.01
 15. **Sia campaign** — 15.01–15.02 (rewards/CP/levels consistency and Phamise Hard/Hell; see [SIA_REMEDIATION.md](docs/SIA_REMEDIATION.md))
 16. **Ark campaign** — 16.01 (Normal/Hard/Hell for the first continent, including the 45 missing reused-map bundles and server fallbacks; see [ARK_REMEDIATION.md](docs/ARK_REMEDIATION.md))
+17. **Tower rankings** — 17.01–17.02 (bot-ranking delay until the last day of the week/month and Tower of Heaven weekly clear reset)
 
 Permanent bug fixes and behavior corrections have no toggle and are listed in [PERMANENT_FEATURES.md](docs/PERMANENT_FEATURES.md). The manifest in `core/permanent_features.py` is also the hand-off list for a future base-APK rebuild.
 
 The catalog lists each CLI flag, GUI variable and `PatchOptions` or `DevOptions` field, including summon alternatives, LAN mode, alignment, the always-on Coocoo fix and separate development controls. Feature 02.08 makes costume packages 3 and 4 award one copy of each eligible owned costume, collectable from shop mail, up to 10 purchases per package per day. Feature 03.11 makes one appropriate hammer finish the current equipment tier (+10 → +15, +15 → +20, +20 → +26), with the confirmation and stat preview showing the target. Feature 03.17 buffs the Dark Fortress-only Hail to the Lord! and Peace of Mind sets (`--guild-raid-set-buffs`, included in `--all`). Features 03.18 and 03.19 rescale the equipment-set flat bonuses (Attack ×25, HP ×28, Defense/Crit rate/Dodge ×2, Hit rate ×1.5, MP and MP regen ×3, Final Skill Power ×50, plus Mastery and Counter-attack rate/damage ×2) by the issue #15 star factor and round every value and stacking cap up to the next multiple of 50 (Flat MP and MP regen use the next multiple of 10) (`--equipment-flat-rebalance` and `--equipment-mastery-counter-rebalance`, both included in `--all`). Feature 03.20 adds the 27 standard icon-bearing sets with no shop or other acquisition source (7 ★4, 18 ★5, 2 ★6) to the Event and Set Selection Ticket lists (`--set-ticket-completion`, included in `--all`); 1504 Here Comes the Super Rookie! is sold in the Gemstone Shop and stays out. The six remaining hero-exclusive, icon-bearing sets with no Premium Shop or other shop source (1 ★4, 5 ★5) are opt-in via feature 03.22 (`--hero-exclusive-set-tickets`, off by default and excluded from `--all`), and the icon-less cut-content sets stay out of the tickets and the Equipment Book. Feature 03.21 clears the `equiphidetable` collection-hide flag only for the five hidden sets with icon art (including Peace of Mind and Raboff's Great Strategy) (`--equipment-book-all-sets`, included in `--all`); the five icon-less hidden sets stay hidden. Feature 03.23 appends the 24 missing non-hero-exclusive, icon-bearing 4★/5★ sets (7 ★4, 17 ★5) to both the normal and bonus server summon pools (`--summon-pool-completion`, included in `--all`); every hero-exclusive set stays out. The opt-in 03.24 flag (`--tod-hell-six-star-sets`) controls the three Tower-of-Dawn ★6 sets (5505, 5506, 5507) added to the six-star rotation as two new pairs (58 -> 60, existing pairs preserved; 5505 occupies one extra slot). Feature 03.28 makes the set-selection tickets actually redeem the sets they offer: the server helper `fwt_equip_select_entry_enabled` (`0xA3FB60`) is a compiled whitelist of the stock ticket rows, so claiming a set that 03.20/03.22 added to a ticket — the sets with no other source in the game — used to answer `invalid_selection` while sets already owned went through; the permanent 03.28 fix turns the helper into `mov w0, #1 ; ret` so the client list is authoritative, and the grant path still expands the chosen group into real equipment. Feature 03.27 makes the ten **Equipment Maze** dungeons (1-10) drop equipment only — every reward slot rolls gear instead of one in six — and draw from the floor's whole star-tier pool (★1 90 pieces, ★2 90, ★3 780, ★4 855, ★5 990; all five qualities, hero-exclusive sets excluded) through the embedded `equipreward` tables (`--equipment-maze-drops`, included in `--all`). Feature 03.29 halves the alchemy points a recycled equipment yields (`kBase` and the set-piece `kBonus` tables), so `03.01`'s all-6★ recycling rewards no longer feed themselves (`--alchemy-points-half`, included in `--all`). Feature 13.07 raises the caps of the HP-percent Attack/Defense buffs with the flat-attribute rule from issue #21 — Attack ×25, Defense ×2 (`--hp-percent-buff-caps`, included in `--all`) — while the boss variants keep the stock caps. Feature 03.30 makes every inventory expansion purchase grant +100 slots for 100 crystals up to the stock caps (Equipment 1,000, Monster 600, Rune 200, Friend 500; `--fast-inventory-expansion`, included in `--all`). Feature 03.32 expands the Multi Extraction popup to 5★ grade rows (1★–5★) and all five quality rows (Normal, Rare, Epic, Unique, Legendary), raising the batch cap from 25 to 99 items while keeping locked equipment excluded (`--multi-extraction-expanded`, included in `--all`; see issue #28). The hero flat-attribute rebalance (`13.08`, `--hero-flat-rebalance`) is now included in `--all` and enabled by default in the GUI. Descriptions, addresses and historical evidence remain in [PATCH_SPEC.md](docs/PATCH_SPEC.md), and custom Auto Mode AI targeting rules follow [AUTO_MODE_AI_GUIDE.md](docs/AUTO_MODE_AI_GUIDE.md).
 
-### Original hero modifications (12.01–12.12)
+### Original hero modifications (12.01–12.15)
 
-Features 12.03–12.12 extend this group with Hero's Marks, Sione and Kitty Awakenings and rebalances, the MP gem bonus, simplified Awake animations, and the Endorsi Skill 2 reflect duration. See the [feature catalog](docs/FEATURE_CATALOG.md) for flags, option fields and `--all` status.
+Features 12.03–12.15 extend this group with Hero's Marks, Sione, Kitty and Lucas Awakenings and rebalances, the MP gem bonus, simplified Awake animations, and the Endorsi Skill 2 reflect duration. See the [feature catalog](docs/FEATURE_CATALOG.md) for flags, option fields and `--all` status.
 
-Feature 12.01 adds Alex's original 5★→6★ Awakening and Destiny Lance as an independent option in the **Original hero modifications** section and via `--alex-awakening` (also included in `--all`, incompatible with `--force`). See the [guide](docs/HERO_AWAKENING_GUIDE.md) for implementation details and validation notes.
+Features **12.13–12.15** implement issue #13 for Lucas across all eight locales and the embedded server: Lucas Awakening (`0x130715 -> 0x130716`, Paper/Blue Awakening Stones, 6★ `_hpf=347`/`_apf=78.4`, Woryeong Awake geometry and Ver2 cut-in FX), the Lucas Skills 1–3 and passive rebalance (Infection on enemies and allies, defense ignore, party max-HP Attack buff, +4% Attack per Infected, −25% enemy Defense with 3+ Infected), and Lucas's Hero's Mark *Kraaagrr?* (`0x13071110`, Skill 2 boosts and a 2+ Balance party Final Skill Power set effect, using the Woryeong Awake skill icon). Lucas 6★ is treated as a playable creature by the hero flat rebalance so its passive keeps `_skill3 = 1050385` and displays correctly at all levels; Skill 2, Skill 3 and the passive helper share the stock Lucas infection marker so ally Infection is counted by precondition 150.
+
+Features **12.01–12.02** cover Alex:
+
+Feature 12.01 (`--alex-awakening`, also included in `--all`, incompatible with `--force`) adds Alex's original 5★→6★ Awakening and Destiny Lance as an independent option in the **Original hero modifications** section; see the [guide](docs/HERO_AWAKENING_GUIDE.md) for implementation details and validation notes.
 
 Feature 12.02 (`--alex-rebalance`, also included in `--all`) rebalances Alex's Skills 1–3, *Knighthood* passive, and (when combined with 12.01) *Destiny Lance* terrain conversion using native game effect types and skill geometries across all 8 localized Unity asset tables. *Giga-break* uses the cast range of Jakyak's *Do not Chase me* and retains Alex's area of effect. See the [skill rebalance guide](docs/SKILL_REBALANCE_GUIDE.md) for the complete effect specification and rebalancing workflow.
+
+### Sia, Phamise and Ark Hard/Hell (15.01, 15.02, 16.01)
+
+Sia islands 275–281 and 288 (Geumhwa), Phamise (island 9) and the Ark first continent expose Normal/Hard/Hell stages with generated routes, missions, rewards, client map bundles and monster rows. Recommended CP is **1.25× Normal on Hard** and **1.5× Normal on Hell** (rounded half-up), keeping endgame values below 500k while monster levels use the +250/+500 Geumhwa curve and HP/AP scale ×1.8/×1.2 (Phamise/Ark). See [SIA_REMEDIATION.md](docs/SIA_REMEDIATION.md) and [ARK_REMEDIATION.md](docs/ARK_REMEDIATION.md).
+
+### Tower of Heaven and Tower of Dawn (17.01–17.02)
+
+Feature **17.01** (`--tower-ranking-delay`) hides the 1,000 static bot opponents from the Tower of Heaven and Tower of Dawn/Infinity rankings until the last day of each period: Sunday UTC (last day before the Monday reset) for Tower of Heaven and the last UTC day of the month for Tower of Dawn, while the player's own Infinity entries remain available and the stock lord/combat-power rankings stay untouched.
+
+Feature **17.02** (`--tower-weekly-reset`) stamps new Tower of Heaven clear rows with the UTC week number and filters both clear-list responses to the current week. Old saves whose 30 floors were all marked Cleared become enterable again immediately, and clears reset every Monday 00:00 UTC (**Sunday 21:00 in the game's UTC-3 reset timezone**, matching Guild Raid, World Boss and Battle of Honor). See [PATCH_SPEC.md](docs/PATCH_SPEC.md#tower-of-heaven-weekly-clear-reset-1702).
 
 ### Removed experimental paths
 
@@ -192,7 +207,7 @@ In the window:
 4. Connect your ADB device (Wi-Fi or USB):
    - For a Wi-Fi emulator (e.g., MEmu/MuMu at `192.0.2.10:5555`), click **Connect IP** and enter `IP:Port`.
 5. Click:
-   - **Generate Patched APK Only**: Builds `output/FWT-Reborn-Patched-<version>-release.apk` (for example `FWT-Reborn-Patched-2.5.78-release.apk`) for manual sideloading. No ZIP wrapper is generated.
+   - **Generate Patched APK Only**: Builds `output/FWT-Reborn-Patched-<version>-release.apk` (for example `FWT-Reborn-Patched-2.5.79-release.apk`) for manual sideloading. No ZIP wrapper is generated.
    - **Generate & Install via ADB**: Backs up the save, builds the 16 KB-aligned signed APK, verifies the output, and installs it onto the device.
    - **Restore Save JSON...**: Restores a save backup (requires root).
    - **Uninstall App (wipes data)**: Removes the installed package to resolve signature conflicts; back up your save first.
@@ -239,7 +254,7 @@ the result is unknown: check the device before retrying.
 #### 1. Inspect an APK:
 ```bash
 python fwt_patcher.py --inspect source/fwt_0.682_offline_v1574.apk
-python fwt_patcher.py --inspect output/FWT-Reborn-Patched-2.5.78-release.apk
+python fwt_patcher.py --inspect output/FWT-Reborn-Patched-2.5.79-release.apk
 ```
 
 #### 2. Inspect a standalone `.so`:
@@ -285,7 +300,7 @@ python fwt_patcher.py --all --lan 192.0.2.20:8010 --output output/FWT_LAN.apk
 python tools/create_distribution_zip.py
 ```
 The archive is written as `output/FWT-Reborn-Patcher-Suite-<version>.zip`
-(for example `FWT-Reborn-Patcher-Suite-2.5.78.zip`). Custom `--output` names
+(for example `FWT-Reborn-Patcher-Suite-2.5.79.zip`). Custom `--output` names
 without the current version receive it automatically. No APK-only ZIP is
 generated; use `--apk-only` to stage/copy the versioned APK instead.
 
@@ -392,7 +407,7 @@ both: uncompressed `.so` entries + 16 KB ZIP data offsets + `PT_LOAD p_align >= 
 Loading libraries directly from the APK without extraction would require
 changing `extractNativeLibs=false` in `AndroidManifest.xml`, which the patcher
 intentionally leaves untouched. Release builds only append `-{version}` to
-`android:versionName` (e.g., `0.682-2.5.78`) so the installed patch version is
+`android:versionName` (e.g., `0.682-2.5.79`) so the installed patch version is
 visible in Android App Info; `--dev` builds append `-{version}-dev` unless
 `--dev-keep-version` is set. The historical `--dev-debuggable` flag
 (Feature `10.01`) is retired and no longer accepted.

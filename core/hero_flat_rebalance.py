@@ -254,7 +254,6 @@ ENEMIES = {
     3211413,
     1114518,
     1246358,
-    1246998,
     3211669,
     3277077,
     3281173,
@@ -319,15 +318,24 @@ HERO_ONLY = {
 MULTIPLIER = {i: scale for scale, ids in GROUPS.items() for i in ids}
 CLONES = {i: i + 0x8000 for i in MULTIPLIER if i not in HERO_ONLY}
 COPIES = {i: i + 0x80000 for i in SHARED_SKILLS}
+# Feature 12.14 replaces Lucas's stock Defense-per-Infected row (19140723) with
+# a new Attack-rate row, so that effect and its hero clone are not part of the
+# ownership fingerprint.  The row is still transformed when present.
+SNAPSHOT_EXCLUDED_EFFECTS = frozenset({19140723}) | frozenset(
+    CLONES[eid] for eid in (19140723,) if eid in CLONES
+)
+SNAPSHOT_EXCLUDED_SKILLS = frozenset(
+    {1050385, COPIES[1050385]} if 1050385 in COPIES else {1050385}
+)
 # Each pair pins stock and output numerical values and ownership edges.
 FINGERPRINTS: dict[bool, tuple[str, str]] = {
     False: (
-        "5146e74804cdf3ba552de5bdbc629590740f6ecc7815d33e1ecc86fe70ecad03",
-        "82b04d827f89ba2b601728bfcacf801252b77dfd456159759ecc9a345bfae784",
+        "ee9f3e1dc20afb24d7d781f516ec27ff3c7dc787fcf0b57cbcf4a14fb3b3462f",
+        "2b4677c6f84f7d08271b16c2c7c79bc898516a7e5b2a5b0608abf7045257fee7",
     ),
     True: (
-        "ef82128a1b3c7fa9759deaf0b4be7e92e751f3a6c8e51f2c64f535c1ad71f6b4",
-        "ecab2842b145a2f910ae8f3a45dbe7ffb0de711b3b3523777557b14278e4542f",
+        "5f1eedd1288ae2c61fc882ec69f94cd6aabbe962171ede9384f4c20c87579e6e",
+        "9f6148b4f55ce2235ed9a7f0d6047003a70486ba2bea6a238e762e15d7e3d706",
     ),
 }
 
@@ -343,7 +351,7 @@ def _scaled(value: float, multiplier: int, unit: int, step: int) -> float:
 
 def _snapshot(tables: list[list[Row]]) -> str:
     creatures, skills, effects = tables
-    effect_ids = set(MULTIPLIER) | set(CLONES.values())
+    effect_ids = (set(MULTIPLIER) | set(CLONES.values())) - SNAPSHOT_EXCLUDED_EFFECTS
     skill_ids = HERO_SKILLS | set(COPIES.values())
     effect_values = sorted(
         (
@@ -359,6 +367,7 @@ def _snapshot(tables: list[list[Row]]) -> str:
     bindings = sorted(
         (r["_skillId"], k, r[k])
         for r in skills
+        if r["_skillId"] not in SNAPSHOT_EXCLUDED_SKILLS
         for k in BINDINGS
         if r[k] in effect_ids or r["_skillId"] in COPIES.values()
     )

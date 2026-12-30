@@ -329,9 +329,14 @@ def inspect_sione_heros_mark_native(data: bytes | bytearray) -> bool:
     for idx, (site_va, *_rest) in enumerate(KIDS_HOOK_SITES):
         stub_va = SIONE_MARK_SERVER_CAVE_VADDR + idx * SIONE_MARK_SERVER_STUB_SIZE
         kitty_stub_va = 0xB2E0F4 + idx * 32
+        lucas_stub_va = 0xB2E880 + idx * 32
         site_off = translate_vaddr(loads, site_va, 4)
         actual = raw[site_off:site_off + 4]
-        if actual not in (_asm(f"b {stub_va:#x}", site_va), _asm(f"b {kitty_stub_va:#x}", site_va)):
+        if actual not in (
+            _asm(f"b {stub_va:#x}", site_va),
+            _asm(f"b {kitty_stub_va:#x}", site_va),
+            _asm(f"b {lucas_stub_va:#x}", site_va),
+        ):
             return False
     return True
 

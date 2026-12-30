@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.78. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.79. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -181,6 +181,9 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 12.10 | Kitty Skills 1-3, Passive & Lava Terrain Rebalance (S1 135-200% Sione range / Amora 3×3 AoE; S2 160-200% resolved face-away → 5-tile push → Stun → damage; S3 200-250% + 60-100% DoT + 20-40% Weaken; Passive +0.5-5% Atk/enemy, +1-10% Atk on Lava terrain, 2-20% MAX HP every turn; Glacier + Lava) | `--kitty-rebalance` | `kitty_rebalance` | `var_kitty_rebalance` | Yes |
 | 12.11 | Kitty's Hero's Mark — Molten Core (`0x11006110`, MoMo donor, +5%-20% Awake damage, `>= 2` Lava heroes party +10% ATK & +10% Final Skill Power; Lv10 runtime hook turns all Kitty skills' tiles into Lava, and for Skills 2-3 also the tile she stands on) | `--kitty-heros-mark` | `kitty_heros_mark` | `var_kitty_heros_mark` | Yes |
 | 12.12 | Endorsi Skill 2 Reflect Duration (2 turns) (`_turnEnd = 1`, 37.5% Damage Reflection and 80% Charming last 2 turns; skills `1052739` / `3149891` in all 8 `skilldata` bundles) | `--endorsi-reflect-duration` | `endorsi_reflect_duration` | `var_endorsi_reflect_duration` | Yes |
+| 12.13 | Lucas Awakening: Waaagaaarrrrr (`0x130715 -> 0x130716`, Paper/Blue stones, 6★ `_hpf=347`/`_apf=78.4`, Woryeong Awake kit, cut-in FX) | `--lucas-awakening` | `lucas_awakening` | `var_lucas_awakening` | Yes |
+| 12.14 | Lucas Skills 1-3 & Passive Rebalance (S1 160% + Infection + 20% defense ignore; S2 180% + ally Infection + party max-HP Attack buff with 3+ Infected; S3 205% + all-area Infection + 50% defense ignore with 4+ Infected; Passive 2-tile Infection, +4% Attack per Infected up to 40%, HP cap 40%, −25% enemy Defense with 3+ Infected; Soul Gear threshold 5 Infected) | `--lucas-rebalance` | `lucas_rebalance` | `var_lucas_rebalance` | Yes |
+| 12.15 | Lucas's Hero's Mark — Kraaagrr? (`0x13071110`, mark row, Skill 2 +1.5%-15% damage and +0.5%-5% max-HP Attack buff, >=2 Balance party +10% Final Skill Power) | `--lucas-heros-mark` | `lucas_heros_mark` | `var_lucas_heros_mark` | Yes |
 
 ## 13 — Heroes and traits
 
@@ -207,14 +210,21 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 
 | ID | Feature | CLI | PatchOptions field | GUI variable | `--all` |
 |---|---|---|---|---|---|
-| 15.01 | Sia Hard/Hell rewards, CP/levels and Geumhwa fixes — Hard/Hell EXP (+3000/+10 Hard, +5000/+20 Hell), mana x2, stage 4/8 energy x2 and 50 first-clear crystals on all eight completed islands; recommended CP is 2.5× Normal on Hard and 3.0× Normal on Hell (rounded half-up), and monster levels follow Normal+250 (Hard) / Normal+500 (Hell); Geumhwa first clears corrected, its Hell stage 2 extra creature removed and its empty Hell stage 3 rebuilt from Hard | `--sia-difficulty-consistency` | `sia_difficulty_consistency` | `var_sia_difficulty_consistency` | Yes |
-| 15.02 | Phamise (Island 9) Hard/Hell - keep the solo Hella stage 9-1 at stock strength (level 10, same HP/AP rates in Normal, Hard and Hell) and add Hard/Hell using the Geumhwa curve (level +250 per step, HP x1.8, AP x1.2 on stages 9-2..9-8; recommended CP 2.5× Normal on Hard and 3.0× Normal on Hell), 16 stage rows, 132 monster rows, 16 client `gamedata` map bundles (`_sub00`/`_sub01`), 16 map routes, 16 mission rows (Normal mission level normalized), 16 reward rows, Balance Jade table 114 on item-bearing stages and 16 first-clear rows of 50 crystals | `--phamise-hard-hell` | `phamise_hard_hell` | `var_phamise_hard_hell` | Yes |
+| 15.01 | Sia Hard/Hell rewards, CP/levels and Geumhwa fixes — Hard/Hell EXP (+3000/+10 Hard, +5000/+20 Hell), mana x2, stage 4/8 energy x2 and 50 first-clear crystals on all eight completed islands; recommended CP is 1.25× Normal on Hard and 1.5× Normal on Hell (rounded half-up), and monster levels follow Normal+250 (Hard) / Normal+500 (Hell); Geumhwa first clears corrected, its Hell stage 2 extra creature removed and its empty Hell stage 3 rebuilt from Hard | `--sia-difficulty-consistency` | `sia_difficulty_consistency` | `var_sia_difficulty_consistency` | Yes |
+| 15.02 | Phamise (Island 9) Hard/Hell - keep the solo Hella stage 9-1 at stock strength (level 10, same HP/AP rates in Normal, Hard and Hell) and add Hard/Hell using the Geumhwa curve (level +250 per step, HP x1.8, AP x1.2 on stages 9-2..9-8; recommended CP 1.25× Normal on Hard and 1.5× Normal on Hell), 16 stage rows, 132 monster rows, 16 client `gamedata` map bundles (`_sub00`/`_sub01`), 16 map routes, 16 mission rows (Normal mission level normalized), 16 reward rows, Balance Jade table 114 on item-bearing stages and 16 first-clear rows of 50 crystals | `--phamise-hard-hell` | `phamise_hard_hell` | `var_phamise_hard_hell` | Yes |
 
 ## 16 - Ark campaign
 
 | ID | Feature | CLI | PatchOptions field | GUI variable | `--all` |
 |---|---|---|---|---|---|
-| 16.01 | Ark (First Continent) Hard/Hell - 11 combat regions and 123 stages gain Hard/Hell: 246 dungeon rows, 246 map routes, difficulty mission rows, 246 rewards with the Sia package (EXP, mana x2, milestone energy x2, Balance Jade table 114 on item-bearing stages) and 246 first clears of 50 crystals; existing stock Hard/Hell maps keep their layouts, the 45 missing bundles reuse the Normal map with Hard/Hell monster ids, and existing/new monsters receive the Sia level +250/+500 and HP/AP rate curve (Normal -1 rates treated as default 1.0); recommended CP is 2.5× Normal on Hard and 3.0× Normal on Hell | `--ark-hard-hell` | `ark_hard_hell` | `var_ark_hard_hell` | Yes |
+| 16.01 | Ark (First Continent) Hard/Hell - 11 combat regions and 123 stages gain Hard/Hell: 246 dungeon rows, 246 map routes, difficulty mission rows, 246 rewards with the Sia package (EXP, mana x2, milestone energy x2, Balance Jade table 114 on item-bearing stages) and 246 first clears of 50 crystals; existing stock Hard/Hell maps keep their layouts, the 45 missing bundles reuse the Normal map with Hard/Hell monster ids, and existing/new monsters receive the Sia level +250/+500 and HP/AP rate curve (Normal -1 rates treated as default 1.0); recommended CP is 1.25× Normal on Hard and 1.5× Normal on Hell | `--ark-hard-hell` | `ark_hard_hell` | `var_ark_hard_hell` | Yes |
+
+## 17 - Tower rankings
+
+| ID | Feature | CLI | PatchOptions field | GUI variable | `--all` |
+|---|---|---|---|---|---|
+| 17.01 | Tower of Heaven and Tower of Dawn bot rankings open empty and stay empty until the last day of the period: the three `top_ranking_opponents()` calls used by the Tower of Heaven page, Tower of Dawn (Infinity) page and Infinity local rank return no bot rows until Sunday UTC for Tower of Heaven (last day before the Monday weekly reset) and the last UTC day of the month for Tower of Dawn (matching `normalize_infinity_yymm`); player Infinity entries remain available and the stock `REQ_LORDS_RANK` / combat-power rankings stay unchanged; the date stubs call the real `time`/`gmtime_r` PLT slots and never corrupt caller memory | `--tower-ranking-delay` | `tower_ranking_delay` | `var_tower_ranking_delay` | Yes |
+| 17.02 | Tower of Heaven clears reset every Monday 00:00 UTC (Sunday 21:00 in the game's UTC-3 reset timezone): new clear rows are stamped with the UTC week number and both clear-list filters ignore rows from earlier weeks, so an existing save whose 30 floors were all marked cleared becomes enterable again and progress rolls over weekly | `--tower-weekly-reset` | `tower_weekly_reset` | `var_tower_weekly_reset` | Yes |
 
 ## Development options
 

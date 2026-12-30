@@ -125,13 +125,13 @@ def test_ark_recommended_cp_scales_with_difficulty() -> None:
     }
     hard = ark._ark_expected_dungeon_row(normal, 0x101011, 1)
     hell = ark._ark_expected_dungeon_row(normal, 0x101012, 2)
-    assert hard["_combatpower"] == 17750
-    assert hell["_combatpower"] == 21300
+    assert hard["_combatpower"] == 8875
+    assert hell["_combatpower"] == 10650
     assert hard["_recomLevel"] == 4
     assert hell["_recomLevel"] == 4
     # Integer rounding is half-up, not banker's rounding.
-    assert sia.scaled_combat_power(101, 1) == 253
-    assert sia.scaled_combat_power(101, 2) == 303
+    assert sia.scaled_combat_power(101, 1) == 126
+    assert sia.scaled_combat_power(101, 2) == 152
 
 
 def test_ark_server_code_geometry() -> None:

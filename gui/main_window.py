@@ -639,6 +639,8 @@ class MainWindow(tk.Tk):
         self.var_xp = tk.BooleanVar(value=True)
         self.var_no_equip_drops = tk.BooleanVar(value=True)
         self.var_equipment_maze_drops = tk.BooleanVar(value=True)
+        self.var_tower_ranking_delay = tk.BooleanVar(value=True)
+        self.var_tower_weekly_reset = tk.BooleanVar(value=True)
         self.var_gene = tk.BooleanVar(value=True)
         self.var_summon = tk.BooleanVar(value=False)
         self.var_summon_50_30_20 = tk.BooleanVar(value=True)
@@ -663,6 +665,9 @@ class MainWindow(tk.Tk):
         self.var_kitty_awakening = tk.BooleanVar(value=True)
         self.var_kitty_rebalance = tk.BooleanVar(value=True)
         self.var_kitty_heros_mark = tk.BooleanVar(value=True)
+        self.var_lucas_awakening = tk.BooleanVar(value=True)
+        self.var_lucas_rebalance = tk.BooleanVar(value=True)
+        self.var_lucas_heros_mark = tk.BooleanVar(value=True)
         self.var_endorsi_reflect_duration = tk.BooleanVar(value=True)
         self.var_hero_flat_rebalance = tk.BooleanVar(value=True)
         self.var_hp_percent_buff_caps = tk.BooleanVar(value=True)
@@ -765,6 +770,16 @@ class MainWindow(tk.Tk):
                 "Equipment Maze: Equipment Only (full tier pool)",
                 "The ten Equipment Maze dungeons (1-10) roll equipment on every reward slot instead of one slot in six, and draw from the tier's whole pool (every piece of the tier in all 5 qualities, hero-exclusive sets excluded) through the embedded equipreward tables; the number of reward slots stays as the clear rank gives it (03.27)",
             ),
+            (
+                self.var_tower_ranking_delay,
+                "Tower Rankings: Bots Join Only on the Last Day",
+                "Tower of Heaven and Tower of Dawn open with an empty bot ranking: the 1,000 static bot rows appear only on Sunday (UTC, the last day before the Monday weekly reset) for Tower of Heaven and on the last day of the month (UTC) for Tower of Dawn; players can still register their own Infinity clears during the period (17.01)",
+            ),
+            (
+                self.var_tower_weekly_reset,
+                "Tower of Heaven: Weekly Clear Reset",
+                "Resets Tower of Heaven floor clears every Monday 00:00 UTC so floor 1 is enterable again each week; old saved clears are ignored and new clears are stamped with the current UTC week (17.02)",
+            ),
             (self.var_gene, "Hero Gene Drop Priority", "Prioritizes hero genes over regular items across all map stages"),
             (self.var_summon, "Equipment Summon Rates (70/20/10)", "Rebalances equipment pools to 70% 4★, 20% 5★, and 10% 6★ (0% 1★-3★)"),
             (self.var_summon_50_30_20, "Equipment Summon Rates (50/30/20)", "Rebalances equipment pools to 50% 4★, 30% 5★, and 20% 6★ (alternative profile)"),
@@ -789,6 +804,9 @@ class MainWindow(tk.Tk):
             (self.var_kitty_awakening, "Kitty Awakening: Overdrive Cannonball", "Awaken Kitty to 6★ (Red stones, 6★ stat growth) and unlock Overdrive Cannonball (MoMo Awake kit with Passive Reset)"),
             (self.var_kitty_rebalance, "Kitty Skills 1-3, Passive & Lava Terrain Rebalance", "Adds Lava terrain advantage; S1 135-200% (Sione range, 3x3 AoE); S2 160-200% + face-away then 5-tile push + Stun; S3 200-250% + 60-100% DoT + 20-40% Weaken; Passive +0.5-5% Atk/enemy, +1-10% Atk on Lava terrain, 2-20% MAX HP heal every turn"),
             (self.var_kitty_heros_mark, "Kitty's Hero's Mark — Molten Core", "Based on MoMo's mark: >=2 Lava heroes grant party +10% ATK & +10% Final Skill Power; at Lv10 all of Kitty's skills turn affected tiles into Lava"),
+            (self.var_lucas_awakening, "Lucas Awakening: Waaagaaarrrrr", "Awakens Lucas to 6★ (Paper/Blue stones, 6★ stat growth) and unlocks Waaagaaarrrrr: 450% attack to all enemies, infects every enemy and ally, +100% Final Skill Power with 4+ Infected, and +40% damage taken for 3 turns"),
+            (self.var_lucas_rebalance, "Lucas Skills 1-3 & Passive Rebalance", "Skill 1 160% + Infection + 20% defense ignore; Skill 2 180% + ally Infection + party max-HP Attack buff with 3+ Infected; Skill 3 205% + ally/enemy Infection + 50% defense ignore with 4+ Infected; Passive infects allies/enemies within 2 tiles and grants HP and Attack per Infected unit"),
+            (self.var_lucas_heros_mark, "Lucas's Hero's Mark — Kraaagrr?", "Skill 2 gains +1.5% to +15% damage and +0.5% to +5% max-HP Attack buff per mark level; with >=2 Balance heroes in the party, grants +10% Final Skill Power to all allies"),
             (self.var_endorsi_reflect_duration, "Endorsi Skill 2 Reflect Duration (2 turns)", "Compressed Shield's 37.5% Damage Reflection lasts 2 turns instead of 1 (the 80% Charming debuff on the same skill also lasts 2 turns)"),
             (self.var_hero_flat_rebalance, "Hero Flat-Attribute Rebalance", "Rescales flat skill bonuses for 53 heroes while keeping enemy skills unchanged (13.08)"),
             (self.var_hp_percent_buff_caps, "HP-Percent Buff Caps (Attack ×25, Defense ×2)", "Raises the %HP Attack/Defense buff caps with the flat-attribute rule: Lucas Skill 2 / Valkyrie Attack 15,000→375,000, Pink Bean / Dojin / set Attack 10,000→250,000, Valkyrie Defense 5,000→10,000, set Defense 6,000→12,000 (bosses keep the stock caps)"),
@@ -1947,6 +1965,8 @@ class MainWindow(tk.Tk):
             campaign_xp=self.var_xp.get(),
             no_equip_drops=self.var_no_equip_drops.get(),
             equipment_maze_drops=self.var_equipment_maze_drops.get(),
+            tower_ranking_delay=self.var_tower_ranking_delay.get(),
+            tower_weekly_reset=self.var_tower_weekly_reset.get(),
             gene_priority=self.var_gene.get(),
             summon_rates=self.var_summon.get(),
             summon_rates_50_30_20=self.var_summon_50_30_20.get(),
@@ -1970,6 +1990,9 @@ class MainWindow(tk.Tk):
             sione_heros_mark=self.var_sione_heros_mark.get(),
             kitty_awakening=self.var_kitty_awakening.get(),
             kitty_rebalance=self.var_kitty_rebalance.get(),
+            lucas_awakening=self.var_lucas_awakening.get(),
+            lucas_rebalance=self.var_lucas_rebalance.get(),
+            lucas_heros_mark=self.var_lucas_heros_mark.get(),
             endorsi_reflect_duration=self.var_endorsi_reflect_duration.get(),
             hero_flat_rebalance=self.var_hero_flat_rebalance.get(),
             hp_percent_buff_caps=self.var_hp_percent_buff_caps.get(),
