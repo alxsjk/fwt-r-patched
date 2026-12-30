@@ -17,6 +17,7 @@ from core.datatable_io import read_source as _read_source
 from core.elf_mapping import read_load_segments, translate_vaddr
 from core.kitty_heros_mark import KITTY_MARK_SERVER_CAVE_VADDR
 from core.lucas_common import (
+    DONOR_DR_DOWN_CONST_EFF,
     DONOR_FSP_BUFF_EFF,
     DONOR_MARK_SOULGEAR_ID,
     LUCAS_MARK_ICON,
@@ -26,6 +27,7 @@ from core.lucas_common import (
     LUCAS_MARK_SKILL_GROUP_ID,
     LUCAS_MARK_SOULGEAR_ID,
     LUCAS_ONE,
+    LUCAS_SET_EFFECT_DEF_DOWN_ID,
     LUCAS_SET_EFFECT_FSP_ID,
     LUCAS_SET_SKILL_ID,
     LUCAS_SKILL2,
@@ -39,7 +41,8 @@ MARK_ATTACK = 380
 MARK_CR = 0.02
 LUCAS_SET_TOOLTIP = (
     "If there are at least [00D4FF]2[FFFFFF] Balance-type Heroes in the party, "
-    "increases Final Skill Power for all allies by [41FF3A]10%[FFFFFF]."
+    "increases Final Skill Power for all allies by [41FF3A]10%[FFFFFF] and "
+    "reduces all enemies' Defense by [FF0000]4,000[FFFFFF]."
 )
 
 LUCAS_MARK_SERVER_CAVE_VADDR = 0xB2E880
@@ -88,6 +91,15 @@ def build_lucas_mark_icon_bundle(archive: zipfile.ZipFile) -> tuple[str, bytes]:
             if getattr(obj_data, "m_Name", None) == _LUCAS_MARK_ICON_SOURCE_NAME:
                 obj_data.m_Name = LUCAS_MARK_ICON
                 obj.save_typetree(obj_data)
+        elif obj.type.name == "MonoBehaviour":
+            tree = obj.read_typetree()
+            changed = False
+            for sprite in tree.get("mSprites") or []:
+                if isinstance(sprite, dict) and sprite.get("name") == _LUCAS_MARK_ICON_SOURCE_NAME:
+                    sprite["name"] = LUCAS_MARK_ICON
+                    changed = True
+            if changed:
+                obj.save_typetree(tree)
     saved = env.file.save()  # type: ignore[union-attr]
     if isinstance(saved, dict):
         saved = next(iter(saved.values()))
@@ -95,6 +107,15 @@ def build_lucas_mark_icon_bundle(archive: zipfile.ZipFile) -> tuple[str, bytes]:
     verify_env = UnityPy.load(data)
     if not any(key.endswith("ui_icon_markofhero_lucas_01.prefab") for key in verify_env.container):
         raise ValueError("Cloned Lucas mark icon bundle has an unexpected container")
+    if not any(
+        obj.type.name == "MonoBehaviour"
+        and any(
+            isinstance(sprite, dict) and sprite.get("name") == LUCAS_MARK_ICON
+            for sprite in (obj.read_typetree().get("mSprites") or [])
+        )
+        for obj in verify_env.objects
+    ):
+        raise ValueError("Cloned Lucas mark icon bundle kept the Woryeong sprite name")
     return LUCAS_MARK_ICON_PATH, data
 
 
@@ -203,9 +224,11 @@ def _mutate_set_skill(rows: list[dict[str, Any]], path: str) -> list[dict[str, A
         _skillType=0,
         _skillTarget=2,
         _effect01=LUCAS_SET_EFFECT_FSP_ID,
-        _effect02=-1,
+        _effect02=LUCAS_SET_EFFECT_DEF_DOWN_ID,
         _effect03=-1,
         _effect04=-1,
+        _turnStart=255,
+        _turnEnd=255,
         _tooltip=LUCAS_SET_TOOLTIP,
     )
     rows.append(row)
@@ -213,8 +236,10 @@ def _mutate_set_skill(rows: list[dict[str, Any]], path: str) -> list[dict[str, A
 
 
 def _mutate_set_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
-    if any(r.get("_skillEffectId") == LUCAS_SET_EFFECT_FSP_ID for r in rows):
-        raise ValueError(f"Set effect {LUCAS_SET_EFFECT_FSP_ID:#x} already exists in {path}")
+    existing = {r.get("_skillEffectId") for r in rows}
+    for eid in (LUCAS_SET_EFFECT_FSP_ID, LUCAS_SET_EFFECT_DEF_DOWN_ID):
+        if eid in existing:
+            raise ValueError(f"Set effect {eid:#x} already exists in {path}")
     donors = [r for r in rows if r.get("_skillEffectId") == DONOR_FSP_BUFF_EFF]
     if not donors:
         donors = [r for r in rows if r.get("_skillEffectType") == 68][:1]
@@ -226,7 +251,7 @@ def _mutate_set_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str,
         _effectName="Final Skill Power +10% (2+ Balance)",
         _skillEffectType=68,
         _effectTarget=2,
-        _precondition=19,
+        _precondition=125,
         _preconValue=_f32(2.0),
         _preconValue2=-1,
         _effectValueType=2,
@@ -235,7 +260,26 @@ def _mutate_set_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str,
         _effectIcon="B_SkillIcon_68",
         _effectString="Increase Final Skill Power",
     )
-    rows.append(fsp)
+    def_donors = [r for r in rows if r.get("_skillEffectId") == DONOR_DR_DOWN_CONST_EFF]
+    if len(def_donors) != 1:
+        raise ValueError(f"Missing defense-down donor in {path}")
+    def_down = copy.deepcopy(def_donors[0])
+    def_down.update(
+        _skillEffectId=LUCAS_SET_EFFECT_DEF_DOWN_ID,
+        _effectName="Defense Down 4,000 (Set)",
+        _skillEffectType=33,
+        _effectTarget=3,
+        _precondition=255,
+        _preconValue=_f32(-1.0),
+        _preconValue2=-1,
+        _parameterKind=3,
+        _effectValueType=4,
+        _effectValue=_f32(-0.40),
+        _effectValueFactor=_f32(0.0),
+        _skillAffectedType=4,
+        _effectString="Weaken Defense",
+    )
+    rows.extend((fsp, def_down))
     return rows
 
 
@@ -413,17 +457,35 @@ def inspect_lucas_heros_mark_assets(archive: zipfile.ZipFile) -> bool:
         elif re.fullmatch(r"files/Resources/datatable/skilldata[a-z]*\.unity3d", path):
             counts["skill"] += 1
             rows = [r for r in _rows(path) if r.get("_skillId") == LUCAS_SET_SKILL_ID]
-            if len(rows) != 1 or rows[0].get("_effect01") != LUCAS_SET_EFFECT_FSP_ID:
+            if (
+                len(rows) != 1
+                or rows[0].get("_effect01") != LUCAS_SET_EFFECT_FSP_ID
+                or rows[0].get("_effect02") != LUCAS_SET_EFFECT_DEF_DOWN_ID
+                or rows[0].get("_tooltip") != LUCAS_SET_TOOLTIP
+            ):
                 return False
         elif re.fullmatch(r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d", path):
             counts["effect"] += 1
-            rows = [r for r in _rows(path) if r.get("_skillEffectId") == LUCAS_SET_EFFECT_FSP_ID]
-            if len(rows) != 1:
+            by_id = {
+                r.get("_skillEffectId"): r
+                for r in _rows(path)
+                if r.get("_skillEffectId")
+                in (LUCAS_SET_EFFECT_FSP_ID, LUCAS_SET_EFFECT_DEF_DOWN_ID)
+            }
+            if len(by_id) != 2:
                 return False
+            fsp = by_id[LUCAS_SET_EFFECT_FSP_ID]
+            def_down = by_id[LUCAS_SET_EFFECT_DEF_DOWN_ID]
             if (
-                rows[0].get("_precondition") != 19
-                or rows[0].get("_preconValue") != _f32(2.0)
-                or rows[0].get("_effectValue") != _f32(0.10)
+                fsp.get("_precondition") != 125
+                or fsp.get("_preconValue") != _f32(2.0)
+                or fsp.get("_effectValue") != _f32(0.10)
+                or fsp.get("_effectTarget") != 2
+                or def_down.get("_skillEffectType") != 33
+                or def_down.get("_effectTarget") != 3
+                or def_down.get("_precondition") != 255
+                or def_down.get("_effectValueType") != 4
+                or def_down.get("_effectValue") != _f32(-0.40)
             ):
                 return False
     if not all(v == 8 for v in counts.values()):
@@ -431,7 +493,16 @@ def inspect_lucas_heros_mark_assets(archive: zipfile.ZipFile) -> bool:
     if LUCAS_MARK_ICON_PATH not in archive.namelist():
         return False
     icon_env = UnityPy.load(archive.read(LUCAS_MARK_ICON_PATH))
-    return any(
+    container_ok = any(
         key.endswith("ui_icon_markofhero_lucas_01.prefab")
         for key in icon_env.container
     )
+    sprite_ok = any(
+        obj.type.name == "MonoBehaviour"
+        and any(
+            isinstance(sprite, dict) and sprite.get("name") == LUCAS_MARK_ICON
+            for sprite in (obj.read_typetree().get("mSprites") or [])
+        )
+        for obj in icon_env.objects
+    )
+    return container_ok and sprite_ok

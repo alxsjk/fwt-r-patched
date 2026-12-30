@@ -34,12 +34,23 @@ DONOR_AWAKE_SKILL_ID = 1050949  # Woryeong's Awakening (Ver2 cut-in, Woryeong FX
 DONOR_LUCAS_DAMAGE_EFF = 16848468
 DONOR_S_ROW_ID = 1050949
 
+AWAKE_LEVEL_STEPS = 9  # skill levels 1..10
+AWAKE_DAMAGE_BASE = 3.30
+AWAKE_DAMAGE_MAX = 4.50
+AWAKE_DAMAGE_FACTOR = (AWAKE_DAMAGE_MAX - AWAKE_DAMAGE_BASE) / AWAKE_LEVEL_STEPS
+AWAKE_FSP_BASE = 0.55
+AWAKE_FSP_MAX = 1.00
+AWAKE_FSP_FACTOR = (AWAKE_FSP_MAX - AWAKE_FSP_BASE) / AWAKE_LEVEL_STEPS
+AWAKE_TAKEN_BASE = 0.22
+AWAKE_TAKEN_MAX = 0.40
+AWAKE_TAKEN_FACTOR = (AWAKE_TAKEN_MAX - AWAKE_TAKEN_BASE) / AWAKE_LEVEL_STEPS
+
 LUCAS_AWAKE_TOOLTIP = (
-    "Deals [FF0000]450%[FFFFFF] of Attack to every enemy in the area. "
+    "Deals [FF0000]{0}%[FFFFFF] of Attack to every enemy in the area. "
     "Infects every enemy and every ally in the area. While 4 or more Infected "
     "units are on the map, increases this skill's Final Skill Power by "
-    "[FF0000]100%[FFFFFF]. Enemies in the area take [FF0000]40%[FFFFFF] more "
-    "damage for 3 turns."
+    "[FF0000]{1}%[FFFFFF]. Enemies in the area take [FF0000]{2}%[FFFFFF] "
+    "more damage for 3 turns.@4-3@2-3@3-3"
 )
 
 
@@ -178,9 +189,9 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         _precondition=255,
         _preconValue=_f32(-1.0),
         _preconValue2=-1,
-        _effectValueType=1,
-        _effectValue=_f32(4.5),
-        _effectValueFactor=_f32(0.0),
+        _effectValueType=2,
+        _effectValue=_f32(AWAKE_DAMAGE_BASE),
+        _effectValueFactor=_f32(AWAKE_DAMAGE_FACTOR),
         _effectChance=_f32(-1.0),
         _effectChanceFactor=_f32(-1.0),
         _effectString="-1",
@@ -193,8 +204,8 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         _preconValue=_f32(4.0),
         _preconValue2=INFECTION_MARK_EFF,
         _effectValueType=2,
-        _effectValue=_f32(1.0),
-        _effectValueFactor=_f32(0.0),
+        _effectValue=_f32(AWAKE_FSP_BASE),
+        _effectValueFactor=_f32(AWAKE_FSP_FACTOR),
         _effectString="-1",
     )
     taken = copy.deepcopy(by_id[DONOR_DAMAGE_TAKEN_EFF])
@@ -206,8 +217,8 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         _preconValue=_f32(-1.0),
         _preconValue2=-1,
         _effectValueType=2,
-        _effectValue=_f32(0.4),
-        _effectValueFactor=_f32(0.0),
+        _effectValue=_f32(AWAKE_TAKEN_BASE),
+        _effectValueFactor=_f32(AWAKE_TAKEN_FACTOR),
         _effectString="-1",
     )
     rows.extend((dmg, fsp, taken))
@@ -301,6 +312,7 @@ def inspect_lucas_awakening_assets(archive: zipfile.ZipFile) -> bool:
                 or sk.get("_effect02") != LUCAS_AWAKE_FSP_EFF
                 or sk.get("_effect03") != LUCAS_AWAKE_TAKEN_EFF
                 or sk.get("_effect04") != LUCAS_AWAKE_DMG_EFF
+                or sk.get("_tooltip") != LUCAS_AWAKE_TOOLTIP
             ):
                 return False
         elif re.fullmatch(r"files/Resources/datatable/skilleffecttable[a-z]*\.unity3d", path):
@@ -313,6 +325,21 @@ def inspect_lucas_awakening_assets(archive: zipfile.ZipFile) -> bool:
                 LUCAS_AWAKE_TAKEN_EFF,
             )):
                 return False
-            if by_id[INFECTION_MARK_EFF].get("_effectTarget") != 0:
+            dmg = by_id[LUCAS_AWAKE_DMG_EFF]
+            fsp = by_id[LUCAS_AWAKE_FSP_EFF]
+            taken = by_id[LUCAS_AWAKE_TAKEN_EFF]
+            if (
+                by_id[INFECTION_MARK_EFF].get("_effectTarget") != 0
+                or dmg.get("_effectValueType") != 2
+                or dmg.get("_effectValue") != _f32(AWAKE_DAMAGE_BASE)
+                or dmg.get("_effectValueFactor") != _f32(AWAKE_DAMAGE_FACTOR)
+                or fsp.get("_precondition") != 150
+                or fsp.get("_preconValue") != _f32(4.0)
+                or fsp.get("_effectValue") != _f32(AWAKE_FSP_BASE)
+                or fsp.get("_effectValueFactor") != _f32(AWAKE_FSP_FACTOR)
+                or taken.get("_effectTarget") != 3
+                or taken.get("_effectValue") != _f32(AWAKE_TAKEN_BASE)
+                or taken.get("_effectValueFactor") != _f32(AWAKE_TAKEN_FACTOR)
+            ):
                 return False
     return c_count == 8 and s_count == 8 and e_count == 8
