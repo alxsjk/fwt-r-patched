@@ -20,8 +20,6 @@ from core.lucas_common import (
     LUCAS_MARK_SKILL_GROUP_ID,
     LUCAS_PASSIVE_ATK_RATE_EFF,
     LUCAS_PASSIVE_DEF_DOWN_EFF,
-    LUCAS_PASSIVE_DEF_HELPER,
-    LUCAS_PASSIVE_DEF_LINK_EFF,
     LUCAS_PASSIVE_HP_RATE_EFF,
     LUCAS_S1_IGNORE_DEF_EFF,
     LUCAS_S3_IGNORE_DEF_EFF,
@@ -214,9 +212,6 @@ def test_lucas_rebalance_effects_mutator() -> None:
     assert def_down["_effectValue"] == pytest.approx(-0.25)
     assert def_down["_preconValue"] == pytest.approx(3.0)
     assert def_down["_effectTarget"] == 3
-    link = by_id[LUCAS_PASSIVE_DEF_LINK_EFF]
-    assert link["_linkSkillType"] == 0
-    assert link["_linkSkillId"] == LUCAS_PASSIVE_DEF_HELPER
 
 
 def test_lucas_rebalance_skills_mutator() -> None:
@@ -228,22 +223,16 @@ def test_lucas_rebalance_skills_mutator() -> None:
     assert by_id[LUCAS_SKILL_PASSIVE]["_range"] == 2
     assert by_id[LUCAS_SKILL_PASSIVE]["_skillRangeType"] == 10
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect01"] == 24580368
-    assert by_id[LUCAS_SKILL_PASSIVE]["_effect02"] == LUCAS_PASSIVE_DEF_LINK_EFF
-    assert by_id[LUCAS_SKILL_PASSIVE]["_effect03"] == LUCAS_PASSIVE_HP_RATE_EFF
-    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == LUCAS_PASSIVE_ATK_RATE_EFF
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect02"] == LUCAS_PASSIVE_HP_RATE_EFF
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect03"] == LUCAS_PASSIVE_ATK_RATE_EFF
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == -1
     assert by_id[LUCAS_SKILL_PASSIVE]["_tooltip"] == lucas_rebalance.PASSIVE_TOOLTIP
-    assert lucas_rebalance.PASSIVE_TOOLTIP.endswith("@A-0-1@3-3@4-3")
+    assert lucas_rebalance.PASSIVE_TOOLTIP.endswith("@A-0-1@2-3@3-3")
     assert by_id[LUCAS_SKILL_HELPER]["_skillTarget"] == 6
     assert by_id[LUCAS_SKILL_HELPER]["_effect01"] == INFECTION_MARK_EFF
-    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == -1
-    def_helper = by_id[LUCAS_PASSIVE_DEF_HELPER]
-    assert def_helper["_skillTarget"] == 6
-    assert def_helper["_range"] == 1
-    assert def_helper["_skillRangeType"] == 10
-    assert def_helper["_skillEffectRange"] == 1
-    assert def_helper["_skillEffectRangeType"] == 10
-    assert def_helper["_effect01"] == LUCAS_PASSIVE_DEF_DOWN_EFF
-    assert def_helper["_effect02"] == -1
+    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == LUCAS_PASSIVE_DEF_DOWN_EFF
+    assert by_id[LUCAS_SKILL_HELPER]["_effect03"] == -1
+    assert by_id[LUCAS_SKILL_HELPER]["_effect04"] == -1
     assert by_id[LUCAS_SKILL1]["_skillRangeType"] == 1
     assert by_id[LUCAS_SKILL1]["_effect02"] == INFECTION_MARK_EFF
     assert by_id[LUCAS_SKILL1]["_effect03"] == LUCAS_S1_IGNORE_DEF_EFF
@@ -340,6 +329,8 @@ def test_lucas_heros_mark_overlap_and_set_effect() -> None:
     assert mark_def["_effectValueType"] == 4
     assert mark_def["_effectValue"] == pytest.approx(0.40)
     assert mark_def["_skillAffectedType"] == 3
+    assert mark_def["_effectIcon"] == "B_SkillIcon_36"
+    assert mark_def["_effectFxPrefab"] == "ETC_Buff_01"
     assert LUCAS_MARK_SET_GROUP_ID == 30066
     assert LUCAS_SET_SKILL_ID == 11557013
     assert lucas_mark.LUCAS_MARK_ICON == "UI_Icon_Markofhero_Lucas_01"

@@ -17,8 +17,6 @@ from core.lucas_common import (
     INFECTION_MARK_EFF,
     LUCAS_PASSIVE_ATK_RATE_EFF,
     LUCAS_PASSIVE_DEF_DOWN_EFF,
-    LUCAS_PASSIVE_DEF_HELPER,
-    LUCAS_PASSIVE_DEF_LINK_EFF,
     LUCAS_PASSIVE_HP_RATE_EFF,
     LUCAS_S1_IGNORE_DEF_EFF,
     LUCAS_S3_IGNORE_DEF_EFF,
@@ -57,7 +55,7 @@ PASSIVE_TOOLTIP = (
     "allies within [00D4FF]2[FFFFFF] tiles of Lucas. Lucas gains [41FF3A]{1}%"
     "[FFFFFF] HP (max 40%) and [41FF3A]{2}%[FFFFFF] Attack (max 40%) per "
     "Infected unit on the map. With 3 or more Infected units, enemies within "
-    "[00D4FF]1[FFFFFF] tile lose [FF0000]25%[FFFFFF] Defense.@A-0-1@3-3@4-3"
+    "[00D4FF]2[FFFFFF] tiles lose [FF0000]25%[FFFFFF] Defense.@A-0-1@2-3@3-3"
 )
 SKILL1_TOOLTIP = (
     "Bites the target for [FF0000]{0}%[FFFFFF] of Attack as damage and "
@@ -95,7 +93,6 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         LUCAS_S3_IGNORE_DEF_EFF,
         LUCAS_PASSIVE_ATK_RATE_EFF,
         LUCAS_PASSIVE_DEF_DOWN_EFF,
-        LUCAS_PASSIVE_DEF_LINK_EFF,
     )
     existing_ids = {row.get("_skillEffectId") for row in rows}
     for eid in new_ids:
@@ -207,21 +204,11 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         _effectString="Weaken Defense",
     )
 
-    def_link = _clone(24580368, "Lucas passive helper link")
-    def_link.update(
-        _skillEffectId=LUCAS_PASSIVE_DEF_LINK_EFF,
-        _effectName="Passive Defense Down Helper Link",
-        _linkSkillType=0,
-        _linkSkillId=LUCAS_PASSIVE_DEF_HELPER,
-    )
-
-    rows.extend((ignore_s1, ignore_s3, atk_rate, def_down_area, def_link))
+    rows.extend((ignore_s1, ignore_s3, atk_rate, def_down_area))
     return rows
 
 
 def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
-    if any(row.get("_skillId") == LUCAS_PASSIVE_DEF_HELPER for row in rows):
-        raise ValueError(f"Lucas defense helper already exists in {path}")
     passive = _unique(rows, path, "_skillId", LUCAS_SKILL_PASSIVE, "Lucas passive")
     passive.update(
         _range=2,
@@ -229,9 +216,9 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
         _skillEffectRange=2,
         _skillEffectRangeType=10,
         _effect01=24580368,
-        _effect02=LUCAS_PASSIVE_DEF_LINK_EFF,
-        _effect03=LUCAS_PASSIVE_HP_RATE_EFF,
-        _effect04=LUCAS_PASSIVE_ATK_RATE_EFF,
+        _effect02=LUCAS_PASSIVE_HP_RATE_EFF,
+        _effect03=LUCAS_PASSIVE_ATK_RATE_EFF,
+        _effect04=-1,
         _tooltip=PASSIVE_TOOLTIP,
     )
     helper = _unique(rows, path, "_skillId", LUCAS_SKILL_HELPER, "Lucas helper")
@@ -242,25 +229,10 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
         _skillEffectRange=2,
         _skillEffectRangeType=10,
         _effect01=INFECTION_MARK_EFF,
-        _effect02=-1,
+        _effect02=LUCAS_PASSIVE_DEF_DOWN_EFF,
         _effect03=-1,
         _effect04=-1,
     )
-    def_helper = copy.deepcopy(helper)
-    def_helper.update(
-        _skillId=LUCAS_PASSIVE_DEF_HELPER,
-        _skillName="Function of Infection Defense Down",
-        _skillTarget=6,
-        _range=1,
-        _skillRangeType=10,
-        _skillEffectRange=1,
-        _skillEffectRangeType=10,
-        _effect01=LUCAS_PASSIVE_DEF_DOWN_EFF,
-        _effect02=-1,
-        _effect03=-1,
-        _effect04=-1,
-    )
-    rows.append(def_helper)
     s1 = _unique(rows, path, "_skillId", LUCAS_SKILL1, "Lucas Skill 1")
     s1.update(
         _range=1,
@@ -372,7 +344,6 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 LUCAS_S3_IGNORE_DEF_EFF,
                 LUCAS_PASSIVE_ATK_RATE_EFF,
                 LUCAS_PASSIVE_DEF_DOWN_EFF,
-                LUCAS_PASSIVE_DEF_LINK_EFF,
             )):
                 return False
             dmg1 = by_id[16848466]
@@ -380,7 +351,6 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
             dmg3 = by_id[16848468]
             atk = by_id[LUCAS_PASSIVE_ATK_RATE_EFF]
             def_down = by_id[LUCAS_PASSIVE_DEF_DOWN_EFF]
-            link = by_id[LUCAS_PASSIVE_DEF_LINK_EFF]
             if (
                 by_id[INFECTION_MARK_EFF].get("_effectTarget") != 0
                 or by_id[37163009].get("_effectTarget") != 2
@@ -409,7 +379,6 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or def_down.get("_preconValue2") != INFECTION_MARK_EFF
                 or def_down.get("_effectValueType") != 2
                 or def_down.get("_effectValue") != _f32(-0.25)
-                or link.get("_linkSkillId") != LUCAS_PASSIVE_DEF_HELPER
             ):
                 return False
         elif re.fullmatch(r"files/Resources/datatable/skilldata[a-z]*\.unity3d", path):
@@ -420,14 +389,12 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
             s2 = by_id.get(LUCAS_SKILL2)
             s3 = by_id.get(LUCAS_SKILL3)
             helper = by_id.get(LUCAS_SKILL_HELPER)
-            def_helper = by_id.get(LUCAS_PASSIVE_DEF_HELPER)
             if (
                 p is None
                 or s1 is None
                 or s2 is None
                 or s3 is None
                 or helper is None
-                or def_helper is None
             ):
                 return False
             if (
@@ -436,21 +403,15 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or p.get("_skillEffectRange") != 2
                 or p.get("_skillEffectRangeType") != 10
                 or p.get("_effect01") != 24580368
-                or p.get("_effect02") != LUCAS_PASSIVE_DEF_LINK_EFF
-                or p.get("_effect03") != LUCAS_PASSIVE_HP_RATE_EFF
-                or p.get("_effect04") != LUCAS_PASSIVE_ATK_RATE_EFF
+                or p.get("_effect02") != LUCAS_PASSIVE_HP_RATE_EFF
+                or p.get("_effect03") != LUCAS_PASSIVE_ATK_RATE_EFF
+                or p.get("_effect04") != -1
                 or p.get("_tooltip") != PASSIVE_TOOLTIP
                 or helper.get("_skillTarget") != 6
                 or helper.get("_range") != 2
                 or helper.get("_effect01") != INFECTION_MARK_EFF
-                or helper.get("_effect02") != -1
-                or def_helper.get("_skillTarget") != 6
-                or def_helper.get("_range") != 1
-                or def_helper.get("_skillRangeType") != 10
-                or def_helper.get("_skillEffectRange") != 1
-                or def_helper.get("_skillEffectRangeType") != 10
-                or def_helper.get("_effect01") != LUCAS_PASSIVE_DEF_DOWN_EFF
-                or def_helper.get("_effect02") != -1
+                or helper.get("_effect02") != LUCAS_PASSIVE_DEF_DOWN_EFF
+                or helper.get("_effect03") != -1
                 or s1.get("_skillRangeType") != 1
                 or s1.get("_effect01") != 17829928
                 or s1.get("_effect02") != INFECTION_MARK_EFF

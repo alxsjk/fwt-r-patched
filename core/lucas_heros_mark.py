@@ -278,6 +278,8 @@ def _mutate_set_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str,
         _effectValue=_f32(0.40),
         _effectValueFactor=_f32(0.0),
         _skillAffectedType=3,
+        _effectIcon="B_SkillIcon_36",
+        _effectFxPrefab="ETC_Buff_01",
         _effectString="Ignore Defense",
     )
     rows.extend((fsp, def_down))
@@ -489,6 +491,8 @@ def inspect_lucas_heros_mark_assets(archive: zipfile.ZipFile) -> bool:
                 or def_down.get("_effectValueType") != 4
                 or def_down.get("_effectValue") != _f32(0.40)
                 or def_down.get("_skillAffectedType") != 3
+                or def_down.get("_effectIcon") != "B_SkillIcon_36"
+                or def_down.get("_effectFxPrefab") != "ETC_Buff_01"
             ):
                 return False
     if not all(v == 8 for v in counts.values()):
