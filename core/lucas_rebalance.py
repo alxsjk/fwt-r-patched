@@ -55,8 +55,8 @@ PASSIVE_TOOLTIP = (
     "At the start of every turn, inflicts {0}-turn Infection on enemies and "
     "allies within [00D4FF]2[FFFFFF] tiles of Lucas. Lucas gains [41FF3A]{1}%"
     "[FFFFFF] HP (max 40%) and [41FF3A]{2}%[FFFFFF] Attack (max 40%) per "
-    "Infected unit on the map. With 3 or more Infected units, enemies within "
-    "[00D4FF]1[FFFFFF] tile lose [FF0000]25%[FFFFFF] Defense.@A-0-1@2-3@3-3"
+    "Infected unit on the map. Enemies within [00D4FF]1[FFFFFF] tile lose "
+    "[FF0000]25%[FFFFFF] Defense.@A-0-1@2-3@3-3"
 )
 SKILL1_TOOLTIP = (
     "Bites the target for [FF0000]{0}%[FFFFFF] of Attack as damage and "
@@ -228,8 +228,15 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
 
 def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
     passive = _unique(rows, path, "_skillId", LUCAS_SKILL_PASSIVE, "Lucas passive")
+    # Keep the stock Caster target and Ara's 2-tile geometry: the passive engine
+    # only tags targets in range when the passive is applied, and the stock
+    # Caster target guarantees the Caster-targeted HP/Attack buffs and helper
+    # link still apply when enemies start far away. The Defense aura lives in
+    # the StartTurn helper 1050389 slot 2 instead: it is an active skill, so
+    # its Yuri-style precondition 97 (1 tile) is evaluated on every cast and
+    # its status effect toggles by distance on invocation updates.
     passive.update(
-        _skillTarget=1,
+        _skillTarget=0,
         _range=2,
         _skillRangeType=10,
         _skillEffectRange=2,
@@ -237,7 +244,7 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
         _effect01=LUCAS_PASSIVE_INFECTION_LINK_EFF,
         _effect02=LUCAS_PASSIVE_HP_RATE_EFF,
         _effect03=LUCAS_PASSIVE_ATK_RATE_EFF,
-        _effect04=LUCAS_PASSIVE_DEF_DOWN_EFF,
+        _effect04=-1,
         _tooltip=PASSIVE_TOOLTIP,
     )
     helper = _unique(rows, path, "_skillId", LUCAS_SKILL_HELPER, "Lucas helper")
@@ -248,7 +255,7 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
         _skillEffectRange=2,
         _skillEffectRangeType=10,
         _effect01=INFECTION_MARK_EFF,
-        _effect02=-1,
+        _effect02=LUCAS_PASSIVE_DEF_DOWN_EFF,
         _effect03=-1,
         _effect04=-1,
     )
@@ -427,7 +434,7 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
             ):
                 return False
             if (
-                p.get("_skillTarget") != 1
+                p.get("_skillTarget") != 0
                 or p.get("_range") != 2
                 or p.get("_skillRangeType") != 10
                 or p.get("_skillEffectRange") != 2
@@ -435,12 +442,12 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or p.get("_effect01") != LUCAS_PASSIVE_INFECTION_LINK_EFF
                 or p.get("_effect02") != LUCAS_PASSIVE_HP_RATE_EFF
                 or p.get("_effect03") != LUCAS_PASSIVE_ATK_RATE_EFF
-                or p.get("_effect04") != LUCAS_PASSIVE_DEF_DOWN_EFF
+                or p.get("_effect04") != -1
                 or p.get("_tooltip") != PASSIVE_TOOLTIP
                 or helper.get("_skillTarget") != 6
                 or helper.get("_range") != 2
                 or helper.get("_effect01") != INFECTION_MARK_EFF
-                or helper.get("_effect02") != -1
+                or helper.get("_effect02") != LUCAS_PASSIVE_DEF_DOWN_EFF
                 or helper.get("_effect03") != -1
                 or s1.get("_skillRangeType") != 1
                 or s1.get("_effect01") != 17829928

@@ -230,18 +230,28 @@ def test_lucas_rebalance_skills_mutator() -> None:
     )]
     lucas_rebalance._mutate_skills(rows, "base")
     by_id = {r["_skillId"]: r for r in rows}
-    assert by_id[LUCAS_SKILL_PASSIVE]["_skillTarget"] == 1
+    # Stock Caster target + Ara 2-tile geometry keep the passive buffs and
+    # helper link working; the Yuri-style Defense aura lives in the helper.
+    assert by_id[LUCAS_SKILL_PASSIVE]["_skillTarget"] == 0
     assert by_id[LUCAS_SKILL_PASSIVE]["_range"] == 2
     assert by_id[LUCAS_SKILL_PASSIVE]["_skillRangeType"] == 10
+    assert by_id[LUCAS_SKILL_PASSIVE]["_skillEffectRange"] == 2
+    assert by_id[LUCAS_SKILL_PASSIVE]["_skillEffectRangeType"] == 10
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect01"] == LUCAS_PASSIVE_INFECTION_LINK_EFF
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect02"] == LUCAS_PASSIVE_HP_RATE_EFF
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect03"] == LUCAS_PASSIVE_ATK_RATE_EFF
-    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == LUCAS_PASSIVE_DEF_DOWN_EFF
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == -1
     assert by_id[LUCAS_SKILL_PASSIVE]["_tooltip"] == lucas_rebalance.PASSIVE_TOOLTIP
     assert lucas_rebalance.PASSIVE_TOOLTIP.endswith("@A-0-1@2-3@3-3")
+    assert "3 or more Infected" not in lucas_rebalance.PASSIVE_TOOLTIP
+    assert "within [00D4FF]1[FFFFFF] tile lose [FF0000]25%[FFFFFF] Defense" in (
+        lucas_rebalance.PASSIVE_TOOLTIP
+    )
     assert by_id[LUCAS_SKILL_HELPER]["_skillTarget"] == 6
+    assert by_id[LUCAS_SKILL_HELPER]["_range"] == 2
+    assert by_id[LUCAS_SKILL_HELPER]["_skillRangeType"] == 10
     assert by_id[LUCAS_SKILL_HELPER]["_effect01"] == INFECTION_MARK_EFF
-    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == -1
+    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == LUCAS_PASSIVE_DEF_DOWN_EFF
     assert by_id[LUCAS_SKILL_HELPER]["_effect03"] == -1
     assert by_id[LUCAS_SKILL_HELPER]["_effect04"] == -1
     assert by_id[LUCAS_SKILL1]["_skillRangeType"] == 1
