@@ -4,7 +4,7 @@ This guide documents the end-to-end process for adding a **Hero's Mark** (`parts
 
 Instead of authoring new textures or inventing untested passive mechanics, this approach reuses proven assets and patterns from existing marks—**Thanatos** for the mark icon and **Lily** for the two-effect passive structure—while introducing a **new client-side runtime hook** for the Level 10 Awakening skill cooldown reduction.
 
-Detailed technical references: [patch specification](PATCH_SPEC.md), [code caves](CODE_CAVES.md), and [Hero Awakening guide](HERO_AWAKENING_GUIDE.md). Production marks include Lucas's *Kraaagrr?* (`12.15`, `0x13071110`): Skill 2 overlap boosts, a 2+ Balance party Final Skill Power set effect, and the reused Woryeong Awake skill icon (`UI_Icon_Markofhero_Lucas_01`).
+Detailed technical references: [patch specification](PATCH_SPEC.md), [code caves](CODE_CAVES.md), and [Hero Awakening guide](HERO_AWAKENING_GUIDE.md). Production marks include Lucas's *Kraaagrr?* (`12.15`, `0x13071110`): Skill 2 overlap boosts (described by exact `@4-2@2-2` tokens; the max-HP Attack boost is additive percentage points), a 2+ Balance party Final Skill Power set effect, and the reused Woryeong Awake skill icon (`UI_Icon_Markofhero_Lucas_01`).
 
 ---
 

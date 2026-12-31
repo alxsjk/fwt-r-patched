@@ -1283,6 +1283,29 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
         _feature(reports, "lucas_heros_mark", "Lucas's Hero's Mark — Kraaagrr?", False, "Unknown", str(exc))
 
     try:
+        from core.lucas_rebalance_native import inspect_lucas_rebalance_native
+
+        active = inspect_lucas_rebalance_native(raw_so)
+        _feature(
+            reports,
+            "lucas_rebalance",
+            "Lucas Skills 1-3 & Passive Rebalance",
+            active,
+            "Active" if active else "Original / Partial",
+            "Runtime S2/Zombie ratio hook verified"
+            if active else "Runtime ratio hook not patched",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "lucas_rebalance",
+            "Lucas Skills 1-3 & Passive Rebalance",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    try:
         active = inspect_costume_packages(so_bytes, seg_offset)
         _feature(reports, "costume_packages_all", "Complete Costume Packages", active,
                  "Active" if active else "Original / Partial",
@@ -4343,6 +4366,22 @@ def _inspect_apk_resources(
         missing_archive_detail=missing_detail or "Lucas Hero's Mark resource archive missing",
         missing_status=missing_status,
     )
+    _reconcile_so_and_resource_report(
+        features,
+        key="lucas_rebalance",
+        name="Lucas Skills 1-3 & Passive Rebalance",
+        active_status=(
+            "Active (Skills 1-3, Passive, infection, defense-ignore and "
+            "runtime S2/Zombie ratio hook)"
+        ),
+        inner_zip=inner_zip,
+        inspector=lambda z: (
+            (ok := inspect_lucas_rebalance_assets(z)),
+            "24 datatables verified" if ok else "Lucas Rebalance datatables incomplete",
+        ),
+        missing_archive_detail=missing_detail or "Lucas Rebalance resource archive missing",
+        missing_status=missing_status,
+    )
 
     _reconcile_so_and_resource_report(
         features,
@@ -4656,15 +4695,6 @@ def _inspect_apk_resources(
             lambda z: (
                 (ok := inspect_kitty_rebalance_assets(z)),
                 "24 datatables verified" if ok else "Kitty Rebalance datatables incomplete",
-            ),
-        ),
-        (
-            "lucas_rebalance",
-            "Lucas Skills 1-3 & Passive Rebalance",
-            "Active (Skills 1-3, Passive, infection and defense-ignore rows)",
-            lambda z: (
-                (ok := inspect_lucas_rebalance_assets(z)),
-                "16 datatables verified" if ok else "Lucas Rebalance datatables incomplete",
             ),
         ),
         (

@@ -17,6 +17,8 @@ LUCAS_SKILL_PASSIVE = 1050385  # 0x100711
 # this exact effect id, so all ally-infection paths reuse it instead of cloning a
 # second marker id.
 INFECTION_MARK_EFF = 36769794
+LUCAS_S2_BUFF_EFF = 37163009
+LUCAS_S2_BUFF_CLONE_EFF = 37163013  # hp_percent_caps clone of the S2 buff
 LUCAS_SKILL1 = 1050386         # 0x100712
 LUCAS_SKILL2 = 1050387         # 0x100713
 LUCAS_SKILL3 = 1050388         # 0x100714
@@ -30,7 +32,8 @@ LUCAS_AWAKE_HPF = 347
 LUCAS_AWAKE_APF = 78.4
 
 # New StartTurn helpers carrying the gated Defense aura (1-tile Square_Self)
-# and, for the Soul Gear wing Lv10 link, the 5-Infected zombie effect.
+# and, for the Soul Gear wing Lv10 link, the 5-Infected zombie effect. Both
+# helpers use a one-turn status duration so the aura/zombie stop with the gate.
 LUCAS_SKILL_AURA_HELPER = 0x100717       # 1050391
 LUCAS_SKILL_AURA_WING_HELPER = 0x100718  # 1050392
 

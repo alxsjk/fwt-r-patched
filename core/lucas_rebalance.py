@@ -50,10 +50,11 @@ PASSIVE_ATK_RATE_CAP = 0.40
 SOULGEAR_INFECTED_REQUIREMENT = 5.0
 WING_OVERLAP_GROUP_ID = 4406
 WING_EQUIP_DESCRIPTION = (
-    "The Passive effect additionally increases HP by [41FF3A]{0}%[FFFFFF] "
-    "and Attack by [41FF3A]{1}%[FFFFFF] upon activation. Additional effect: "
-    "If [00D4FF]5[FFFFFF] or more enemies are Infected, then HP does not "
-    "fall below [FF0000]1,000[FFFFFF]@2-2@3-3"
+    "The Passive effect's HP and Attack bonuses per Infected unit are "
+    "additionally increased by [41FF3A]{0}%[FFFFFF] and "
+    "[41FF3A]{1}%[FFFFFF]. Additional effect: "
+    "If [00D4FF]5[FFFFFF] or more Infected units are on the map, Lucas's HP "
+    "cannot fall below [FF0000]1,000[FFFFFF].@2-2@3-2"
 )
 
 PASSIVE_TOOLTIP = (
@@ -65,16 +66,17 @@ PASSIVE_TOOLTIP = (
 )
 SKILL1_TOOLTIP = (
     "Bites the target for [FF0000]{0}%[FFFFFF] of Attack as damage and "
-    "inflicts Infection. If the target is Infected, Confuses it for "
-    "[00D4FF]{1}[FFFFFF] turn(s). With 2 or more Infected units on the map, "
+    "inflicts Infection. If the target was already Infected, it is Confused "
+    "for [00D4FF]{1}[FFFFFF] turn. With 2 or more Infected units on the map, "
     "ignores [FF0000]2,000[FFFFFF] Defense.@4-3@0-1"
 )
 SKILL2_TOOLTIP = (
-    "Deals [FF0000]{0}%[FFFFFF] of Attack to enemies in range and infects "
-    "allies in the area. Allies in the area gain Attack equal to "
+    "Deals [FF0000]{0}%[FFFFFF] of Attack to enemies in the area and infects "
+    "enemies and allies in the area. Allies in the area gain Attack equal to "
     "[FF0000]{1}%[FFFFFF] of max HP for 2 turns while 3 or more Infected "
     "units are on the map (up to 15,000). Enemies already Infected take "
-    "40% Attack as damage over time.@4-3@2-3"
+    "[FF0000]{2}%[FFFFFF] of Attack as damage over time for 2 turns."
+    "@4-3@2-3@1-3"
 )
 # Feature 13.07 (hp_percent_buff_caps) rewrites the Lucas S2 cap literal.
 SKILL2_TOOLTIP_CAPPED = SKILL2_TOOLTIP.replace("15,000", "375,000")
@@ -117,6 +119,10 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
     buff = _unique(rows, path, "_skillEffectId", 37163009, "Lucas S2 buff")
     if buff.get("_skillEffectType") != 138:
         raise ValueError(f"Unexpected Lucas S2 buff type in {path}")
+    # Active statuses live in Buff/Debuff containers, where the stock
+    # precondition-150 value ratio would be zero. lucas_rebalance_native
+    # installs a narrowly scoped ratio=1 hook for this row/clone and the
+    # zombie clone below; cast gating still uses the real Infected count.
     buff.update(
         _effectTarget=2,
         _precondition=150,
@@ -263,6 +269,7 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         _effectName="Zombie",
         # Applied by the wing helper (target All), so pin it to its caster.
         _effectTarget=1,
+        _maxParameterValue=_f32(1000.0),
         _effectString="Zombie",
     )
 
@@ -287,8 +294,8 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
     # still apply when enemies start far away. Slot 4 is the 3+-Infected gate
     # link for the 1-tile aura helper; the wing Lv10 overlap swaps it for a
     # second gated link whose helper also carries the 5-Infected zombie. That
-    # helper refreshes the shared infection marker after the zombie so
-    # SetStigmaCount keeps the zombie's conditionCount current.
+    # helper applies the 5-Infected zombie alongside the aura; both use a
+    # one-turn duration so they stop together with the gated helper cast.
     passive.update(
         _skillTarget=0,
         _range=2,
@@ -327,7 +334,7 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
         _skillRangeType=10,
         _skillEffectRange=1,
         _skillEffectRangeType=10,
-        _turnEnd=1,
+        _turnEnd=0,
         _effect01=LUCAS_PASSIVE_DEF_DOWN_EFF,
         _effect02=-1,
         _effect03=-1,
@@ -338,11 +345,9 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
     aura_wing_helper.update(
         _skillId=LUCAS_SKILL_AURA_WING_HELPER,
         _skillName="Lucas Aura Wing Helper",
-        _turnEnd=2,
+        _turnEnd=0,
         _effect02=LUCAS_PASSIVE_ZOMBIE_EFF,
-        # Marker effect is applied after the zombie in the same cast; its
-        # SetStigmaCount pass refreshes the zombie's condition-150 count.
-        _effect03=INFECTION_MARK_EFF,
+        _effect03=-1,
     )
     rows.extend((aura_helper, aura_wing_helper))
     s1 = _unique(rows, path, "_skillId", LUCAS_SKILL1, "Lucas Skill 1")
@@ -529,6 +534,7 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or zombie_helper.get("_precondition") != 150
                 or zombie_helper.get("_preconValue") != _f32(SOULGEAR_INFECTED_REQUIREMENT)
                 or zombie_helper.get("_preconValue2") != INFECTION_MARK_EFF
+                or zombie_helper.get("_maxParameterValue") != _f32(1000.0)
             ):
                 return False
         elif re.fullmatch(r"files/Resources/datatable/skilldata[a-z]*\.unity3d", path):
@@ -574,7 +580,7 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or aura_helper.get("_skillRangeType") != 10
                 or aura_helper.get("_skillEffectRange") != 1
                 or aura_helper.get("_skillEffectRangeType") != 10
-                or aura_helper.get("_turnEnd") != 1
+                or aura_helper.get("_turnEnd") != 0
                 or aura_helper.get("_effect01") != LUCAS_PASSIVE_DEF_DOWN_EFF
                 or aura_helper.get("_effect02") != -1
                 or aura_helper.get("_effect03") != -1
@@ -585,10 +591,10 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or aura_wing_helper.get("_skillRangeType") != 10
                 or aura_wing_helper.get("_skillEffectRange") != 1
                 or aura_wing_helper.get("_skillEffectRangeType") != 10
-                or aura_wing_helper.get("_turnEnd") != 2
+                or aura_wing_helper.get("_turnEnd") != 0
                 or aura_wing_helper.get("_effect01") != LUCAS_PASSIVE_DEF_DOWN_EFF
                 or aura_wing_helper.get("_effect02") != LUCAS_PASSIVE_ZOMBIE_EFF
-                or aura_wing_helper.get("_effect03") != INFECTION_MARK_EFF
+                or aura_wing_helper.get("_effect03") != -1
                 or aura_wing_helper.get("_effect04") != -1
                 or s1.get("_skillRangeType") != 1
                 or s1.get("_effect01") != 17829928

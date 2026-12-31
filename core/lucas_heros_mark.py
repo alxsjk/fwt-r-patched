@@ -39,6 +39,11 @@ OVERLAP_DAMAGE_PER_LEVEL = 0.015  # +15% at Lv 10
 OVERLAP_BUFF_PER_LEVEL = 0.005    # +5% max-HP buff at Lv 10
 MARK_ATTACK = 380
 MARK_CR = 0.02
+LUCAS_MARK_OVERLAP_DESCRIPTION = (
+    "Increases Skill 2 damage by [FF0000]{0}%[FFFFFF] and increases its "
+    "max-HP Attack buff by an additional [FF0000]{1}%[FFFFFF] of max HP."
+    "@4-2@2-2"
+)
 LUCAS_SET_TOOLTIP = (
     "If there are at least [00D4FF]2[FFFFFF] Balance-type Heroes in the party, "
     "increases Final Skill Power for all allies by [41FF3A]10%[FFFFFF] and "
@@ -156,8 +161,6 @@ def _mutate_overlap(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         raise ValueError(f"Missing overlap donor in {path}")
     for level in OVERLAP_LEVELS:
         row = copy.deepcopy(donors[0])
-        dmg_pct = round(OVERLAP_DAMAGE_PER_LEVEL * level * 100)
-        buff_pct = round(OVERLAP_BUFF_PER_LEVEL * level * 100)
         row.update(
             _groupId=LUCAS_MARK_SKILL_GROUP_ID,
             _equipLevel=level,
@@ -179,10 +182,7 @@ def _mutate_overlap(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
             _effect04ExtravalueType=1,
             _effect04Extravalue=_f32(OVERLAP_DAMAGE_PER_LEVEL * level),
             _effect04ExtraSkilleffectId=-1,
-            _desEquip=(
-                f"Increases Skill 2 damage by [FF0000]{dmg_pct}%[FFFFFF] "
-                f"and its max-HP Attack buff by [FF0000]{buff_pct}%[FFFFFF]."
-            ),
+            _desEquip=LUCAS_MARK_OVERLAP_DESCRIPTION,
             _desSwitch=255,
             _desSkilldata="-1",
         )
@@ -447,6 +447,10 @@ def inspect_lucas_heros_mark_assets(archive: zipfile.ZipFile) -> bool:
             if (
                 by_lvl[10].get("_effect04Extravalue") != _f32(0.15)
                 or by_lvl[10].get("_effect02Extravalue") != _f32(0.05)
+                or any(
+                    r.get("_desEquip") != LUCAS_MARK_OVERLAP_DESCRIPTION
+                    for r in rows
+                )
             ):
                 return False
         elif re.fullmatch(r"files/Resources/datatable/setitemtable[a-z]*\.unity3d", path):

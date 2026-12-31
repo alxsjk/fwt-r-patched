@@ -10,6 +10,7 @@ from core import lucas_awakening as lucas_native
 from core import lucas_awakening_assets as lucas_awake_assets
 from core import lucas_heros_mark as lucas_mark
 from core import lucas_rebalance as lucas_rebalance
+from core import lucas_rebalance_native as lucas_rebalance_native
 from core.lucas_common import (
     INFECTION_MARK_EFF,
     LUCAS_AWAKE_DMG_EFF,
@@ -248,6 +249,7 @@ def test_lucas_rebalance_effects_mutator() -> None:
     assert zombie_helper["_precondition"] == 150
     assert zombie_helper["_preconValue"] == pytest.approx(5.0)
     assert zombie_helper["_preconValue2"] == INFECTION_MARK_EFF
+    assert zombie_helper["_maxParameterValue"] == pytest.approx(1000.0)
 
 
 def test_lucas_rebalance_skills_mutator() -> None:
@@ -288,7 +290,7 @@ def test_lucas_rebalance_skills_mutator() -> None:
     assert aura_helper["_skillRangeType"] == 10
     assert aura_helper["_skillEffectRange"] == 1
     assert aura_helper["_skillEffectRangeType"] == 10
-    assert aura_helper["_turnEnd"] == 1
+    assert aura_helper["_turnEnd"] == 0
     assert aura_helper["_effect01"] == LUCAS_PASSIVE_DEF_DOWN_EFF
     assert aura_helper["_effect02"] == -1
     assert aura_helper["_effect03"] == -1
@@ -300,10 +302,10 @@ def test_lucas_rebalance_skills_mutator() -> None:
     assert aura_wing_helper["_skillRangeType"] == 10
     assert aura_wing_helper["_skillEffectRange"] == 1
     assert aura_wing_helper["_skillEffectRangeType"] == 10
-    assert aura_wing_helper["_turnEnd"] == 2
+    assert aura_wing_helper["_turnEnd"] == 0
     assert aura_wing_helper["_effect01"] == LUCAS_PASSIVE_DEF_DOWN_EFF
     assert aura_wing_helper["_effect02"] == LUCAS_PASSIVE_ZOMBIE_EFF
-    assert aura_wing_helper["_effect03"] == INFECTION_MARK_EFF
+    assert aura_wing_helper["_effect03"] == -1
     assert aura_wing_helper["_effect04"] == -1
     assert by_id[LUCAS_SKILL1]["_skillRangeType"] == 1
     assert by_id[LUCAS_SKILL1]["_effect02"] == INFECTION_MARK_EFF
@@ -311,9 +313,13 @@ def test_lucas_rebalance_skills_mutator() -> None:
     assert by_id[LUCAS_SKILL1]["_effect04"] == 16848466
     assert by_id[LUCAS_SKILL1]["_tooltip"] == lucas_rebalance.SKILL1_TOOLTIP
     assert "@4-3@0-1" in by_id[LUCAS_SKILL1]["_tooltip"]
+    assert "already Infected" in lucas_rebalance.SKILL1_TOOLTIP
     assert by_id[LUCAS_SKILL2]["_skillTarget"] == 6
     assert by_id[LUCAS_SKILL2]["_effect03"] == INFECTION_MARK_EFF
     assert by_id[LUCAS_SKILL2]["_tooltip"] == lucas_rebalance.SKILL2_TOOLTIP
+    assert lucas_rebalance.SKILL2_TOOLTIP.endswith("@4-3@2-3@1-3")
+    assert "enemies and allies" in lucas_rebalance.SKILL2_TOOLTIP
+    assert "for 2 turns" in lucas_rebalance.SKILL2_TOOLTIP
     assert (
         lucas_rebalance.SKILL2_TOOLTIP.replace("15,000", "375,000")
         == lucas_rebalance.SKILL2_TOOLTIP_CAPPED
@@ -350,8 +356,11 @@ def test_lucas_rebalance_wing_descriptions() -> None:
         by_level[level]["_effect04ExtraSkilleffectId"] == -1
         for level in range(1, 10)
     )
-    assert "Attack" in lucas_rebalance.WING_EQUIP_DESCRIPTION
+    assert "Attack bonuses per Infected unit" in lucas_rebalance.WING_EQUIP_DESCRIPTION
     assert "Defense" not in lucas_rebalance.WING_EQUIP_DESCRIPTION
+    assert lucas_rebalance.WING_EQUIP_DESCRIPTION.endswith("@2-2@3-2")
+    assert "or more Infected units" in lucas_rebalance.WING_EQUIP_DESCRIPTION
+    assert "[00D4FF]5[FFFFFF]" in lucas_rebalance.WING_EQUIP_DESCRIPTION
 
 
 def test_lucas_heros_mark_overlap_and_set_effect() -> None:
@@ -390,6 +399,9 @@ def test_lucas_heros_mark_overlap_and_set_effect() -> None:
     assert by_level[10]["_effect02Extravalue"] == pytest.approx(0.05)
     assert by_level[1]["_effect04ExtravalueType"] == 1
     assert by_level[1]["_effect02ExtravalueType"] == 1
+    assert all(r["_desEquip"] == lucas_mark.LUCAS_MARK_OVERLAP_DESCRIPTION for r in added)
+    assert lucas_mark.LUCAS_MARK_OVERLAP_DESCRIPTION.endswith("@4-2@2-2")
+    assert "additional" in lucas_mark.LUCAS_MARK_OVERLAP_DESCRIPTION
 
     effect_rows = [
         _effect(23662608, 68),
@@ -428,6 +440,93 @@ def test_lucas_native_stub_sizes() -> None:
     assert len(lucas_native._id_stub(0x8C39D4)) == 32
     assert len(lucas_native._cost_stub(0x800E10)) == 36
     assert len(lucas_native._cost_row()) == 44
+
+
+def test_lucas_rebalance_native_hook_layout() -> None:
+    assert lucas_rebalance_native._install_stock_word().hex() == "104c0294"
+    assert (
+        lucas_rebalance_native._install_branch()
+        == lucas_rebalance_native._encode_branch(
+            lucas_rebalance_native.LUCAS_REBALANCE_INSTALL_SITE,
+            lucas_rebalance_native.LUCAS_REBALANCE_CAVE_VADDR,
+        )
+    )
+    assert set(lucas_rebalance_native.LUCAS_REBALANCE_RATIO_EFFECT_IDS) == {
+        37163009,
+        37163013,
+        LUCAS_PASSIVE_ZOMBIE_EFF,
+    }
+    assert lucas_rebalance_native.LUCAS_REBALANCE_RATIO_EXPECTED_WORDS == (
+        0x6DBC23E9,
+        0xA90157F6,
+        0xA9024FF4,
+        0xA9037BFD,
+    )
+    assert (
+        0 < lucas_rebalance_native.cave_size()
+        <= lucas_rebalance_native.LUCAS_REBALANCE_CAVE_RESERVED_SIZE
+    )
+
+
+def test_lucas_rebalance_native_ratio_payload() -> None:
+    unicorn = pytest.importorskip("unicorn")
+    from capstone import CS_ARCH_ARM64, CS_MODE_ARM, Cs
+    from unicorn.arm64_const import (
+        UC_ARM64_REG_S0,
+        UC_ARM64_REG_SP,
+        UC_ARM64_REG_X0,
+        UC_ARM64_REG_X30,
+    )
+
+    cave = lucas_rebalance_native._build_cave()
+    cave_base = lucas_rebalance_native.LUCAS_REBALANCE_CAVE_VADDR
+    md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
+    payload = next(
+        ins.address
+        for ins in md.disasm(cave, cave_base)
+        if ins.mnemonic == "ldr" and ins.op_str == "x8, [x0, #0x38]"
+    )
+    client = 0x10000000
+    continuation = client + lucas_rebalance_native.LUCAS_REBALANCE_RATIO_CONT_RVA
+
+    def run(effect_id: int, match: bool) -> tuple[float, int]:
+        u = unicorn.Uc(unicorn.UC_ARCH_ARM64, unicorn.UC_MODE_ARM)
+        u.mem_map(cave_base & ~0xFFF, 0x4000, unicorn.UC_PROT_ALL)
+        u.mem_write(cave_base, cave)
+        u.mem_map(0x100000, 0x4000, unicorn.UC_PROT_ALL)
+        u.mem_write(0x100038, (0x101000).to_bytes(8, "little"))
+        u.mem_write(0x101010, effect_id.to_bytes(4, "little"))
+        u.mem_map(0x200000, 0x10000, unicorn.UC_PROT_ALL)
+        u.reg_write(UC_ARM64_REG_SP, 0x208000)
+        u.reg_write(UC_ARM64_REG_X0, 0x100000)
+        u.reg_write(UC_ARM64_REG_X30, 0x200100)
+        u.mem_write(0x200100, b"\xc0\x03\x5f\xd6")  # ret
+        if match:
+            u.emu_start(payload, 0x200100, count=50)
+        else:
+            u.mem_map(0xBE3000, 0x1000, unicorn.UC_PROT_ALL)
+            u.mem_write(0xBE3798, client.to_bytes(8, "little"))
+            u.mem_map(continuation & ~0xFFF, 0x1000, unicorn.UC_PROT_ALL)
+            u.mem_write(continuation, b"\xc0\x03\x5f\xd6")
+            u.reg_write(UC_ARM64_REG_X30, continuation + 4)
+            u.emu_start(payload, continuation + 4, count=50)
+        return u.reg_read(UC_ARM64_REG_S0), u.reg_read(UC_ARM64_REG_SP)
+
+    for effect_id in (37163009, 37163013, LUCAS_PASSIVE_ZOMBIE_EFF):
+        assert run(effect_id, match=True) == (1065353216, 0x208000)
+    # Non-matching statuses replay the stock four-instruction prologue.
+    assert run(INFECTION_MARK_EFF, match=False) == (0, 0x207FC0)
+
+
+@pytest.mark.integration
+def test_lucas_rebalance_native_apply_and_idempotence(
+    reference_buffers: tuple[bytes, bytes],
+) -> None:
+    so, _dex = reference_buffers
+    patched = lucas_rebalance_native.apply_lucas_rebalance_native(so, so)
+    assert patched != so
+    assert lucas_rebalance_native.inspect_lucas_rebalance_native(patched)
+    assert lucas_rebalance_native.apply_lucas_rebalance_native(so, patched) == patched
     assert lucas_native.LUCAS_NATIVE_CAVE_END <= lucas_mark.LUCAS_MARK_SERVER_CAVE_VADDR
     assert lucas_mark.LUCAS_MARK_SERVER_CAVE_VADDR + lucas_mark.LUCAS_MARK_SERVER_CAVE_SIZE <= 0xB2EA8C
 

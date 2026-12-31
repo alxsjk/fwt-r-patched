@@ -90,6 +90,7 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB2E0F4..0xB2E630` | 1,340 B | `itanium_demangle::AbstractManglingParser` (`0xB2E0F4..0xB2E630`, page `0xB2C000`) | `kitty_heros_mark` (`12.11`: 5 × 32 B `kIds` stubs `0xB2E0F4..0xB2E194` + post-Covault installer at `0xAB32FC` -> `0xB2E198..0xB2E620` (1,160 B used, 16 B free) hooking `Character::TakeSkill` `0x1F06D10` (Lv10 Lava `ChangeTileType`, counterattack skip via `CastPowerInfo.attackType == 3`, and own-tile Lava for Skills 2–3 via `ICharacterAsset::get_tile` + temporary `_skillEffectRange=0/_skillEffectRangeType=9`) and `GameRule::CalculateDirectionFactor` `0x15E8EE0` (S2 guaranteed back-attack multiplier)) |
 | `0xB2E630..0xB2E880` | 592 B | `itanium_demangle` family (multiple dead symbols, page `0xB2C000`) | `lucas_awakening_native` (`12.13`: 256 B rebirth stub `0xB2E630`, 3 × 64 B backwalk stubs `0xB2E730`, 48 B ID stub `0xB2E7F0`, 48 B cost stub `0xB2E820`, 44 B candidate cost row `0xB2E850`; RW scratch `0xBE6C50..0xBE6CB0`) |
 | `0xB2E880..0xB2E920` | 160 B | `itanium_demangle::ForwardTemplateReference::hasFunctionSlow` / `getSyntaxNode` / `printLeft` (page `0xB2C000`) | `lucas_heros_mark` (`12.15`: 5 × 32 B `kIds` stubs chained after Kitty/Sione/Alex) |
+| `0xB31BF8..0xB31F4C` | 852 B | `itanium_demangle::AbstractManglingParser::parseSubobjectExpr` (dead function) | `lucas_rebalance_native` (`12.14`, opt-in: boot word `0xAB32F0` replays stock `bl fclose` -> installer + client `StatusEffect.finalEffectValueRatio` `0x1984D20` hook for S2 buff `37163009`/`37163013` and zombie clone `0x1007110E`; 295 B used, 557 B free) |
 | `0xB2E920..0xB2E9E0` | 192 B | `itanium_demangle::ForwardTemplateReference` dead tail (`0xB2E920..0xB2EA8C`, page `0xB2C000`) | `tower_ranking_delay` (`17.01`: 88 B Tower of Heaven Sunday-UTC stub + 104 B Tower of Dawn last-UTC-month-day stub; entered from three patched `top_ranking_opponents()` calls `0x9384B8`, `0x94F5EC`, `0x9508B8`; `0x950948` is left stock) |
 | `0xB29B74..0xB29CEC` | 376 B | `itanium_demangle::AbstractManglingParser::parseEncoding` dead tail after `daily_reset_battle_fix` (`0xB292E8..0xB29D74`) | `tower_weekly_reset` (`17.02`: `tower_week_event_filter` at `0xB29B74` and `tower_stamp_and_upsert` at `0xB29C14`; hooks `0x939770`, `0x935EE8`, `0x833FB8`) |
 | `0xB33314..0xB33624` | 784 B | `itanium_demangle::NewExpr::printLeft` (`0xB33314..0xB3384C`) | `campaign_gold` (gold/gene/mana), `recycle_completion_ticket` (+ tail), `event_coin`, `expedition_x10`, `dimension_x10`, `patch_flags`, `guild_raid_client`, `guild_raid_sentinel` |
@@ -291,6 +292,44 @@ adb logcat -d | grep -iE "SIGTRAP|Fatal signal|DEBUG.*signal"
 A crash means the region is alive — discard the candidate and note it here. A full
 session with the process alive confirms the region for a real cave. `brk #0` is
 used rather than a silent byte change because a wrong guess must fail loudly.
+
+### Lucas Rebalance runtime ratio hook (12.14)
+
+`core/lucas_rebalance_native.py` fixes active-status precondition values that
+the stock engine leaves at zero because active Buff/Debuff statuses never
+receive `SetStigmaCount` updates. The implementation occupies the whole dead
+demangler function `itanium_demangle::AbstractManglingParser::parseSubobjectExpr`
+(`0xB31BF8..0xB31F4C`, 852 B reserved; 295 B payload, 557 B free tail).
+
+- **Installer site**: `0xAB32F0`, stock `bl fclose` (`0xB46330`, word
+  `0x94024C10`). The site is the post-Covault common exit word immediately after
+  the `multi_extraction_expanded` resume point; that feature rejoins at
+  `0xAB32F0`, so both installers run in sequence. The installer saves
+  `x19`-`x30`, patches the client, restores `x0` (the `fclose` handle), replays
+  the `fclose` call, and rejoins at `0xAB32F4`.
+- **Client hook**: a runtime 4-word absolute stub at client RVA `0x1984D20`
+  (`StatusEffect.finalEffectValueRatio`). Its payload returns `1.0` without
+  running the prologue for exactly `37163009` (stock S2 buff), `37163013`
+  (HP-cap clone), and `0x1007110E` (Lucas zombie clone). Every other status
+  replays the stock four instructions (`stp d9,d8,[sp,#-0x40]!`; three
+  `stp` register saves) and continues at `0x1984D30` using the cached
+  `libil2cpp.so` base at `0xBE3798` (ASLR-safe).
+- **Why it is needed**: `CalculateCastPower` gates active precondition-150
+  effects correctly through `IsConditionCountEnoughOf`, but the resulting
+  statuses query `finalEffectValueRatio`, which reads `_conditionCount`; only
+  `SetStigmaCount`/`SetStigmaCount2` set it and they scan the Passive list
+  only. The targeted hook keeps passive HP/Attack scaling untouched while
+  making Skill 2's Party max-HP Attack buff and the 5-Infected Zombie grant
+  their intended values; the zombie helper still gates its cast at 5+ Infected.
+- **Fail-closed checks**: `apply_lucas_rebalance_native` verifies the stock
+  installer word and the SHA-256 of the reserved stock cave before writing, and
+  is idempotent once the branch and payload match. `inspect_lucas_rebalance_native`
+  checks both the site branch and the assembled cave payload.
+- **Tests**: `tests/test_lucas_features.py` covers layout/effect IDs, a Unicorn
+  simulation of all three match IDs plus the replay path, and the reference-ELF
+  apply/idempotence integration check. `EXPECTED_PATCH_COUNTS`, `IDEMPOTENT_PATCHES`,
+  `validate_cave_layout`, `inspect_native_so`, and the resource/SO reconciliation
+  all include the feature.
 
 ## Available Headroom for Future Caves
 

@@ -2277,6 +2277,7 @@ EXPECTED_PATCH_COUNTS = {
     "kitty_awakening": 1,
     "kitty_heros_mark": 6,
     "lucas_awakening": 1,
+    "lucas_rebalance_native": 1,
     "lucas_heros_mark": 5,
     "awake_animation_clips": 1,
     "basic_skill_max": 1,
@@ -2460,6 +2461,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "sione_heros_mark",
     "kitty_heros_mark",
     "lucas_awakening",
+    "lucas_rebalance_native",
     "lucas_heros_mark",
     "mp_gem_bonus",
     "dev_log_dispatch",
@@ -4013,6 +4015,7 @@ def validate_cave_layout() -> None:
     common_ranges.append(("kitty_heros_mark", 0xB2E0F4, 0xB2E630))
     common_ranges.append(("lucas_awakening_native", 0xB2E630, 0xB2E880))
     common_ranges.append(("lucas_heros_mark_server", 0xB2E880, 0xB2E920))
+    common_ranges.append(("lucas_rebalance_native", 0xB31BF8, 0xB31F4C))
     common_ranges.append(("tower_ranking_delay", 0xB2E920, 0xB2E9E0))
     common_ranges.append(("tower_weekly_reset", 0xB29B74, 0xB29CEC))
     common_ranges.append(("equipment_guaranteed_10", 0xB35DE4, 0xB36080))
@@ -8810,6 +8813,7 @@ def apply_all_patches(
         "kitty_heros_mark",
         "lucas_heros_mark",
         "lucas_awakening",
+        "lucas_rebalance",
     )
     for dev_key, dev_value in apply_dev_instrumentation(
         so_buf,
@@ -8835,6 +8839,12 @@ def apply_all_patches(
         )
 
     patched_so = project_segments(so_bytes, canonical_before, so_buf, segment_mappings)
+    if options.lucas_rebalance:
+        from core.lucas_rebalance_native import apply_lucas_rebalance_native
+
+        updated_so = apply_lucas_rebalance_native(so_bytes, patched_so)
+        record("lucas_rebalance_native", 0 if updated_so == patched_so else 1)
+        patched_so = updated_so
     if options.sione_heros_mark:
         from core.sione_heros_mark import apply_sione_heros_mark_native
 
