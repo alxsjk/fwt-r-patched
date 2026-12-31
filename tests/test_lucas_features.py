@@ -21,6 +21,7 @@ from core.lucas_common import (
     LUCAS_PASSIVE_ATK_RATE_EFF,
     LUCAS_PASSIVE_DEF_DOWN_EFF,
     LUCAS_PASSIVE_HP_RATE_EFF,
+    LUCAS_PASSIVE_INFECTION_LINK_EFF,
     LUCAS_S1_IGNORE_DEF_EFF,
     LUCAS_S3_IGNORE_DEF_EFF,
     LUCAS_SET_EFFECT_DEF_DOWN_ID,
@@ -168,6 +169,7 @@ def test_lucas_rebalance_effects_mutator() -> None:
         _effect(INFECTION_MARK_EFF, 130),
         _effect(22614168, 58),
         _effect(24580368, 76),
+        _effect(36835335, 132),
     ]
     lucas_rebalance._mutate_effects(rows, "base")
     by_id = {r["_skillEffectId"]: r for r in rows}
@@ -201,17 +203,25 @@ def test_lucas_rebalance_effects_mutator() -> None:
     assert by_id[LUCAS_S1_IGNORE_DEF_EFF]["_effectName"] == "Ignore Defense 2,000"
     assert by_id[LUCAS_S3_IGNORE_DEF_EFF]["_effectName"] == "Ignore Defense 5,000"
     atk = by_id[LUCAS_PASSIVE_ATK_RATE_EFF]
+    assert atk["_effectTarget"] == 1
     assert atk["_skillEffectType"] == 58
     assert atk["_effectValueType"] == 2
     assert atk["_effectValue"] == pytest.approx(0.013)
     assert atk["_effectValueFactor"] == pytest.approx(0.003)
     assert atk["_effectValue"] + atk["_effectValueFactor"] * 9 == pytest.approx(0.04)
     assert atk["_maxParameterValue"] == pytest.approx(0.40)
+    assert by_id[LUCAS_PASSIVE_HP_RATE_EFF]["_effectTarget"] == 1
     def_down = by_id[LUCAS_PASSIVE_DEF_DOWN_EFF]
+    assert def_down["_skillEffectType"] == 132
     assert def_down["_effectValueType"] == 2
     assert def_down["_effectValue"] == pytest.approx(-0.25)
-    assert def_down["_preconValue"] == pytest.approx(3.0)
+    assert def_down["_precondition"] == 97
+    assert def_down["_preconValue"] == pytest.approx(1.0)
     assert def_down["_effectTarget"] == 3
+    assert def_down["_effectIcon"] == "D_SkillIcon_33"
+    inf_link = by_id[LUCAS_PASSIVE_INFECTION_LINK_EFF]
+    assert inf_link["_effectTarget"] == 1
+    assert inf_link["_linkSkillId"] == LUCAS_SKILL_HELPER
 
 
 def test_lucas_rebalance_skills_mutator() -> None:
@@ -220,17 +230,18 @@ def test_lucas_rebalance_skills_mutator() -> None:
     )]
     lucas_rebalance._mutate_skills(rows, "base")
     by_id = {r["_skillId"]: r for r in rows}
+    assert by_id[LUCAS_SKILL_PASSIVE]["_skillTarget"] == 1
     assert by_id[LUCAS_SKILL_PASSIVE]["_range"] == 2
     assert by_id[LUCAS_SKILL_PASSIVE]["_skillRangeType"] == 10
-    assert by_id[LUCAS_SKILL_PASSIVE]["_effect01"] == 24580368
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect01"] == LUCAS_PASSIVE_INFECTION_LINK_EFF
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect02"] == LUCAS_PASSIVE_HP_RATE_EFF
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect03"] == LUCAS_PASSIVE_ATK_RATE_EFF
-    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == -1
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == LUCAS_PASSIVE_DEF_DOWN_EFF
     assert by_id[LUCAS_SKILL_PASSIVE]["_tooltip"] == lucas_rebalance.PASSIVE_TOOLTIP
     assert lucas_rebalance.PASSIVE_TOOLTIP.endswith("@A-0-1@2-3@3-3")
     assert by_id[LUCAS_SKILL_HELPER]["_skillTarget"] == 6
     assert by_id[LUCAS_SKILL_HELPER]["_effect01"] == INFECTION_MARK_EFF
-    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == LUCAS_PASSIVE_DEF_DOWN_EFF
+    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == -1
     assert by_id[LUCAS_SKILL_HELPER]["_effect03"] == -1
     assert by_id[LUCAS_SKILL_HELPER]["_effect04"] == -1
     assert by_id[LUCAS_SKILL1]["_skillRangeType"] == 1

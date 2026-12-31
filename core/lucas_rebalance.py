@@ -18,6 +18,7 @@ from core.lucas_common import (
     LUCAS_PASSIVE_ATK_RATE_EFF,
     LUCAS_PASSIVE_DEF_DOWN_EFF,
     LUCAS_PASSIVE_HP_RATE_EFF,
+    LUCAS_PASSIVE_INFECTION_LINK_EFF,
     LUCAS_S1_IGNORE_DEF_EFF,
     LUCAS_S3_IGNORE_DEF_EFF,
     LUCAS_SKILL1,
@@ -55,7 +56,7 @@ PASSIVE_TOOLTIP = (
     "allies within [00D4FF]2[FFFFFF] tiles of Lucas. Lucas gains [41FF3A]{1}%"
     "[FFFFFF] HP (max 40%) and [41FF3A]{2}%[FFFFFF] Attack (max 40%) per "
     "Infected unit on the map. With 3 or more Infected units, enemies within "
-    "[00D4FF]2[FFFFFF] tiles lose [FF0000]25%[FFFFFF] Defense.@A-0-1@2-3@3-3"
+    "[00D4FF]1[FFFFFF] tile lose [FF0000]25%[FFFFFF] Defense.@A-0-1@2-3@3-3"
 )
 SKILL1_TOOLTIP = (
     "Bites the target for [FF0000]{0}%[FFFFFF] of Attack as damage and "
@@ -93,6 +94,7 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         LUCAS_S3_IGNORE_DEF_EFF,
         LUCAS_PASSIVE_ATK_RATE_EFF,
         LUCAS_PASSIVE_DEF_DOWN_EFF,
+        LUCAS_PASSIVE_INFECTION_LINK_EFF,
     )
     existing_ids = {row.get("_skillEffectId") for row in rows}
     for eid in new_ids:
@@ -119,6 +121,7 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
 
     hp_buff = _unique(rows, path, "_skillEffectId", LUCAS_PASSIVE_HP_RATE_EFF, "Lucas passive HP buff")
     hp_buff["_maxParameterValue"] = _f32(0.40)
+    hp_buff["_effectTarget"] = 1
 
     zombie = _unique(rows, path, "_skillEffectId", SOULGEAR_ZOMBIE_EFF, "Lucas soulgear threshold")
     zombie["_preconValue"] = _f32(SOULGEAR_INFECTED_REQUIREMENT)
@@ -175,7 +178,7 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         _skillEffectId=LUCAS_PASSIVE_ATK_RATE_EFF,
         _effectName="Attack Up per Infected",
         _skillEffectType=58,
-        _effectTarget=0,
+        _effectTarget=1,
         _precondition=150,
         _preconValue=_f32(1.0),
         _preconValue2=INFECTION_MARK_EFF,
@@ -189,36 +192,52 @@ def _mutate_effects(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
         _effectString="Increase Attack",
     )
 
-    def_down_area = _clone(DONOR_DR_DOWN_CONST_EFF, "Defense down donor")
+    def_down_area = _clone(36835335, "Yuri passive Defense down donor")
     def_down_area.update(
         _skillEffectId=LUCAS_PASSIVE_DEF_DOWN_EFF,
-        _effectName="Defense Down 25% (3+ Infected)",
-        _skillEffectType=33,
+        _effectName="Defense Down 25% (1 tile)",
+        _skillEffectType=132,
         _effectTarget=3,
-        _precondition=150,
-        _preconValue=_f32(3.0),
-        _preconValue2=INFECTION_MARK_EFF,
+        _precondition=97,
+        _preconValue=_f32(1.0),
+        _preconValue2=-1,
+        _parameterKind=255,
         _effectValueType=2,
         _effectValue=_f32(-0.25),
         _effectValueFactor=_f32(0.0),
+        _skillAffectedType=4,
+        _effectDuplicate=255,
+        _effectOverlap=1,
+        _effectIcon="D_SkillIcon_33",
+        _effectFxPrefab="ETC_Debuff_01",
         _effectString="Weaken Defense",
     )
 
-    rows.extend((ignore_s1, ignore_s3, atk_rate, def_down_area))
+    inf_link = _clone(24580368, "Lucas passive helper link")
+    inf_link.update(
+        _skillEffectId=LUCAS_PASSIVE_INFECTION_LINK_EFF,
+        _effectName="Passive Infection Helper Link",
+        _effectTarget=1,
+        _linkSkillType=0,
+        _linkSkillId=LUCAS_SKILL_HELPER,
+    )
+
+    rows.extend((ignore_s1, ignore_s3, atk_rate, def_down_area, inf_link))
     return rows
 
 
 def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
     passive = _unique(rows, path, "_skillId", LUCAS_SKILL_PASSIVE, "Lucas passive")
     passive.update(
+        _skillTarget=1,
         _range=2,
         _skillRangeType=10,
         _skillEffectRange=2,
         _skillEffectRangeType=10,
-        _effect01=24580368,
+        _effect01=LUCAS_PASSIVE_INFECTION_LINK_EFF,
         _effect02=LUCAS_PASSIVE_HP_RATE_EFF,
         _effect03=LUCAS_PASSIVE_ATK_RATE_EFF,
-        _effect04=-1,
+        _effect04=LUCAS_PASSIVE_DEF_DOWN_EFF,
         _tooltip=PASSIVE_TOOLTIP,
     )
     helper = _unique(rows, path, "_skillId", LUCAS_SKILL_HELPER, "Lucas helper")
@@ -229,7 +248,7 @@ def _mutate_skills(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]
         _skillEffectRange=2,
         _skillEffectRangeType=10,
         _effect01=INFECTION_MARK_EFF,
-        _effect02=LUCAS_PASSIVE_DEF_DOWN_EFF,
+        _effect02=-1,
         _effect03=-1,
         _effect04=-1,
     )
@@ -344,6 +363,7 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 LUCAS_S3_IGNORE_DEF_EFF,
                 LUCAS_PASSIVE_ATK_RATE_EFF,
                 LUCAS_PASSIVE_DEF_DOWN_EFF,
+                LUCAS_PASSIVE_INFECTION_LINK_EFF,
             )):
                 return False
             dmg1 = by_id[16848466]
@@ -351,12 +371,15 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
             dmg3 = by_id[16848468]
             atk = by_id[LUCAS_PASSIVE_ATK_RATE_EFF]
             def_down = by_id[LUCAS_PASSIVE_DEF_DOWN_EFF]
+            inf_link = by_id[LUCAS_PASSIVE_INFECTION_LINK_EFF]
             if (
                 by_id[INFECTION_MARK_EFF].get("_effectTarget") != 0
                 or by_id[37163009].get("_effectTarget") != 2
                 or by_id[37163009].get("_precondition") != 150
                 or by_id[37163009].get("_preconValue2") != INFECTION_MARK_EFF
                 or by_id[LUCAS_PASSIVE_HP_RATE_EFF].get("_maxParameterValue") != _f32(0.40)
+                or by_id[LUCAS_PASSIVE_HP_RATE_EFF].get("_effectTarget") != 1
+                or atk.get("_effectTarget") != 1
                 or by_id[SOULGEAR_ZOMBIE_EFF].get("_preconValue") != _f32(5.0)
                 or by_id[17174625].get("_effectTarget") != 3
                 or by_id[DONOR_DR_DOWN_CONST_EFF].get("_precondition") != 255
@@ -372,13 +395,19 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
                 or atk.get("_effectValue") != _f32(PASSIVE_ATK_RATE_BASE)
                 or atk.get("_effectValueFactor") != _f32(PASSIVE_ATK_RATE_FACTOR)
                 or atk.get("_maxParameterValue") != _f32(PASSIVE_ATK_RATE_CAP)
-                or def_down.get("_skillEffectType") != 33
+                or def_down.get("_skillEffectType") != 132
                 or def_down.get("_effectTarget") != 3
-                or def_down.get("_precondition") != 150
-                or def_down.get("_preconValue") != _f32(3.0)
-                or def_down.get("_preconValue2") != INFECTION_MARK_EFF
+                or def_down.get("_precondition") != 97
+                or def_down.get("_preconValue") != _f32(1.0)
+                or def_down.get("_preconValue2") != -1
                 or def_down.get("_effectValueType") != 2
                 or def_down.get("_effectValue") != _f32(-0.25)
+                or def_down.get("_skillAffectedType") != 4
+                or def_down.get("_effectIcon") != "D_SkillIcon_33"
+                or def_down.get("_effectFxPrefab") != "ETC_Debuff_01"
+                or inf_link.get("_effectTarget") != 1
+                or inf_link.get("_linkSkillType") != 0
+                or inf_link.get("_linkSkillId") != LUCAS_SKILL_HELPER
             ):
                 return False
         elif re.fullmatch(r"files/Resources/datatable/skilldata[a-z]*\.unity3d", path):
@@ -398,19 +427,20 @@ def inspect_lucas_rebalance_assets(archive: zipfile.ZipFile) -> bool:
             ):
                 return False
             if (
-                p.get("_range") != 2
+                p.get("_skillTarget") != 1
+                or p.get("_range") != 2
                 or p.get("_skillRangeType") != 10
                 or p.get("_skillEffectRange") != 2
                 or p.get("_skillEffectRangeType") != 10
-                or p.get("_effect01") != 24580368
+                or p.get("_effect01") != LUCAS_PASSIVE_INFECTION_LINK_EFF
                 or p.get("_effect02") != LUCAS_PASSIVE_HP_RATE_EFF
                 or p.get("_effect03") != LUCAS_PASSIVE_ATK_RATE_EFF
-                or p.get("_effect04") != -1
+                or p.get("_effect04") != LUCAS_PASSIVE_DEF_DOWN_EFF
                 or p.get("_tooltip") != PASSIVE_TOOLTIP
                 or helper.get("_skillTarget") != 6
                 or helper.get("_range") != 2
                 or helper.get("_effect01") != INFECTION_MARK_EFF
-                or helper.get("_effect02") != LUCAS_PASSIVE_DEF_DOWN_EFF
+                or helper.get("_effect02") != -1
                 or helper.get("_effect03") != -1
                 or s1.get("_skillRangeType") != 1
                 or s1.get("_effect01") != 17829928
