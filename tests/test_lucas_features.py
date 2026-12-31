@@ -19,9 +19,12 @@ from core.lucas_common import (
     LUCAS_MARK_SET_GROUP_ID,
     LUCAS_MARK_SKILL_GROUP_ID,
     LUCAS_PASSIVE_ATK_RATE_EFF,
+    LUCAS_PASSIVE_AURA_LINK_EFF,
+    LUCAS_PASSIVE_AURA_WING_LINK_EFF,
     LUCAS_PASSIVE_DEF_DOWN_EFF,
     LUCAS_PASSIVE_HP_RATE_EFF,
     LUCAS_PASSIVE_INFECTION_LINK_EFF,
+    LUCAS_PASSIVE_ZOMBIE_EFF,
     LUCAS_S1_IGNORE_DEF_EFF,
     LUCAS_S3_IGNORE_DEF_EFF,
     LUCAS_SET_EFFECT_DEF_DOWN_ID,
@@ -30,6 +33,8 @@ from core.lucas_common import (
     LUCAS_SKILL1,
     LUCAS_SKILL2,
     LUCAS_SKILL3,
+    LUCAS_SKILL_AURA_HELPER,
+    LUCAS_SKILL_AURA_WING_HELPER,
     LUCAS_SKILL_HELPER,
     LUCAS_SKILL_PASSIVE,
     SOULGEAR_ZOMBIE_EFF,
@@ -217,11 +222,32 @@ def test_lucas_rebalance_effects_mutator() -> None:
     assert def_down["_effectValue"] == pytest.approx(-0.25)
     assert def_down["_precondition"] == 97
     assert def_down["_preconValue"] == pytest.approx(1.0)
+    assert def_down["_preconValue2"] == -1
     assert def_down["_effectTarget"] == 3
     assert def_down["_effectIcon"] == "D_SkillIcon_33"
     inf_link = by_id[LUCAS_PASSIVE_INFECTION_LINK_EFF]
     assert inf_link["_effectTarget"] == 1
     assert inf_link["_linkSkillId"] == LUCAS_SKILL_HELPER
+    aura_link = by_id[LUCAS_PASSIVE_AURA_LINK_EFF]
+    assert aura_link["_effectTarget"] == 1
+    assert aura_link["_precondition"] == 150
+    assert aura_link["_preconValue"] == pytest.approx(3.0)
+    assert aura_link["_preconValue2"] == INFECTION_MARK_EFF
+    assert aura_link["_linkSkillType"] == 0
+    assert aura_link["_linkSkillId"] == LUCAS_SKILL_AURA_HELPER
+    aura_wing_link = by_id[LUCAS_PASSIVE_AURA_WING_LINK_EFF]
+    assert aura_wing_link["_effectTarget"] == 1
+    assert aura_wing_link["_precondition"] == 150
+    assert aura_wing_link["_preconValue"] == pytest.approx(3.0)
+    assert aura_wing_link["_preconValue2"] == INFECTION_MARK_EFF
+    assert aura_wing_link["_linkSkillType"] == 0
+    assert aura_wing_link["_linkSkillId"] == LUCAS_SKILL_AURA_WING_HELPER
+    zombie_helper = by_id[LUCAS_PASSIVE_ZOMBIE_EFF]
+    assert zombie_helper["_skillEffectType"] == 148
+    assert zombie_helper["_effectTarget"] == 1
+    assert zombie_helper["_precondition"] == 150
+    assert zombie_helper["_preconValue"] == pytest.approx(5.0)
+    assert zombie_helper["_preconValue2"] == INFECTION_MARK_EFF
 
 
 def test_lucas_rebalance_skills_mutator() -> None:
@@ -230,8 +256,8 @@ def test_lucas_rebalance_skills_mutator() -> None:
     )]
     lucas_rebalance._mutate_skills(rows, "base")
     by_id = {r["_skillId"]: r for r in rows}
-    # Stock Caster target + Ara 2-tile geometry keep the passive buffs and
-    # helper link working; the Yuri-style Defense aura lives in the helper.
+    # Stock Caster target + Ara 2-tile geometry keep the passive buffs and both
+    # StartTurn helper links working; the gated 1-tile aura lives in helpers.
     assert by_id[LUCAS_SKILL_PASSIVE]["_skillTarget"] == 0
     assert by_id[LUCAS_SKILL_PASSIVE]["_range"] == 2
     assert by_id[LUCAS_SKILL_PASSIVE]["_skillRangeType"] == 10
@@ -240,10 +266,11 @@ def test_lucas_rebalance_skills_mutator() -> None:
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect01"] == LUCAS_PASSIVE_INFECTION_LINK_EFF
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect02"] == LUCAS_PASSIVE_HP_RATE_EFF
     assert by_id[LUCAS_SKILL_PASSIVE]["_effect03"] == LUCAS_PASSIVE_ATK_RATE_EFF
-    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == -1
+    assert by_id[LUCAS_SKILL_PASSIVE]["_effect04"] == LUCAS_PASSIVE_AURA_LINK_EFF
     assert by_id[LUCAS_SKILL_PASSIVE]["_tooltip"] == lucas_rebalance.PASSIVE_TOOLTIP
-    assert lucas_rebalance.PASSIVE_TOOLTIP.endswith("@A-0-1@2-3@3-3")
-    assert "3 or more Infected" not in lucas_rebalance.PASSIVE_TOOLTIP
+    assert lucas_rebalance.PASSIVE_TOOLTIP.endswith("@2-3@3-3")
+    assert "With 3 or more Infected units" in lucas_rebalance.PASSIVE_TOOLTIP
+    assert "2-turn Infection" in lucas_rebalance.PASSIVE_TOOLTIP
     assert "within [00D4FF]1[FFFFFF] tile lose [FF0000]25%[FFFFFF] Defense" in (
         lucas_rebalance.PASSIVE_TOOLTIP
     )
@@ -251,9 +278,33 @@ def test_lucas_rebalance_skills_mutator() -> None:
     assert by_id[LUCAS_SKILL_HELPER]["_range"] == 2
     assert by_id[LUCAS_SKILL_HELPER]["_skillRangeType"] == 10
     assert by_id[LUCAS_SKILL_HELPER]["_effect01"] == INFECTION_MARK_EFF
-    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == LUCAS_PASSIVE_DEF_DOWN_EFF
+    assert by_id[LUCAS_SKILL_HELPER]["_effect02"] == -1
     assert by_id[LUCAS_SKILL_HELPER]["_effect03"] == -1
     assert by_id[LUCAS_SKILL_HELPER]["_effect04"] == -1
+    aura_helper = by_id[LUCAS_SKILL_AURA_HELPER]
+    assert aura_helper["_skillType"] == 1
+    assert aura_helper["_skillTarget"] == 6
+    assert aura_helper["_range"] == 1
+    assert aura_helper["_skillRangeType"] == 10
+    assert aura_helper["_skillEffectRange"] == 1
+    assert aura_helper["_skillEffectRangeType"] == 10
+    assert aura_helper["_turnEnd"] == 1
+    assert aura_helper["_effect01"] == LUCAS_PASSIVE_DEF_DOWN_EFF
+    assert aura_helper["_effect02"] == -1
+    assert aura_helper["_effect03"] == -1
+    assert aura_helper["_effect04"] == -1
+    aura_wing_helper = by_id[LUCAS_SKILL_AURA_WING_HELPER]
+    assert aura_wing_helper["_skillType"] == 1
+    assert aura_wing_helper["_skillTarget"] == 6
+    assert aura_wing_helper["_range"] == 1
+    assert aura_wing_helper["_skillRangeType"] == 10
+    assert aura_wing_helper["_skillEffectRange"] == 1
+    assert aura_wing_helper["_skillEffectRangeType"] == 10
+    assert aura_wing_helper["_turnEnd"] == 2
+    assert aura_wing_helper["_effect01"] == LUCAS_PASSIVE_DEF_DOWN_EFF
+    assert aura_wing_helper["_effect02"] == LUCAS_PASSIVE_ZOMBIE_EFF
+    assert aura_wing_helper["_effect03"] == INFECTION_MARK_EFF
+    assert aura_wing_helper["_effect04"] == -1
     assert by_id[LUCAS_SKILL1]["_skillRangeType"] == 1
     assert by_id[LUCAS_SKILL1]["_effect02"] == INFECTION_MARK_EFF
     assert by_id[LUCAS_SKILL1]["_effect03"] == LUCAS_S1_IGNORE_DEF_EFF
@@ -283,12 +334,22 @@ def test_lucas_rebalance_wing_descriptions() -> None:
         rows.append({
             "_groupId": 4406,
             "_equipLevel": level,
+            "_skillId": LUCAS_SKILL_PASSIVE,
+            "_effect04ExtraSkilleffectId": -1,
             "_desEquip": "old",
             "_desSkilldata": "old",
         })
     lucas_rebalance._mutate_overlap_wing(rows, "base")
     assert all(r["_desEquip"] == lucas_rebalance.WING_EQUIP_DESCRIPTION for r in rows)
     assert all(r["_desSkilldata"] == lucas_rebalance.PASSIVE_TOOLTIP for r in rows)
+    by_level = {r["_equipLevel"]: r for r in rows}
+    assert by_level[10]["_effect04ExtraSkilleffectId"] == (
+        LUCAS_PASSIVE_AURA_WING_LINK_EFF
+    )
+    assert all(
+        by_level[level]["_effect04ExtraSkilleffectId"] == -1
+        for level in range(1, 10)
+    )
     assert "Attack" in lucas_rebalance.WING_EQUIP_DESCRIPTION
     assert "Defense" not in lucas_rebalance.WING_EQUIP_DESCRIPTION
 
