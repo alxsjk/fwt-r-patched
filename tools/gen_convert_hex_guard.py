@@ -118,7 +118,20 @@ def generate() -> bytes:
     raw, count = Ks(KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN).asm(src, addr=CAVE)
     if not count or raw is None:
         raise RuntimeError("Keystone assembly failed")
-    return bytes(raw)
+    payload = bytes(raw)
+    # Chain the always-on alchemy extraction reset installer after this guard.
+    # The original tail "mov w3, w20; ret" is replaced by a branch to 0xB31D20;
+    # that installer performs its own patch_words calls and replays mov w3,w20.
+    from core.alchemy_extract_reset import CONVERT_HEX_CHAIN_SITE, INSTALLER_BRANCH
+
+    chain_off = CONVERT_HEX_CHAIN_SITE - CAVE
+    if len(payload) < chain_off + len(INSTALLER_BRANCH):
+        raise RuntimeError("ConvertHexU32 payload too short for chain branch")
+    return (
+        payload[:chain_off]
+        + INSTALLER_BRANCH
+        + payload[chain_off + len(INSTALLER_BRANCH):]
+    )
 
 def main() -> None:
     payload = generate()

@@ -55,11 +55,13 @@ LUCAS_REBALANCE_RATIO_EFFECT_IDS = (
 )
 
 # Dead, unreachable demangler function:
-# itanium_demangle::AbstractManglingParser::parseSubobjectExpr.
+# itanium_demangle::AbstractManglingParser::parseSubobjectExpr.  The tail
+# 0xB31D20..0xB31F4C is reserved for the always-on alchemy extraction reset
+# installer (Feature 03.33), so this module owns only the first 296 bytes.
 LUCAS_REBALANCE_CAVE_VADDR = 0xB31BF8
-LUCAS_REBALANCE_CAVE_RESERVED_SIZE = 0xB31F4C - LUCAS_REBALANCE_CAVE_VADDR  # 852 B
+LUCAS_REBALANCE_CAVE_RESERVED_SIZE = 0xB31D20 - LUCAS_REBALANCE_CAVE_VADDR  # 296 B
 LUCAS_REBALANCE_CAVE_STOCK_SHA256 = (
-    "6c8ad5ee90af759c6bef4b031b0bf3e12f8ac4ee8895100c8bcbaafe77903657"
+    "3e5b3bb232985fb78d0440c835ab815fa35defa25c5639475d9ba1323b6ef28e"
 )
 
 

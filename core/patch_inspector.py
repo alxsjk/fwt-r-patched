@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from core.alchemy_extract_reset import inspect_alchemy_extract_reset
 from core.alchemy_points_half import inspect_alchemy_points_half
 from core.ark_remediation import (
     inspect_ark_hard_hell_assets,
@@ -1892,6 +1893,29 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             reports,
             "convert_hex_guard",
             "Non-Hex Inventory Sync Guard (KB-001)",
+            False,
+            "Unknown",
+            str(exc),
+        )
+
+    # 8a-septies-b2. Alchemy extraction selection reset (03.33)
+    try:
+        active = inspect_alchemy_extract_reset(so_bytes, seg_offset)
+        _feature(
+            reports,
+            "alchemy_extract_reset",
+            "Alchemy Extraction Selection Reset",
+            active,
+            "Patched (Cancel resets gauge selection; Multi Extraction stops at rejection)"
+            if active
+            else "Original",
+            "cave 0xB31D20; convert_hex_guard installer chain 0xB2B104",
+        )
+    except Exception as exc:
+        _feature(
+            reports,
+            "alchemy_extract_reset",
+            "Alchemy Extraction Selection Reset",
             False,
             "Unknown",
             str(exc),

@@ -20,6 +20,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from core.alchemy_extract_reset import (
+    CAVE_SIZE as ALCHEMY_EXTRACT_RESET_CAVE_SIZE,
+)
+from core.alchemy_extract_reset import (
+    CAVE_VADDR as ALCHEMY_EXTRACT_RESET_CAVE_VADDR,
+)
+from core.alchemy_extract_reset import apply_alchemy_extract_reset
 from core.alchemy_points_half import (
     ALCHEMY_HALF_SLOTS,
     apply_alchemy_points_half,
@@ -2346,6 +2353,7 @@ EXPECTED_PATCH_COUNTS = {
     "no_win_box": 2,
     "hero_exp_cap": 4,
     "convert_hex_guard": 4,
+    "alchemy_extract_reset": 1,
     "dungeon_recom_info": 2,
     "riddle_merc_cancel_fix": 1,
     "dungeon_retreat_fix": 4,
@@ -2390,6 +2398,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "friend_delete_limit",
     "hero_exp_cap",
     "convert_hex_guard",
+    "alchemy_extract_reset",
     "dungeon_recom_info",
     "riddle_merc_cancel_fix",
     "dungeon_retreat_fix",
@@ -4015,7 +4024,12 @@ def validate_cave_layout() -> None:
     common_ranges.append(("kitty_heros_mark", 0xB2E0F4, 0xB2E630))
     common_ranges.append(("lucas_awakening_native", 0xB2E630, 0xB2E880))
     common_ranges.append(("lucas_heros_mark_server", 0xB2E880, 0xB2E920))
-    common_ranges.append(("lucas_rebalance_native", 0xB31BF8, 0xB31F4C))
+    common_ranges.append(("lucas_rebalance_native", 0xB31BF8, 0xB31D20))
+    common_ranges.append((
+        "alchemy_extract_reset",
+        ALCHEMY_EXTRACT_RESET_CAVE_VADDR,
+        ALCHEMY_EXTRACT_RESET_CAVE_VADDR + ALCHEMY_EXTRACT_RESET_CAVE_SIZE,
+    ))
     common_ranges.append(("tower_ranking_delay", 0xB2E920, 0xB2E9E0))
     common_ranges.append(("tower_weekly_reset", 0xB29B74, 0xB29CEC))
     common_ranges.append(("equipment_guaranteed_10", 0xB35DE4, 0xB36080))
@@ -8635,6 +8649,10 @@ def apply_all_patches(
     # UtilFunc$$ConvertHexU32 instead of throwing FormatException and aborting
     # OnGetMyItemInfo before later items (e.g. Mythical Stones) are loaded.
     record("convert_hex_guard", apply_convert_hex_guard(so_buf, seg_offset))
+    # Bug fix, not an option: clear the extraction popup and alchemy gauge
+    # selection lists when Cancel/close runs, and stop Multi Extraction at the
+    # first item the gauge rejects instead of selecting ghost entries.
+    record("alchemy_extract_reset", apply_alchemy_extract_reset(so_buf, seg_offset))
     # Bug fix, not an option: the embedded server never implements
     # DUNGEON_RECOM_INFO, so the recommended-hero screen has no list;
     # answer it with an empty, shape-correct recom_list (no state snapshot).

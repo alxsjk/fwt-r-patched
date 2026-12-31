@@ -87,6 +87,7 @@ FEATURE_GROUPS = (
         Feature("03.30", "fast_inventory_expansion", "var_fast_inventory_expansion", "--fast-inventory-expansion", "Fast inventory expansion (+100 slots per purchase for 100 crystals)"),
         Feature("03.31", "transcend_4_5_star_26", "var_transcend_4_5_star_26", "--transcend-4-5-star-26", "Allow 4★ and 5★ equipment to transcend from +15 to +26 (60%/75% stock scaling, issue #18)"),
         Feature("03.32", "multi_extraction_expanded", "var_multi_extraction_expanded", "--multi-extraction-expanded", "Multi Extraction: add 4★/5★ grade rows and Unique/Legendary quality rows, raise batch cap from 25 to 99"),
+        Feature("03.33", "alchemy_extract_reset", None, "always on", "Alchemy extraction selection reset (Cancel + Multi Extraction rejection)"),
     )),
     FeatureGroup("04", "Runes", (
         Feature("04.01", "rune_box_random_type", "var_rune_box_random_type", "--rune-box-random-type", "Rune box random type"),

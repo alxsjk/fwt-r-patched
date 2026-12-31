@@ -7,6 +7,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.80] - 2026-12-31
+
+### Fixed
+- **Alchemy extraction selection reset (`03.33`, always on, built-in fix)**: pressing Cancel/close during equipment extraction cleared the inventory grid checkboxes but left the extraction popup's selected list and the Alchemy Expect gauge's `materialEquipList` intact, because the gauge's own `OnDisassemblySelectCancel` helper was never called. Selecting another item then re-evaluated the old batch's points and could immediately trip the "Alchemy gauge is full. Cannot extract anymore. Only up to 5 Alchemy rewards can be claimed at a time." notice for every item of that equipment slot until the extraction screen was reopened. The `03.32` Multi Extraction expansion (4★/5★ grade filters and cap 99) made this easy to trigger with a large pre-Cancel selection. A new always-on installer, chained from the ConvertHex guard cave at `0xB2B104` (`mov w3,w20` → `b 0xB31D20`), uses `patch_words` (`0xAB575C`) to install two client hooks in the free dead-code tail `0xB31D20..0xB31F4C`: (1) `EquipmentMenuGUI.OnDisassemblySelectCancel` (RVA `0x1CE7A90`, prologue replayed) now calls `EquipmentDisassemblyGUI.ClearUpdate` for the popup list and `EquipmentAlchemyExpectGUI.OnDisassemblySelectCancel` (`0x1FF8B40`) for the gauge list before resuming at `0x1CE7AA0`; (2) `BlockSelect`'s `AddSelectEquipment` call (RVA `0x1CE95D4`) now respects rejection — a rejected item is not marked selected, stops the scan and returns after refreshing the accepted items instead of looping to 99 and auto-extracting while the notice is open. Cave stock bytes and the 296-byte Lucas Rebalance prefix are SHA-256 validated; the fix is idempotent and covered by `tests/test_alchemy_extract_reset.py` (reference-ELF apply/inspect/corruption guard plus Unicorn installer and payload simulations).
+- **Lucas audit fixes included (2.5.79 rebuild #10)**: active Skill 2 max-HP Attack buff and the Lv10 Soul Gear wing Zombie now resolve their real values through the boot-time `StatusEffect.finalEffectValueRatio` hook (`0x1984D20`; installer `0xAB32F0`, cave `0xB31BF8..0xB31D20`), and the S1/S2/wing/Hero's Mark descriptions and aura helper behaviors from the rebuild #10 audit are carried into 2.5.80; see the 2.5.79 entries below for the full audit detail.
+
 ## [2.5.79] - 2026-12-29
 
 ### Added

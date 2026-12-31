@@ -226,6 +226,7 @@ from core.patch_inspector import inspect_dex, inspect_native_so, verify_dex_chec
 PERMANENT_FIX_COUNTS = {
     "equipment_lock_fix": 1,
     "set_ticket_whitelist": 1,
+    "alchemy_extract_reset": 1,
     "battle_arena_fix": 11,
     "battle_arena_save_fix": 1,
     "guild_raid_score_fix": 2,

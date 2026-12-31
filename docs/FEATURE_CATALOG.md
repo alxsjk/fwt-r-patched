@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.79. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.80. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -75,6 +75,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 03.30 | Fast inventory expansion (+100 slots per purchase for 100 crystals): Equipment 1,000 / Monster 600 / Rune 200 / Friend 500 | `--fast-inventory-expansion` | `fast_inventory_expansion` | `var_fast_inventory_expansion` | Yes |
 | 03.31 | Allow 4★ and 5★ equipment to transcend from +15 to +26 (60%/75% stock scaling, issue #18) | `--transcend-4-5-star-26` | `transcend_4_5_star_26` | `var_transcend_4_5_star_26` | Yes |
 | 03.32 | Multi Extraction: add 4★/5★ grade rows and Unique/Legendary quality rows, raise batch cap from 25 to 99 | `--multi-extraction-expanded` | `multi_extraction_expanded` | `var_multi_extraction_expanded` | Yes |
+| 03.33 | Alchemy extraction selection reset (Cancel + Multi Extraction rejection) | Always on | Built-in fix | None | Always |
 
 > **Retired ID `03.25`:** reserved for an abandoned attempt to repoint three unused shop rows for
 > Camilla's duplicated crystal pack (which could not be freed safely). Never shipped; do not reuse

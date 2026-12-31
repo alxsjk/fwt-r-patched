@@ -18,10 +18,16 @@ import struct
 from collections.abc import Callable
 from functools import partial
 
+from core.alchemy_extract_reset import (
+    CONVERT_HEX_CHAIN_SITE,
+    INSTALLER_BRANCH,
+)
 from core.elf_mapping import read_load_segments, translate_vaddr
 
 CAVE_VADDR = 0xB2B098
-CAVE_BYTES = bytes.fromhex(
+# Original stock installer bytes. _code_state hashes this stock form and
+# compares the live cave against the patched form built below.
+_STOCK_CAVE_BYTES = bytes.fromhex(
     "ff4301d1fd7b04a9f30303a9e10b02a9c805009013cd43f9330200b4090a8052"
     "0900ab72e90300b909408052e9c3ba72e90700b909020010e90700f9e00313aa"
     "81f182522130a07282050010e303009184008052a50500109b29fe97e10b42a9"
@@ -31,6 +37,15 @@ CAVE_BYTES = bytes.fromhex(
     "910c93d25123a0f20800009491f382d23130a0f2050000141400801211f482d2"
     "3130a0f201000014d005009010ce43f91002118b00021fd6e1031c32e00313aa"
     "e2031faa3360e697636f6e766572745f6865785f6775617264000000"
+)
+# Chain the always-on alchemy extraction selection-reset installer after the
+# ConvertHexU32 patch. The stock tail is "mov w3, w20; ret"; the replacement
+# branch reaches 0xB31D20, which patches two client hooks and then replays
+# "mov w3, w20; ret" before returning to 0xAB3374.
+CAVE_BYTES = (
+    _STOCK_CAVE_BYTES[:CONVERT_HEX_CHAIN_SITE - CAVE_VADDR]
+    + INSTALLER_BRANCH
+    + _STOCK_CAVE_BYTES[CONVERT_HEX_CHAIN_SITE - CAVE_VADDR + 4:]
 )
 CAVE_SIZE = len(CAVE_BYTES)
 CAVE_ORIGINAL_SHA256 = "0060c1a7dc2df91aa6a9ddfae25457d54e80090f19580b67a3fcffaaae9a5c60"

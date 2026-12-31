@@ -85,3 +85,12 @@ The client's `GET_MY_ITEM_INFO` ingestion path was confirmed to abort inside `Ut
   no index 5, so the propagation is invisible there.
 - **Workaround:** press Select All to re-check the whole column after
   unchecking individual rows.
+
+## KB-003 — "Alchemy gauge is full" after Cancel / Multi Extraction rejection
+
+- **Status:** Resolved in `2.5.80` (Feature `03.33`, permanent built-in fix)
+- **Affected versions:** `2.5.78` – `2.5.79` (stock behaviour exposed by the 4★/5★ Multi Extraction expansion and cap 99)
+- **Summary:** Pressing Cancel/close during equipment extraction cleared the inventory grid checkboxes but left the extraction popup's `selectedEquipments` list and the Alchemy Expect gauge's `materialEquipList` populated. The next selection re-counted the old batch's points and could immediately exceed the five-reward guard, showing "Your Alchemy gauge is full. Cannot extract anymore. Only up to 5 Alchemy rewards can be claimed at a time." for every item of that slot. The stock `BlockSelect` loop also ignored `AddSelectEquipment` rejections, so a multi-extraction larger than the remaining gauge could mark rejected items selected and keep scanning up to 99 entries while the notice was open.
+- **Resolution:** `core/alchemy_extract_reset.py` chains a post-Covault installer from the always-on ConvertHex guard (`0xB2B104` → `0xB31D20`) and hooks `EquipmentMenuGUI.OnDisassemblySelectCancel` (RVA `0x1CE7A90`) to clear both the popup list and the gauge material list, and `BlockSelect`'s `AddSelectEquipment` call (RVA `0x1CE95D4`) to stop at the first rejection, skip `AddSelectItem`, refresh the accepted items and return without auto-extracting. The fix is documented in [PATCH_SPEC.md](PATCH_SPEC.md) and `docs/CODE_CAVES.md`.
+- **Evidence:** Client/IL2CPP v0.682 analysis (`EquipmentAlchemyExpectGUI.OnDisassemblySelectCancel` at `0x1FF8B40` has no callers/metadata usage; `EquipmentMenuGUI.OnDisassemblySelectCancel` at `0x1CE7A90` clears only `InventoryEquipGUI`), plus Unicorn simulations of the installer and both client payloads and reference-ELF apply/idempotence/corruption checks.
+- **Workaround (for 2.5.79):** close and reopen the extraction screen (or restart the game) to reset the gauge selection; avoid pressing Extract after a full-gauge notice until the extraction batch is reopened.

@@ -74,7 +74,7 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB2AD70..0xB2AE18` | 168 B | same | `hero_exp_cap` (08.06: EXP clamp helper + stage/Tower/expedition trampolines) |
 | `0xB2AE18..0xB2AFC0` | 424 B | same | `guild_raid_protection_persist` (07.09: mid-function installer at `0xAB32F4` patching `UseDamageReduceEffect` `0x1877C60` and `GuildSkillEffect::OnEndTurnCamp` `0x1BAA2FC` / `0x1BAA318`, with diagnostic logging and self-healing `mprotect` fallback) |
 | `0xB2AFDC..0xB2B068` | 140 B | same (`0xB29EBC..0xB2B098`; `0xB2B068..0xB2B098` 48 B free tail) | `alex_heros_mark` (12.03: five 28-byte `fwt_valid_soulgear_idx::kIds` loop-exit stubs served from the post-Covault installer at `0xAB3304`) |
-| `0xB2B098..0xB2B1B4` | 284 B | `itanium_demangle::AbstractManglingParser::parseName` (`0xB2B098..0xB2B750`) | `convert_hex_guard` (08.07 / KB-001: post-Covault installer `0xAB3370` -> `UtilFunc$$ConvertHexU32` `0x0181178C` non-hex guard; preserves `x0..x2`) |
+| `0xB2B098..0xB2B1B4` | 284 B | `itanium_demangle::AbstractManglingParser::parseName` (`0xB2B098..0xB2B750`) | `convert_hex_guard` (08.07 / KB-001: post-Covault installer `0xAB3370` -> `UtilFunc$$ConvertHexU32` `0x0181178C` non-hex guard; preserves `x0..x2`; the tail at `0xB2B104` now branches to 03.33's installer at `0xB31D20`) |
 | `0xB2B1B4..0xB2B530` | 892 B | same (`0xB2B098..0xB2B750`) | `merlin_auto_support` (14.01: post-Covault installer `0xAB3300` -> `IsUseSupportSkillState` `0x20EDBCC`/`0x20F1AF0` and `CompareFindTargetStep` `0x20EEF2C`/`0x20F3338`) |
 | `0xB2B530..0xB2B620` | 240 B | same (`0xB2B098..0xB2B750`) | `trait_multi_unique` (13.04: 10-roll batch bitmask wrapper & Pass 1/Pass 2 filter + unconstrained fallback for `REQ_CHANGE_CREATURE_POTENTIAL` / `choose_potential_code_json`) |
 | `0xB2B620..0xB2B650` | 48 B | same (`0xB2B098..0xB2B750`) | `merlin_auto_support` (14.01: awake-cooldown trampoline — saves `x8`/`x9`/`x10`/`x30`, resolves `IL2CPP_BASE_CACHE`, calls client RVA `0x1606428` `IsAwakeningSkill ? GetCurrentCoolTime : -1`; entered by the 3-word `bl` swap at `0xB2B3CC`) |
@@ -90,7 +90,8 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB2E0F4..0xB2E630` | 1,340 B | `itanium_demangle::AbstractManglingParser` (`0xB2E0F4..0xB2E630`, page `0xB2C000`) | `kitty_heros_mark` (`12.11`: 5 × 32 B `kIds` stubs `0xB2E0F4..0xB2E194` + post-Covault installer at `0xAB32FC` -> `0xB2E198..0xB2E620` (1,160 B used, 16 B free) hooking `Character::TakeSkill` `0x1F06D10` (Lv10 Lava `ChangeTileType`, counterattack skip via `CastPowerInfo.attackType == 3`, and own-tile Lava for Skills 2–3 via `ICharacterAsset::get_tile` + temporary `_skillEffectRange=0/_skillEffectRangeType=9`) and `GameRule::CalculateDirectionFactor` `0x15E8EE0` (S2 guaranteed back-attack multiplier)) |
 | `0xB2E630..0xB2E880` | 592 B | `itanium_demangle` family (multiple dead symbols, page `0xB2C000`) | `lucas_awakening_native` (`12.13`: 256 B rebirth stub `0xB2E630`, 3 × 64 B backwalk stubs `0xB2E730`, 48 B ID stub `0xB2E7F0`, 48 B cost stub `0xB2E820`, 44 B candidate cost row `0xB2E850`; RW scratch `0xBE6C50..0xBE6CB0`) |
 | `0xB2E880..0xB2E920` | 160 B | `itanium_demangle::ForwardTemplateReference::hasFunctionSlow` / `getSyntaxNode` / `printLeft` (page `0xB2C000`) | `lucas_heros_mark` (`12.15`: 5 × 32 B `kIds` stubs chained after Kitty/Sione/Alex) |
-| `0xB31BF8..0xB31F4C` | 852 B | `itanium_demangle::AbstractManglingParser::parseSubobjectExpr` (dead function) | `lucas_rebalance_native` (`12.14`, opt-in: boot word `0xAB32F0` replays stock `bl fclose` -> installer + client `StatusEffect.finalEffectValueRatio` `0x1984D20` hook for S2 buff `37163009`/`37163013` and zombie clone `0x1007110E`; 295 B used, 557 B free) |
+| `0xB31BF8..0xB31D20` | 296 B | `itanium_demangle::AbstractManglingParser::parseSubobjectExpr` (dead function) | `lucas_rebalance_native` (`12.14`, opt-in: boot word `0xAB32F0` replays stock `bl fclose` -> installer + client `StatusEffect.finalEffectValueRatio` `0x1984D20` hook for S2 buff `37163009`/`37163013` and zombie clone `0x1007110E`; 295 B used, 1 B alignment tail) |
+| `0xB31D20..0xB31F4C` | 556 B | same (`parseSubobjectExpr` tail) | `alchemy_extract_reset` (`03.33`, permanent: chained from `convert_hex_guard` installer branch `0xB2B104`; boot installer via `patch_words` `0xAB575C` installs client hooks at `0x1CE7A90` `EquipmentMenuGUI.OnDisassemblySelectCancel` and `0x1CE95D4` `BlockSelect`; 543 B used, 13 B free) |
 | `0xB2E920..0xB2E9E0` | 192 B | `itanium_demangle::ForwardTemplateReference` dead tail (`0xB2E920..0xB2EA8C`, page `0xB2C000`) | `tower_ranking_delay` (`17.01`: 88 B Tower of Heaven Sunday-UTC stub + 104 B Tower of Dawn last-UTC-month-day stub; entered from three patched `top_ranking_opponents()` calls `0x9384B8`, `0x94F5EC`, `0x9508B8`; `0x950948` is left stock) |
 | `0xB29B74..0xB29CEC` | 376 B | `itanium_demangle::AbstractManglingParser::parseEncoding` dead tail after `daily_reset_battle_fix` (`0xB292E8..0xB29D74`) | `tower_weekly_reset` (`17.02`: `tower_week_event_filter` at `0xB29B74` and `tower_stamp_and_upsert` at `0xB29C14`; hooks `0x939770`, `0x935EE8`, `0x833FB8`) |
 | `0xB33314..0xB33624` | 784 B | `itanium_demangle::NewExpr::printLeft` (`0xB33314..0xB3384C`) | `campaign_gold` (gold/gene/mana), `recycle_completion_ticket` (+ tail), `event_coin`, `expedition_x10`, `dimension_x10`, `patch_flags`, `guild_raid_client`, `guild_raid_sentinel` |
@@ -299,7 +300,7 @@ used rather than a silent byte change because a wrong guess must fail loudly.
 the stock engine leaves at zero because active Buff/Debuff statuses never
 receive `SetStigmaCount` updates. The implementation occupies the whole dead
 demangler function `itanium_demangle::AbstractManglingParser::parseSubobjectExpr`
-(`0xB31BF8..0xB31F4C`, 852 B reserved; 295 B payload, 557 B free tail).
+(`0xB31BF8..0xB31D20`, 296 B reserved; 295 B payload, 1 B alignment tail; the following `0xB31D20..0xB31F4C` tail belongs to feature 03.33).
 
 - **Installer site**: `0xAB32F0`, stock `bl fclose` (`0xB46330`, word
   `0x94024C10`). The site is the post-Covault common exit word immediately after
@@ -330,6 +331,45 @@ demangler function `itanium_demangle::AbstractManglingParser::parseSubobjectExpr
   apply/idempotence integration check. `EXPECTED_PATCH_COUNTS`, `IDEMPOTENT_PATCHES`,
   `validate_cave_layout`, `inspect_native_so`, and the resource/SO reconciliation
   all include the feature.
+
+### Alchemy extraction selection reset (03.33)
+
+`core/alchemy_extract_reset.py` is a permanent built-in fix. It reserves
+`0xB31D20..0xB31F4C` (556 B) in the tail of the dead demangler function
+`itanium_demangle::AbstractManglingParser::parseSubobjectExpr`, after the
+296-byte Lucas Rebalance reservation. `validate_cave_layout()` reserves both
+intervals separately. The 543-byte payload is an installer plus two client
+payloads:
+
+- **Chain/boot:** the always-on `convert_hex_guard` installer at
+  `0xAB3370` -> `0xB2B098` now branches from `0xB2B104` (stock
+  `mov w3,w20`) to `0xB31D20`. The installer builds two 16-byte absolute
+  stubs and calls `patch_words` (`0xAB575C`) for client RVAs `0x1CE7A90` and
+  `0x1CE95D4`, then restores live registers and replays `mov w3,w20; ret` to
+  rejoin at `0xAB3374`. Stock bytes of the 556-byte cave are SHA-256 checked
+  (`029c41b4...`), and the 296-byte stock prefix is checked separately by
+  `lucas_rebalance_native` (`3e5b3bb2...`).
+- **Cancel/result-close hook:** a four-word absolute stub replaces
+  `EquipmentMenuGUI.OnDisassemblySelectCancel`'s prologue at `0x1CE7A90`.
+  The payload obtains the menu's `_uiDisAssemblyPopup` (`+0x58`), calls
+  `EquipmentDisassemblyGUI.ClearUpdate` (`0x1DBABDC`), resolves
+  `EquipmentAlchemyExpectGUI` (WindowType 88) through
+  `GUIManager.get_instance` (`0x1901420`) / `GetWindow` (`0x1902250`), and
+  calls its stock `OnDisAssemblySelectCancel` (`0x1FF8B40`) before replaying
+  the four prologue instructions and resuming at `0x1CE7AA0`. This closes the
+  case where Cancel cleared only the inventory checkboxes while the gauge
+  material list kept the old batch's points.
+- **Multi Extraction rejection hook:** at `0x1CE95D4` the four words
+  `sxtw x20,w20; mov x1,x20; mov x2,xzr; bl AddSelectEquipment` are replaced
+  by a stub. On success the payload replays the call and resumes at
+  `0x1CE95E4`; on rejection it calls `InventoryEquipGUI.UpdateForce(False)`
+  (`0x1EEDF50`) for the accepted items and jumps to `BlockSelect`'s epilogue
+  `0x1CE9798`, skipping `AddSelectItem` and automatic extraction while the
+  full-gauge notice is open.
+- **Verification:** `EXPECTED_PATCH_COUNTS["alchemy_extract_reset"] = 1`,
+  `IDEMPOTENT_PATCHES`, layout validation, `inspect_native_so` report, and
+  `tests/test_alchemy_extract_reset.py` (reference-ELF apply/corruption
+  guard, inspector, Unicorn installer/cancel/BlockSelect simulations).
 
 ## Available Headroom for Future Caves
 

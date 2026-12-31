@@ -96,6 +96,7 @@ def test_unicorn_emulation_installer_and_hex_guard(
     for addr, size in (
         (0x00AB3000, 0x10000),
         (0x00B2B000, 0x4000),
+        (0x00B31000, 0x2000),
         (0x00BE3000, 0x2000),
         (0x08000000, 0x10000),
         (STOP_ADDR, 0x1000),
@@ -107,6 +108,10 @@ def test_unicorn_emulation_installer_and_hex_guard(
 
     uc.mem_write(LATE_HOOK_SITE, bytes(so_buf[offset(LATE_HOOK_SITE):offset(LATE_HOOK_SITE) + 4]))
     uc.mem_write(CAVE_VADDR, CAVE_BYTES)
+    # The ConvertHex installer now chains to the always-on alchemy extraction
+    # reset installer at 0xB31D20.  This test isolates the ConvertHex tail, so
+    # stub that installer with its final "mov w3, w20; ret" replay.
+    uc.mem_write(0x00B31D20, struct.pack("<II", 0x2A1403E3, 0xD65F03C0))
     uc.mem_write(0x00BE3798, struct.pack("<Q", IL2CPP_BASE))
     expected_words = (0x321C03E1, 0xAA1303E0, 0xAA1F03E2, 0x97E66033)
     uc.mem_write(IL2CPP_BASE + 0x0181178C, b"".join(struct.pack("<I", w) for w in expected_words))

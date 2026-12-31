@@ -347,6 +347,7 @@ Status legend:
 | 96 | `lucas_heros_mark` | Lucas's Hero's Mark — Kraaagrr? (12.15, issue #13) | SO + assets (40 UnityFS tables) | `soulgearId 0x13071110`; overlap group `20566`; set group `30066`; set skill `11557013`; set effects `0x10071120` (precondition 125, +10% Final Skill Power) and `0x10071121` (`SkillEffectType 36` party `IgnoreDefenceRateBuff`, condition 125, `_effectValueType=4`, 0.40 = 4,000 Defense ignore; stacks with Defense reductions); server kIds cave `0xB2E880..0xB2E920` chained after Kitty/Sione/Alex; icon sprite renamed to `UI_Icon_Markofhero_Lucas_01` | Full `--all` (12.15) |
 | 97 | `tower_ranking_delay` | Tower Ranking Bot Delay (17.01) | SO (3 hooks + date stubs) | Hooks the three `top_ranking_opponents()` calls used by Tower of Heaven (`0x9384B8`), Tower of Dawn/Infinity page (`0x94F5EC`) and Infinity local rank (`0x9508B8`) into `0xB2E920..0xB2E9E0`: Tower of Heaven shows the 1,000 bots only on Sunday UTC (last day before the Monday reset); Tower of Dawn shows them only on the last UTC day of the month (same UTC base as `normalize_infinity_yymm`); player Infinity entries and the stock `REQ_LORDS_RANK` (`0x950948`) and combat-power (`0x951280`) rankings stay untouched | Full `--all` (17.01) |
 | 98 | `tower_weekly_reset` | Tower of Heaven Weekly Clear Reset (17.02) | SO (3 hooks + helper cave) | Filters Tower of Heaven clear lists (`0x939770`, `0x935EE8`) and stamps new clear rows in `REQ_GAME_RESULT_TOWER_HEAVEN` (`0x833FB8`) with the UTC week number using helpers in `0xB29B74..0xB29CEC`, so old all-cleared saves regain floor 1 and clears reset every Monday 00:00 UTC | Full `--all` (17.02) |
+| 99 | `alchemy_extract_reset` | Alchemy Extraction Selection Reset (03.33) | SO (1 server cave chained from the ConvertHex installer) | Always-on client hooks at `0x1CE7A90` (`EquipmentMenuGUI.OnDisassemblySelectCancel`, prologue replayed) and `0x1CE95D4` (`BlockSelect` `AddSelectEquipment` call) installed at boot through `patch_words` `0xAB575C`. On Cancel/result close the wrapper calls `EquipmentDisassemblyGUI.ClearUpdate` and `EquipmentAlchemyExpectGUI.OnDisAssemblySelectCancel`, clearing both the popup's selected list and the alchemy gauge's material list. A rejected Multi Extraction item stops the scan, skips `AddSelectItem`, refreshes the inventory and returns without auto-extracting; accepted items stay selected for a normal Extract press. Chained from `convert_hex_guard`'s installer branch at `0xB2B104`; cave `0xB31D20..0xB31F4C` (556 B, after Lucas Rebalance's 296 B prefix). | Always on (built-in fix) |
 
 Build & infrastructure fields on `PatchOptions` (not gameplay patches): `server_ip` / `server_port` (target endpoint when `lan_redirect` is enabled, defaults `127.0.0.1:8010`), `align_16k` (Android 16 KB page alignment, default `True`, disabled with `--no-16k`), `allow_unknown` (bypass reference-APK guard via `--force`), and `dev` (`DevOptions`, documented in [`docs/DEV_BUILD.md`](DEV_BUILD.md)).
 
@@ -665,6 +666,57 @@ bootstrap's integrity contract must be updated in the same build:
   2026-12-28; this integrated 2.5.78 build inspector-validated, device
   validation pending.**
 - Reference count: **2** (1 cave + 1 hook).
+- The stock `BlockSelect` loop ignored `AddSelectEquipment` rejections and
+  marked rejected rows selected; permanent fix 03.33 (below) wraps that call,
+  stops at the first rejection, and clears the gauge/popup selection lists on
+  Cancel/result close.
+
+#### 14b. `alchemy_extract_reset` — Alchemy Extraction Selection Reset (03.33)
+
+- Always-on built-in fix, registered in `core/permanent_features.py`.
+  It is independent of the Multi Extraction option and runs in every build.
+- **Root cause:** pressing Cancel/close during equipment extraction calls
+  `EquipmentMenuGUI.OnDisassemblySelectCancel`, which clears the inventory grid
+  checkboxes but does not touch the extraction popup's selected list or
+  `EquipmentAlchemyExpectGUI.materialEquipList` (the gauge's own
+  `OnDisAssemblySelectCancel` helper exists but is never called by stock
+  code). The next item selection therefore evaluates the old batch's points
+  again and can immediately exceed the five-reward guard, showing the
+  "Alchemy gauge is full" notice for every slot item until the extraction
+  screen is fully reopened. The 03.32 expansion (4★/5★ filters and cap 99)
+  makes filling the expect gauge before Cancel easy.
+- **Client hooks (installed at boot via `patch_words` `0xAB575C`):**
+  1. `0x1CE7A90` (`EquipmentMenuGUI.OnDisassemblySelectCancel` entry, four
+     stock prologue words `f81e0ff3 a9017bfd 910043fd aa0003f3`): the payload
+     first calls `EquipmentDisassemblyGUI.ClearUpdate` on the menu's
+     `_uiDisAssemblyPopup` (`+0x58`), then resolves
+     `EquipmentAlchemyExpectGUI` (WindowType 88) through
+     `GUIManager.get_instance`/`GetWindow` and calls
+     `OnDisAssemblySelectCancel` (client RVA `0x1FF8B40`) to clear the
+     gauge material list and refresh the gauge. It then replays the four
+     prologue instructions and resumes at `0x1CE7AA0`.
+  2. `0x1CE95D4` (four words of `BlockSelect`:
+     `93407e94 aa1403e1 aa1f03e2 94034615`): replaces the
+     `AddSelectEquipment` call. On success it replays the call and resumes at
+     `0x1CE95E4`; on rejection it skips `AddSelectItem`, calls
+     `InventoryEquipGUI.UpdateForce(False)` for the accepted items and returns
+     to `BlockSelect`'s epilogue `0x1CE9798` (no automatic extraction while
+     the full-gauge notice is open). Stock ignored the return value, selected
+     rejected rows in the grid, kept scanning, and auto-extracted accepted
+     items.
+- **Cave/chaining:** `0xB31D20..0xB31F4C` (556 B, the free tail of
+  `parseSubobjectExpr` after Lucas Rebalance's 296-byte reservation) holds the
+  installer and both payloads; `convert_hex_guard`'s always-on cave at
+  `0xB2B098` now branches at `0xB2B104` (`mov w3,w20` -> `b 0xB31D20`)
+  instead of returning immediately. The installer patches both client sites,
+  restores live registers and replays `mov w3,w20; ret`. Stock bytes of the
+  556-byte cave are SHA-256 validated; the fix is idempotent.
+- **Wiring/tests:** `EXPECTED_PATCH_COUNTS["alchemy_extract_reset"] = 1`,
+  `IDEMPOTENT_PATCHES`, cave-layout reservation, `inspect_native_so` report
+  and `tests/test_alchemy_extract_reset.py` (application/idempotence,
+  corruption guard, inspector, and Unicorn simulations of the installer,
+  cancel payload, and both BlockSelect outcomes). Status: **inspector- and
+  emulator-validated; device validation pending.**
 
 #### 15. `single_gem_fang` — 1 Dragon Fang Opens All 3 Gem Slots
 

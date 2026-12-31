@@ -46,6 +46,12 @@ PERMANENT_FEATURES: tuple[PermanentFeature, ...] = (
         "Set Ticket Whitelist Compatibility",
     ),
     PermanentFeature(
+        "03.33",
+        "alchemy_extract_reset",
+        "bugfix",
+        "Alchemy Extraction Selection Reset",
+    ),
+    PermanentFeature(
         "07.01",
         "battle_arena_fix",
         "bugfix",
