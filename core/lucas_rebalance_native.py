@@ -106,7 +106,10 @@ installer_entry:
     ldp x10, x11, [x8]
     stp x10, x11, [sp, #0x60]
     adr x8, payload_entry
-    str x8, [sp, #0x70]
+    # Four-word stub: [ldr x16,#8; br x16; payload_addr].  The address
+    # therefore belongs at sp+0x68, not sp+0x70 (which is outside the
+    # 16-byte buffer passed to patch_words).
+    str x8, [sp, #0x68]
     movz w1, #{LUCAS_REBALANCE_RATIO_RVA & 0xFFFF:#x}
     movk w1, #{(LUCAS_REBALANCE_RATIO_RVA >> 16) & 0xFFFF:#x}, lsl #16
     adr x2, expected_words

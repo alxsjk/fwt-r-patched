@@ -744,6 +744,7 @@ class MainWindow(tk.Tk):
         self.var_gem_mining_types = tk.BooleanVar(value=True)
         self.var_gem_level6 = tk.BooleanVar(value=True)
         self.var_gem_upgrade_gold_half = tk.BooleanVar(value=True)
+        self.var_gem_upgrade_controls = tk.BooleanVar(value=True)
         self.var_stamina_cost_half = tk.BooleanVar(value=True)
         self.var_stamina_potion_1000 = tk.BooleanVar(value=True)
         self.var_trait_max_quality = tk.BooleanVar(value=True)
@@ -936,6 +937,7 @@ class MainWindow(tk.Tk):
             (self.var_gem_mining_types, "Gem Type Restriction", "Restricts gem-mining rolls to MP, Counter Rate, Counter Damage, Dodge and Hit Rate (excludes HP/ATK/DEF/CRIT sold in the Special Beginner Package)"),
             (self.var_gem_level6, "Gems Level 6", "Gems obtained or bought in the lobby gem screen are level 6 instead of level 1 (same attribute)"),
             (self.var_gem_upgrade_gold_half, "50% Off Gem Upgrade Gold", "Halves the gold fee charged by lobby gem upgrades while keeping the duplicate/consumable cost unchanged"),
+            (self.var_gem_upgrade_controls, "Gem Upgrade +/- Hold Repeat & Minus-to-Max", "Hold + or - on the gem upgrade screen to repeat automatically (18-frame delay, then every 3 frames up to 30 repeats, then every frame); clicking minus at 0 jumps to the maximum available count (issue #20)"),
             (self.var_stamina_cost_half, "50% Dungeon Stamina Cost (default)", "Server-side half debit used by --all; the client may still display/validate the full cost"),
             (self.var_stamina_potion_1000, "Stamina Potion Restores 1000", "Makes normal Stamina Potions restore 1000 points instead of the current max stamina"),
             (self.var_trait_max_quality, "Traits: Max Quality Rolls", "Every hero Trait roll lands on the highest grade (pink / grade 5) while keeping each attribute's original odds"),
@@ -2078,6 +2080,7 @@ class MainWindow(tk.Tk):
             gem_mining_types=self.var_gem_mining_types.get(),
             gem_level6=self.var_gem_level6.get(),
             gem_upgrade_gold_half=self.var_gem_upgrade_gold_half.get(),
+            gem_upgrade_controls=self.var_gem_upgrade_controls.get(),
             stamina_cost_half=self.var_stamina_cost_half.get(),
             stamina_potion_1000=self.var_stamina_potion_1000.get(),
             lan_redirect=lan_redirect,

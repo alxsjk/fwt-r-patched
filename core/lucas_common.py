@@ -52,10 +52,11 @@ LUCAS_PASSIVE_AURA_LINK_EFF = 0x1007110C
 LUCAS_PASSIVE_AURA_WING_LINK_EFF = 0x1007110D
 LUCAS_PASSIVE_ZOMBIE_EFF = 0x1007110E
 
-# Hero's Mark.
+# Hero's Mark. Reuses Jenny Cowgirl's stock "Wild West Girl" mark icon
+# (sheriff hat with a star badge); no custom icon bundle is added.
 LUCAS_MARK_SOULGEAR_ID = 0x13071110
 LUCAS_MARK_NAME = "Kraaagrr?"
-LUCAS_MARK_ICON = "UI_Icon_Markofhero_Lucas_01"
+LUCAS_MARK_ICON = "UI_Icon_Markofhero_WesternGirl_01"
 LUCAS_MARK_ICON_FOLDER = "Soulgear_Theme_100"
 LUCAS_MARK_SKILL_GROUP_ID = 20566
 LUCAS_MARK_SET_GROUP_ID = 30066

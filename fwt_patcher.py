@@ -333,6 +333,7 @@ def build_patch_options_from_args(
         gem_mining_types=(args.all or args.gem_mining_types),
         gem_level6=(args.all or args.gem_level6),
         gem_upgrade_gold_half=(args.all or args.gem_upgrade_gold_half),
+        gem_upgrade_controls=(args.all or args.gem_upgrade_buttons),
         stamina_cost_half=stamina_half,
         stamina_potion_1000=(args.all or args.stamina_potion_1000),
         campaign_shop_discount=(args.all or args.campaign_shop_discount),
@@ -917,6 +918,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--gem-level6", action="store_true", help="Gems obtained or bought in the lobby gem screen are level 6 instead of level 1")
     parser.add_argument("--gem-mining-types", action="store_true", help="Restrict gem-mining rolls to MP, Counter Rate, Counter Damage, Dodge and Hit Rate")
     parser.add_argument("--gem-upgrade-gold-half", action="store_true", help="Halve the gold fee charged by lobby gem upgrades")
+    parser.add_argument("--gem-upgrade-buttons", action="store_true", help="Gem Upgrade +/- buttons: hold to repeat and minus from 0 jumps to the maximum gem count (issue #20)")
     parser.add_argument("--stamina-cost-half", action="store_true", help="Server-side 50%% dungeon stamina debit (used by --all; the client may still display/validate the full cost)")
     parser.add_argument("--stamina-potion-1000", action="store_true", help="Make normal Stamina Potions restore 1000 points instead of max stamina")
     parser.add_argument("--lan", type=parse_lan_endpoint, metavar="IP[:PORT]", help="Redirect loopback to LAN server (e.g. 192.0.2.20:8010)")

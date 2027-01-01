@@ -42,11 +42,13 @@ jobs:
         # there is no fixed version on PyPI yet, so the audit cannot pass.
         # Drop the ignore as soon as a patched Pillow ships.
         run: python -m pip_audit --ignore-vuln CVE-2026-137940
+      # Reference-APK tests skip in public CI, so the full reference-backed
+      # 50% floor in pyproject.toml is relaxed to 46% for the unit-only run.
       - name: Unit tests (no proprietary APK, Linux/Xvfb)
         if: matrix.os == 'ubuntu-24.04'
-        run: xvfb-run -a python -m pytest -q -m "not integration and not slow" -rs --cov=core --cov-report=term-missing
+        run: xvfb-run -a python -m pytest -q -m "not integration and not slow" -rs --cov=core --cov-report=term-missing --cov-fail-under=46
       - name: Unit tests (no proprietary APK)
         if: matrix.os != 'ubuntu-24.04'
-        run: python -m pytest -q -m "not integration and not slow" -rs --cov=core --cov-report=term-missing
+        run: python -m pytest -q -m "not integration and not slow" -rs --cov=core --cov-report=term-missing --cov-fail-under=46
       - name: Integration tests (APK-dependent; skipped without source APK)
         run: python -m pytest -q -m "integration and not slow" -rs

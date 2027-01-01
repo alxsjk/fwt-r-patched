@@ -105,6 +105,7 @@ FEATURE_GROUPS = (
         Feature("05.03", "gem_level6", "var_gem_level6", "--gem-level6", "Level 6 gems"),
         Feature("05.04", "gem_upgrade_gold_half", "var_gem_upgrade_gold_half", "--gem-upgrade-gold-half", "Gem upgrade gold cost halved"),
         Feature("05.05", "single_gem_fang", "var_single_gem_fang", "--single-gem-fang", "One Dragon Fang opens all 3 gem slots"),
+        Feature("05.06", "gem_upgrade_controls", "var_gem_upgrade_controls", "--gem-upgrade-buttons", "Gem upgrade +/- hold repeat and minus zero-to-max (issue #20)"),
     )),
     FeatureGroup("06", "Resources and upgrade costs", (
         Feature("06.01", "energy_flask_x10", "var_energy_flask_x10", "--energy-flask-x10", "Energy Flask x10 stamina"),

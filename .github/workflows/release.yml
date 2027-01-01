@@ -32,7 +32,8 @@ jobs:
           python -m mypy core gui fwt_patcher.py tools tests
           python -m compileall -q core gui tools tests fwt_patcher.py
           python -m pip_audit --ignore-vuln CVE-2026-137940
-          xvfb-run -a python -m pytest -q -m "not integration and not slow" -rs --cov=core --cov-report=term-missing
+          # Public runners have no reference APK; keep the reference-backed 50% floor in pyproject.toml and use 46% for the unit-only run.
+          xvfb-run -a python -m pytest -q -m "not integration and not slow" -rs --cov=core --cov-report=term-missing --cov-fail-under=46
       - name: Verify tag matches APP_VERSION
         if: ${{ github.ref_type == 'tag' }}
         env:

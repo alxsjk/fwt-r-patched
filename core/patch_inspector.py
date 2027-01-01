@@ -1185,6 +1185,7 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
 
     for _key, _label, _mod, _fn in (
         ("basic_skill_max", "Basic Skill One-Click Max Upgrade", "core.basic_skill_max", "inspect_basic_skill_max"),
+        ("gem_upgrade_controls", "Gem Upgrade +/- Hold Repeat & Minus-to-Max", "core.gem_upgrade_controls", "inspect_gem_upgrade_controls"),
         ("rune_reveal", "Rune Attribute Reveal (+12 Server Profile)", "core.rune_reveal_max", "inspect_rune_reveal"),
         ("rune_max_upgrade", "Rune Max-Level Gold Upgrade", "core.rune_reveal_max", "inspect_rune_max_upgrade"),
         (
@@ -5276,6 +5277,8 @@ def expected_feature_keys(options: PatchOptions) -> dict[str, str]:
         expected["gem_level6"] = "Gems Level 6"
     if options.gem_upgrade_gold_half:
         expected["gem_upgrade_gold_half"] = "50% Off Gem Upgrade Gold"
+    if options.gem_upgrade_controls:
+        expected["gem_upgrade_controls"] = "Gem Upgrade +/- Hold Repeat & Minus-to-Max"
     if options.stamina_cost_half:
         expected["stamina_cost_half"] = "50% Dungeon Stamina Cost"
     if options.stamina_potion_1000:

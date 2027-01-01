@@ -108,6 +108,8 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB36100..0xB362C8` | 456 B | same (`parseTemplateParamDecl`) | `rune_reveal` (`04.06`: `grant_rune_json` `0xA2E310` gated on `_runeGrade == 4` via `0xA1E57C` -> Pink `+12`, `429400` +% Boss Damage seeded & rotated into slots 0..2, 400 B used) |
 | `0xB37724..0xB37B4C` | 1,064 B | `itanium_demangle::FoldExpr::printLeft` | `soulgear_enhance_max` (`03.13`: Soul Gear Enhance remaining-cost accumulator at `0x8B2E80`, 60 B used) |
 | `0xB3B608..0xB3BA84` | 1,148 B | `itanium_demangle::FunctionEncoding::printRight` | `basic_skill_max` (`13.06`: `SKILL_LEVELUP_CREATURE` single-type capped jump at `0x800E40` + no-mix split at `0x8C4CF0`, 592 B used) |
+| `0xB38800..0xB38AFC` | 764 B | `itanium_demangle::SubobjectExpr::printLeft(OutputBuffer&)` | `gem_upgrade_controls` (`05.06`: post-Covault installer hook `0xAB0148` -> `0xB38800`, 568 B installer/patch table plus 156 B `OnDisable`/`OnMinusClicked` payloads, 724 B used) |
+| `0xB3C9A0..0xB3CCB0` | 784 B | `itanium_demangle::AbstractManglingParser<...>::parseVectorType()` | `gem_upgrade_controls` (`05.06`: `OnEnable`, `UIEventListener.OnPress` and `UICamera.Update` payloads, 736 B used) |
 | `0xB3BC10..0xB3C16C` | 1,372 B | `itanium_demangle::AbstractManglingParser::parseFunctionType` (`0xB3BC10..0xB3C220`; `0xB3C16C..0xB3C220` 180 B free tail) | `guild_raid_mercenary_gems` (07.14: boot word `0xAB3364` -> `0xB3BD7C` self-relocating dual installer + `0xB3BC10..0xB3BCBC` capture stub for `0x16041B4..0x16041C0` + `0xB3BCBC..0xB3BD3C` remap stub for `0x1EF0168` + `0xB3BD40..0xB3BD7C` replay buffers & idempotence flag) |
 | `0xB3C220..0xB3C638` | 1,048 B | `itanium_demangle::AbstractManglingParser::parseQualifiedType` | `summon_pool_completion` (`03.23`: bonus stub `0xB3C220`, normal stub `0xB3C2A0`, shared append routine `0xB3C320`, rotation wrapper `0xB3C3E4` + pair data at `0xB3C5C0`; fragments end at `0xB3C5E0`, 88 B tail reserved) |
 | `0xB3D5E0..0xB3D9FC` | 1,052 B | `itanium_demangle::FunctionType::printRight` free tail after `friend_delete_limit` (`0xB3D544..0xB3D5E0`) | `summon_pool_completion` (`03.23`: 24 x 16 B descriptors at `0xB3D5E0` + bonus weight array at `0xB3D760` + normal weight array at `0xB3D7C0`; 576 B used) |
@@ -208,6 +210,14 @@ and generated map details are in [ARK_REMEDIATION.md](ARK_REMEDIATION.md).
   single global with no lock; the embedded local server serves requests
   serially, so concurrent requests would race on this scratch and are not
   supported.
+- `0xBE6CC0..0xBE6D00` (64 B mapped RW tail of page `0xBE6000`, after the
+  `lucas_awakening_scratch` slot): `gem_upgrade_controls` (`05.06`) state:
+  active `UpgradeGems*` (`+0x00`), plus/minus button `GameObject*` (`+0x08`,
+  `+0x10`), pressed mode (`+0x18`), repeat countdown/interval/rapid counter
+  (`+0x1C..+0x24`) and installer magic (`+0x2C`). `LOAD[4].p_memsz` is extended
+  to `0xBE6D00` (still below both the 4 KiB page end `0xBE7000` and the 16 KiB
+  page end `0xBE8000`); `alex_awakening`'s stock-reference `== 0xBE6268`
+  guard is unchanged.
 - `0xB3BD40..0xB3BD7C` (60 B inside `guild_raid_mercenary_gems` cave on single
   16 KB page `0xB38000`, temporarily flipped `PROT_READ|PROT_WRITE|PROT_EXEC`
   via `mprotect` PLT `0xB476D0` during boot installation and restored to
@@ -311,7 +321,7 @@ demangler function `itanium_demangle::AbstractManglingParser::parseSubobjectExpr
 - **Client hook**: a runtime 4-word absolute stub at client RVA `0x1984D20`
   (`StatusEffect.finalEffectValueRatio`). Its payload returns `1.0` without
   running the prologue for exactly `37163009` (stock S2 buff), `37163013`
-  (HP-cap clone), and `0x1007110E` (Lucas zombie clone). Every other status
+  (HP-cap clone), and `0x1007110E` (Lucas zombie clone). The payload reads `StatusEffect.statusEffectData` at `+0x38` (matching the client's `get_statusEffectData` getter) and `SkillEffectTable._skillEffectId` at `+0x10`. The installer builds the four-word stub buffer at `sp+0x60`, so the payload address must be stored at `sp+0x68`; the 2.5.80 build stored it at `sp+0x70`, leaving the first two payload instructions as the stub literal and crashing on the first battle-start call (`0xdead1007`, issue #35 and the Guild Raid reproduction). Every other status
   replays the stock four instructions (`stp d9,d8,[sp,#-0x40]!`; three
   `stp` register saves) and continues at `0x1984D30` using the cached
   `libil2cpp.so` base at `0xBE3798` (ASLR-safe).
@@ -327,7 +337,9 @@ demangler function `itanium_demangle::AbstractManglingParser::parseSubobjectExpr
   is idempotent once the branch and payload match. `inspect_lucas_rebalance_native`
   checks both the site branch and the assembled cave payload.
 - **Tests**: `tests/test_lucas_features.py` covers layout/effect IDs, a Unicorn
-  simulation of all three match IDs plus the replay path, and the reference-ELF
+  simulation of all three match IDs, a poison check on the unrelated `+0x10` field,
+  a disassembly assertion that the stub payload address is stored at `sp+0x68`,
+  plus the replay path, and the reference-ELF
   apply/idempotence integration check. `EXPECTED_PATCH_COUNTS`, `IDEMPOTENT_PATCHES`,
   `validate_cave_layout`, `inspect_native_so`, and the resource/SO reconciliation
   all include the feature.

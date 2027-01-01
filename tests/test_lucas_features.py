@@ -427,10 +427,7 @@ def test_lucas_heros_mark_overlap_and_set_effect() -> None:
     assert mark_def["_effectFxPrefab"] == "ETC_Buff_01"
     assert LUCAS_MARK_SET_GROUP_ID == 30066
     assert LUCAS_SET_SKILL_ID == 11557013
-    assert lucas_mark.LUCAS_MARK_ICON == "UI_Icon_Markofhero_Lucas_01"
-    assert lucas_mark.LUCAS_MARK_ICON_PATH.endswith(
-        "ui_icon_markofhero_lucas_01.unity3d"
-    )
+    assert lucas_mark.LUCAS_MARK_ICON == "UI_Icon_Markofhero_WesternGirl_01"
     assert "4,000" in lucas_mark.LUCAS_SET_TOOLTIP
 
 
@@ -466,6 +463,24 @@ def test_lucas_rebalance_native_hook_layout() -> None:
         0 < lucas_rebalance_native.cave_size()
         <= lucas_rebalance_native.LUCAS_REBALANCE_CAVE_RESERVED_SIZE
     )
+    from capstone import CS_ARCH_ARM64, CS_MODE_ARM, Cs
+
+    insns = list(
+        Cs(CS_ARCH_ARM64, CS_MODE_ARM).disasm(
+            lucas_rebalance_native._build_cave(),
+            lucas_rebalance_native.LUCAS_REBALANCE_CAVE_VADDR,
+        )
+    )
+    # The 16-byte stub passed to patch_words is [ldr x16,#8; br x16; payload_addr].
+    assert any(
+        ins.mnemonic == "str" and ins.op_str == "x8, [sp, #0x68]" for ins in insns
+    )
+    assert not any(
+        ins.mnemonic == "str" and ins.op_str == "x8, [sp, #0x70]" for ins in insns
+    )
+    assert any(
+        ins.mnemonic == "ldr" and ins.op_str == "x8, [x0, #0x38]" for ins in insns
+    )
 
 
 def test_lucas_rebalance_native_ratio_payload() -> None:
@@ -494,6 +509,10 @@ def test_lucas_rebalance_native_ratio_payload() -> None:
         u.mem_map(cave_base & ~0xFFF, 0x4000, unicorn.UC_PROT_ALL)
         u.mem_write(cave_base, cave)
         u.mem_map(0x100000, 0x4000, unicorn.UC_PROT_ALL)
+        # StatusEffect.statusEffectData is at +0x38 (confirmed by the
+        # client's get_statusEffectData getter); SkillEffectTable._skillEffectId
+        # is at +0x10. Poison +0x10 so reading the wrong field faults.
+        u.mem_write(0x100010, (0xDEAD0FF7).to_bytes(8, "little"))
         u.mem_write(0x100038, (0x101000).to_bytes(8, "little"))
         u.mem_write(0x101010, effect_id.to_bytes(4, "little"))
         u.mem_map(0x200000, 0x10000, unicorn.UC_PROT_ALL)

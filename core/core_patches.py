@@ -115,6 +115,15 @@ from core.friend_delete_limit import (
     SOLO_STORY_RANK_CAVE_VADDR,
     apply_friend_delete_limit,
 )
+from core.gem_upgrade_controls import INSTALLER_CAVE_END as GEM_UPGRADE_CONTROLS_INSTALLER_CAVE_END
+from core.gem_upgrade_controls import (
+    INSTALLER_CAVE_START as GEM_UPGRADE_CONTROLS_INSTALLER_CAVE_START,
+)
+from core.gem_upgrade_controls import PAYLOAD_CAVE_END as GEM_UPGRADE_CONTROLS_PAYLOAD_CAVE_END
+from core.gem_upgrade_controls import PAYLOAD_CAVE_START as GEM_UPGRADE_CONTROLS_PAYLOAD_CAVE_START
+from core.gem_upgrade_controls import SCRATCH_SIZE as GEM_UPGRADE_CONTROLS_SCRATCH_SIZE
+from core.gem_upgrade_controls import SCRATCH_VADDR as GEM_UPGRADE_CONTROLS_SCRATCH_VADDR
+from core.gem_upgrade_controls import apply_gem_upgrade_controls
 from core.gemstone_shop import GEMSTONE_EXPECTED_EDITS, apply_gemstone_shop
 from core.guild_raid_fire_support import (
     CAVE_SIZE as GUILD_RAID_FIRE_SUPPORT_CAVE_SIZE,
@@ -2305,6 +2314,7 @@ EXPECTED_PATCH_COUNTS = {
     "gem_mining_types": 2,
     "gem_level6": 9,
     "gem_upgrade_gold_half": 1,
+    "gem_upgrade_controls": 1,
     "rune_upgrade_discount": 4,
     "energy_flask_x10": 1,
     "energy_flask_5h": len(ENERGY_FLASK_5H_SITES),
@@ -2446,6 +2456,7 @@ IDEMPOTENT_PATCHES: frozenset[str] = frozenset({
     "gem_mining_types",
     "gem_level6",
     "gem_upgrade_gold_half",
+    "gem_upgrade_controls",
     "single_black_hammer",
     "single_gem_fang",
     "energy_flask_x10",
@@ -2730,6 +2741,7 @@ class PatchOptions:
     gem_mining_types: bool = False      # Restrict gem rolls to MP/Counter/Dodge/Hit
     gem_level6: bool = False            # Gems obtained/bought are level 6
     gem_upgrade_gold_half: bool = False  # 50% off the gold fee of lobby gem upgrades
+    gem_upgrade_controls: bool = False  # Gem upgrade +/- hold repeat and minus zero-to-max (05.06)
     stamina_cost_half: bool = False     # 50% dungeon entry stamina cost (server-side; used by --all)
     stamina_potion_1000: bool = False   # Stamina potions restore 1000 points
     campaign_shop_discount: bool = False  # 90% discount across campaign shops
@@ -4038,6 +4050,16 @@ def validate_cave_layout() -> None:
     common_ranges.append(("rune_reveal", 0xB36100, 0xB362C8))
     common_ranges.append(("soulgear_costume_max", 0xB37724, 0xB37B4C))
     common_ranges.append(("basic_skill_max", 0xB3B608, 0xB3BA84))
+    common_ranges.append((
+        "gem_upgrade_controls_payload",
+        GEM_UPGRADE_CONTROLS_PAYLOAD_CAVE_START,
+        GEM_UPGRADE_CONTROLS_PAYLOAD_CAVE_END,
+    ))
+    common_ranges.append((
+        "gem_upgrade_controls_installer",
+        GEM_UPGRADE_CONTROLS_INSTALLER_CAVE_START,
+        GEM_UPGRADE_CONTROLS_INSTALLER_CAVE_END,
+    ))
 
     common_ranges.append((
         "randoption_table",
@@ -4369,6 +4391,11 @@ def validate_cave_layout() -> None:
         ),
         ("kitty_awakening_scratch", 0xBE6B58, 0xBE6BB8),
         ("lucas_awakening_scratch", 0xBE6C50, 0xBE6CB0),
+        (
+            "gem_upgrade_controls_scratch",
+            GEM_UPGRADE_CONTROLS_SCRATCH_VADDR,
+            GEM_UPGRADE_CONTROLS_SCRATCH_VADDR + GEM_UPGRADE_CONTROLS_SCRATCH_SIZE,
+        ),
         (
             "ark_hard_hell_reward_row_scratch",
             ARK_HARD_HELL_SCRATCH_VADDR,
@@ -8211,6 +8238,7 @@ def validate_patch_options(options: PatchOptions) -> None:
 
     reference_only_flags = (
         "basic_skill_max",
+        "gem_upgrade_controls",
         "tower_ranking_delay",
         "tower_weekly_reset",
         "equipment_guaranteed_10",
@@ -8819,6 +8847,7 @@ def apply_all_patches(
         "kitty_awakening",
         "awake_animation_clips",
         "basic_skill_max",
+        "gem_upgrade_controls",
         "rune_reveal",
         "rune_max_upgrade",
         "rune_guaranteed_15",
@@ -8930,6 +8959,10 @@ def apply_all_patches(
 
         patched_so = apply_basic_skill_max(so_bytes, patched_so)
         record("basic_skill_max", 1)
+    if options.gem_upgrade_controls:
+        updated_so = apply_gem_upgrade_controls(so_bytes, patched_so)
+        record("gem_upgrade_controls", 0 if updated_so == patched_so else 1)
+        patched_so = updated_so
     if options.rune_reveal:
         from core.rune_reveal_max import apply_rune_reveal
 

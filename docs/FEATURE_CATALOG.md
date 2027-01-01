@@ -1,6 +1,6 @@
 # Grouped Feature Catalog
 
-This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.80. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
+This is the canonical index of GUI feature numbers for FWT Reborn Patch 2.5.81. The same IDs appear in the graphical interface. For code locations, byte sequences and validation history, see [PATCH_SPEC.md](PATCH_SPEC.md).
 
 IDs are stable references, not positions: never renumber or reuse an ID. If a feature moves to another group, keep its existing ID; its prefix identifies the group in which it was first assigned. Add new items with a new number in the relevant group and update `gui/feature_catalog.py` and this catalog together. The parity tests verify the mapping.
 
@@ -103,6 +103,7 @@ IDs are stable references, not positions: never renumber or reuse an ID. If a fe
 | 05.03 | Level 6 gems | `--gem-level6` | `gem_level6` | `var_gem_level6` | Yes |
 | 05.04 | Gem upgrade gold cost halved | `--gem-upgrade-gold-half` | `gem_upgrade_gold_half` | `var_gem_upgrade_gold_half` | Yes |
 | 05.05 | One Dragon Fang opens all 3 gem slots | `--single-gem-fang` | `single_gem_fang` | `var_single_gem_fang` | Yes |
+| 05.06 | Gem upgrade +/- hold repeat and minus zero-to-max (issue #20) | `--gem-upgrade-buttons` | `gem_upgrade_controls` | `var_gem_upgrade_controls` | Yes |
 
 ## 06 — Resources and upgrade costs
 
@@ -184,7 +185,7 @@ See the [Awakening guide](HERO_AWAKENING_GUIDE.md), [Skill rebalance guide](SKIL
 | 12.12 | Endorsi Skill 2 Reflect Duration (2 turns) (`_turnEnd = 1`, 37.5% Damage Reflection and 80% Charming last 2 turns; skills `1052739` / `3149891` in all 8 `skilldata` bundles) | `--endorsi-reflect-duration` | `endorsi_reflect_duration` | `var_endorsi_reflect_duration` | Yes |
 | 12.13 | Lucas Awakening: Waaagaaarrrrr (`0x130715 -> 0x130716`, Paper/Blue stones, 6★ `_hpf=347`/`_apf=78.4`, Woryeong Awake kit, cut-in FX; Lv1→Lv10 scaling: 330%→450% damage, 55%→100% Final Skill Power, 22%→40% damage taken) | `--lucas-awakening` | `lucas_awakening` | `var_lucas_awakening` | Yes |
 | 12.14 | Lucas Skills 1-3 & Passive Rebalance (S1 160% max + Infection + 2,000 flat defense ignore; S2 180% max + enemy-only DoT + enemy/ally Infection + party max-HP Attack buff with 3+ Infected; S3 205% max + Woryeong Skill 2 range/AoE + all-enemy Defense down + 5,000 flat defense ignore with 4+ Infected; Passive 2-tile ally/enemy Infection, 1.3%→4% Attack per Infected up to 40%, HP cap 40%, 25% enemy Defense down within 1 tile while 3+ Infected exist (3+-Infected precondition-150 passive links to StartTurn helpers 1050391/1050392; 1-tile Square_Self, SkillEffectType 132, precondition 97; runtime `finalEffectValueRatio` hook fixes active S2-buff/zombie precondition-150 values); Soul Gear wing bonuses are per-Infected HP/Attack (`@2-2@3-2`), threshold 5 Infected and Lv10 helper carries the 5-Infected zombie) | `--lucas-rebalance` | `lucas_rebalance` | `var_lucas_rebalance` | Yes |
-| 12.15 | Lucas's Hero's Mark — Kraaagrr? (`0x13071110`, mark row, Skill 2 +1.5%-15% damage and +0.5%-5% additive max-HP Attack percentage points via exact `@4-2@2-2` tokens, >=2 Balance party +10% Final Skill Power and party-wide 4,000 enemy Defense ignore via native `IgnoreDefenceRateBuff`; repaired mark icon sprite name) | `--lucas-heros-mark` | `lucas_heros_mark` | `var_lucas_heros_mark` | Yes |
+| 12.15 | Lucas's Hero's Mark — Kraaagrr? (`0x13071110`, mark row, Skill 2 +1.5%-15% damage and +0.5%-5% additive max-HP Attack percentage points via exact `@4-2@2-2` tokens, >=2 Balance party +10% Final Skill Power and party-wide 4,000 enemy Defense ignore via native `IgnoreDefenceRateBuff`; stock Jenny Cowgirl / Wild West Girl sheriff-hat mark icon `UI_Icon_Markofhero_WesternGirl_01`) | `--lucas-heros-mark` | `lucas_heros_mark` | `var_lucas_heros_mark` | Yes |
 
 ## 13 — Heroes and traits
 

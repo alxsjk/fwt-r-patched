@@ -55,76 +55,6 @@ LUCAS_MARK_SERVER_CAVE_VADDR = 0xB2E880
 LUCAS_MARK_SERVER_STUB_SIZE = 32
 LUCAS_MARK_SERVER_CAVE_SIZE = len(KIDS_HOOK_SITES) * LUCAS_MARK_SERVER_STUB_SIZE
 
-LUCAS_MARK_ICON_SOURCE_PATH = "files/Resources/illust/player/skillicon_woryeong_00.unity3d"
-LUCAS_MARK_ICON_PATH = (
-    "files/Resources/illust/soulgear/soulgear_theme_100/"
-    "ui_icon_markofhero_lucas_01.unity3d"
-)
-_LUCAS_MARK_ICON_SOURCE_NAME = "SkillIcon_Woryeong_00"
-_LUCAS_MARK_ICON_SOURCE_PREFIX = (
-    "assets/resources/gui/game/illust/creature/woryeong/skillicon_woryeong_00"
-)
-_LUCAS_MARK_ICON_DEST_PREFIX = (
-    "assets/resources/gui/game/illust/soulgear/soulgear_theme_100/"
-    "ui_icon_markofhero_lucas_01"
-)
-
-
-def build_lucas_mark_icon_bundle(archive: zipfile.ZipFile) -> tuple[str, bytes]:
-    """Clone Woryeong's skill icon bundle into a Hero's Mark icon bundle."""
-    import UnityPy
-
-    names = set(archive.namelist())
-    if LUCAS_MARK_ICON_SOURCE_PATH not in names:
-        raise ValueError(
-            f"Missing Woryeong skill icon source: {LUCAS_MARK_ICON_SOURCE_PATH}"
-        )
-    if LUCAS_MARK_ICON_PATH in names:
-        raise ValueError(f"Lucas mark icon already exists: {LUCAS_MARK_ICON_PATH}")
-    env = UnityPy.load(archive.read(LUCAS_MARK_ICON_SOURCE_PATH))
-    asset_bundle = next(o for o in env.objects if o.type.name == "AssetBundle")
-    bundle_data = asset_bundle.read()
-    for idx, (key, info) in enumerate(list(bundle_data.m_Container)):
-        if key.startswith(_LUCAS_MARK_ICON_SOURCE_PREFIX):
-            bundle_data.m_Container[idx] = (
-                key.replace(_LUCAS_MARK_ICON_SOURCE_PREFIX, _LUCAS_MARK_ICON_DEST_PREFIX),
-                info,
-            )
-    asset_bundle.save_typetree(bundle_data)
-    for obj in env.objects:
-        if obj.type.name in ("Material", "Texture2D", "GameObject"):
-            obj_data = obj.read()
-            if getattr(obj_data, "m_Name", None) == _LUCAS_MARK_ICON_SOURCE_NAME:
-                obj_data.m_Name = LUCAS_MARK_ICON
-                obj.save_typetree(obj_data)
-        elif obj.type.name == "MonoBehaviour":
-            tree = obj.read_typetree()
-            changed = False
-            for sprite in tree.get("mSprites") or []:
-                if isinstance(sprite, dict) and sprite.get("name") == _LUCAS_MARK_ICON_SOURCE_NAME:
-                    sprite["name"] = LUCAS_MARK_ICON
-                    changed = True
-            if changed:
-                obj.save_typetree(tree)
-    saved = env.file.save()  # type: ignore[union-attr]
-    if isinstance(saved, dict):
-        saved = next(iter(saved.values()))
-    data = bytes(saved)
-    verify_env = UnityPy.load(data)
-    if not any(key.endswith("ui_icon_markofhero_lucas_01.prefab") for key in verify_env.container):
-        raise ValueError("Cloned Lucas mark icon bundle has an unexpected container")
-    if not any(
-        obj.type.name == "MonoBehaviour"
-        and any(
-            isinstance(sprite, dict) and sprite.get("name") == LUCAS_MARK_ICON
-            for sprite in (obj.read_typetree().get("mSprites") or [])
-        )
-        for obj in verify_env.objects
-    ):
-        raise ValueError("Cloned Lucas mark icon bundle kept the Woryeong sprite name")
-    return LUCAS_MARK_ICON_PATH, data
-
-
 def _mutate_soulgear(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
     if any(r.get("_soulgearId") == LUCAS_MARK_SOULGEAR_ID for r in rows):
         raise ValueError(f"Lucas Mark soulgear already exists in {path}")
@@ -501,19 +431,8 @@ def inspect_lucas_heros_mark_assets(archive: zipfile.ZipFile) -> bool:
                 return False
     if not all(v == 8 for v in counts.values()):
         return False
-    if LUCAS_MARK_ICON_PATH not in archive.namelist():
-        return False
-    icon_env = UnityPy.load(archive.read(LUCAS_MARK_ICON_PATH))
-    container_ok = any(
-        key.endswith("ui_icon_markofhero_lucas_01.prefab")
-        for key in icon_env.container
+    icon_path = (
+        "files/Resources/illust/soulgear/soulgear_theme_100/"
+        f"{LUCAS_MARK_ICON.lower()}.unity3d"
     )
-    sprite_ok = any(
-        obj.type.name == "MonoBehaviour"
-        and any(
-            isinstance(sprite, dict) and sprite.get("name") == LUCAS_MARK_ICON
-            for sprite in (obj.read_typetree().get("mSprites") or [])
-        )
-        for obj in icon_env.objects
-    )
-    return container_ok and sprite_ok
+    return icon_path in archive.namelist()

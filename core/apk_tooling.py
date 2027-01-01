@@ -3202,10 +3202,7 @@ def _patch_resources_zip_file(
                 failures.append(f"Lucas Rebalance resources: {exc}")
 
         if options.lucas_heros_mark:
-            from core.lucas_heros_mark import (
-                build_lucas_mark_icon_bundle,
-                prepare_lucas_heros_mark_assets,
-            )
+            from core.lucas_heros_mark import prepare_lucas_heros_mark_assets
 
             try:
                 lucas_mark = prepare_lucas_heros_mark_assets(
@@ -3213,11 +3210,8 @@ def _patch_resources_zip_file(
                     existing_replacements=replacements,
                 )
                 replacements.update(lucas_mark)
-                icon_path, icon_bytes = build_lucas_mark_icon_bundle(archive)
-                archive_additions[icon_path] = icon_bytes
                 if log_fn:
                     log_fn(f"Prepared Lucas's Hero's Mark in {len(lucas_mark)} resource tables")
-                    log_fn(f"Lucas Hero's Mark icon addition: {icon_path}")
             except Exception as exc:
                 failures.append(f"Lucas Hero's Mark resources: {exc}")
 
