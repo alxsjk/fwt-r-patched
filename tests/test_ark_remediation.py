@@ -239,7 +239,7 @@ def test_reference_server_ark_composition_and_idempotence(
     )
     first = apply_all_patches(so_bytes, dex_bytes, options)
     assert first.counts["ark_hard_hell"] == 3
-    assert first.counts["phamise_hard_hell"] == 3
+    assert first.counts["phamise_hard_hell"] == 4
     assert first.counts["sia_difficulty_consistency"] == 112
     reports = inspect_native_so(first.so_bytes)
     for key in (

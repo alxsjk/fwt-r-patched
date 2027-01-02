@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import io
+import struct
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -517,11 +518,99 @@ def test_phamise_lookup_code_and_cave_geometry() -> None:
     assert (code.reward_addr, len(code.reward)) == (0xB2D984, 120)
     assert (code.installed_addr, len(code.installed)) == (0xB2D9FC, 128)
     assert (code.first_reward_addr, len(code.first_reward)) == (0xB2DA7C, 76)
-    assert len(code.combined) == 324
+    assert (code.sweep_addr, len(code.sweep)) == (0xB2DAC8, 384)
+    assert len(code.combined) == 708
     assert sia._arm64_branch(0x8CEE88, code.reward_addr).hex() == "bf7a0914"
     assert sia._arm64_branch(0x8CD6C4, code.installed_addr).hex() == "ce800914"
     assert sia._arm64_branch(0x981A44, code.first_reward_addr).hex() == "0eb00614"
+    assert sia._arm64_branch(0x80219C, code.sweep_addr).hex() == "4bae0c14"
     validate_cave_layout()
+
+
+def test_phamise_sweep_table_validation(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sia, "_segment_offset", lambda _vaddr: 0)
+    normal_rows = [
+        (
+            sia._stage_base(sia.PHAMISE_REGION, stage),
+            sia.PHAMISE_REGION,
+            stamina,
+            1,
+            255,
+        )
+        for stage, stamina in enumerate(sia.PHAMISE_SWEEP_STAMINA, start=1)
+    ]
+    fillers = [(0x500000 + i, 500, 1, 1, 255) for i in range(1059)]
+    rows = fillers + normal_rows
+    table = bytearray(b"".join(struct.pack("<5i", *row) for row in rows))
+    assert len(table) == sia.PHAMISE_SWEEP_TABLE_SIZE
+    sia._validate_phamise_sweep_table(table)
+
+    bad_stamina = bytearray(table)
+    offset = (len(fillers) + 2) * sia.PHAMISE_SWEEP_ROW_SIZE
+    struct.pack_into("<i", bad_stamina, offset + 8, 99)
+    with pytest.raises(ValueError, match="unexpected Phamise Normal sweep row"):
+        sia._validate_phamise_sweep_table(bad_stamina)
+
+    conflict = bytearray(table)
+    extra = sia._phamise_sweep_rows()[0]
+    struct.pack_into("<5i", conflict, 0, *extra)
+    with pytest.raises(ValueError, match="unexpected Phamise Hard/Hell sweep row"):
+        sia._validate_phamise_sweep_table(conflict)
+
+
+def test_phamise_sweep_fallback_cave() -> None:
+    pytest.importorskip("keystone")
+    pytest.importorskip("unicorn")
+    from unicorn import UC_ARCH_ARM64, UC_HOOK_CODE, UC_MODE_ARM, Uc
+    from unicorn.arm64_const import (
+        UC_ARM64_REG_SP,
+        UC_ARM64_REG_X8,
+        UC_ARM64_REG_X9,
+        UC_ARM64_REG_X30,
+    )
+
+    code = sia._phamise_lookup_code()
+    rows = sia._phamise_sweep_rows()
+    assert len(rows) == 16
+    mu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    mu.mem_map(0xB2D000, 0x1000)
+    mu.mem_map(0x802000, 0x1000)
+    mu.mem_map(0x30000000, 0x20000)
+    mu.mem_write(code.sweep_addr, code.sweep)
+    ret = bytes.fromhex("c0035fd6")
+    mu.mem_write(0x802524, ret)
+    mu.mem_write(0x802558, ret)
+    hit: dict[str, int] = {}
+
+    def hook(uc: Uc, address: int, size: int, user_data: object) -> None:
+        if address in (0x802524, 0x802558):
+            hit["pc"] = address
+            hit["x8"] = uc.reg_read(UC_ARM64_REG_X8)
+            hit["w9"] = uc.reg_read(UC_ARM64_REG_X9) & 0xFFFFFFFF
+            uc.emu_stop()
+
+    mu.hook_add(UC_HOOK_CODE, hook)
+    table_addr = code.sweep_addr + 0x40
+    for index, row in enumerate(rows):
+        hit.clear()
+        mu.reg_write(UC_ARM64_REG_SP, 0x30010000)
+        mu.reg_write(UC_ARM64_REG_X30, 0x30001000)
+        mu.reg_write(UC_ARM64_REG_X9, row[0])
+        mu.emu_start(code.sweep_addr, 0, count=500)
+        assert hit["pc"] == 0x802524
+        assert hit["x8"] == table_addr + index * 20 + 0xC
+        assert hit["w9"] == row[0]
+        assert (
+            struct.unpack_from("<5i", bytes(mu.mem_read(hit["x8"] - 0xC, 20)))
+            == row
+        )
+    for unknown in (0x121010, 0x121013, 0x120011):
+        hit.clear()
+        mu.reg_write(UC_ARM64_REG_SP, 0x30010000)
+        mu.reg_write(UC_ARM64_REG_X30, 0x30001000)
+        mu.reg_write(UC_ARM64_REG_X9, unknown)
+        mu.emu_start(code.sweep_addr, 0, count=500)
+        assert hit["pc"] == 0x802558
 
 
 def test_feature_wiring_and_exclusions() -> None:
@@ -534,7 +623,7 @@ def test_feature_wiring_and_exclusions() -> None:
         phamise_hard_hell=True,
     )
     assert EXPECTED_PATCH_COUNTS["sia_difficulty_consistency"] == 112
-    assert EXPECTED_PATCH_COUNTS["phamise_hard_hell"] == 3
+    assert EXPECTED_PATCH_COUNTS["phamise_hard_hell"] == 4
     assert {"sia_difficulty_consistency", "phamise_hard_hell"} <= IDEMPOTENT_PATCHES
     assert needs_resource_archive_patch(options) is True
     assert needs_resource_archive_patch(PatchOptions()) is False
@@ -589,13 +678,19 @@ def test_reference_server_and_client_round_trip(
     assert sia.apply_sia_difficulty_consistency(canonical, xp_multiplier=10) == 112
     assert sia.inspect_sia_difficulty_consistency_server(canonical)
     assert not sia.inspect_phamise_hard_hell_server(canonical)
-    assert sia.apply_phamise_hard_hell(canonical, xp_multiplier=10) == 3
+    assert sia.apply_phamise_hard_hell(canonical, xp_multiplier=10) == 4
     assert sia.inspect_phamise_hard_hell_server(canonical)
     extra_rows = sia._phamise_server_extra_reward_rows(canonical, xp_multiplier=10)
     assert len(extra_rows) == 16
     assert extra_rows[6][32] == 20  # stage 4 Hard inherits the x10 energy row
     assert sia.apply_sia_difficulty_consistency(canonical, xp_multiplier=10) == 0
     assert sia.apply_phamise_hard_hell(canonical, xp_multiplier=10) == 0
+    sweep_hook_off = sia._segment_offset(sia.PHAMISE_SWEEP_HOOK_SITE)
+    good_sweep_hook = bytes(canonical[sweep_hook_off : sweep_hook_off + 4])
+    canonical[sweep_hook_off : sweep_hook_off + 4] = sia.PHAMISE_SWEEP_HOOK_STOCK
+    assert not sia.inspect_phamise_hard_hell_server(canonical)
+    canonical[sweep_hook_off : sweep_hook_off + 4] = good_sweep_hook
+    assert sia.inspect_phamise_hard_hell_server(canonical)
 
     with (
         zipfile.ZipFile(reference_apk) as apk,

@@ -114,6 +114,7 @@ jobs:
           set -euo pipefail
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" output/FWT-Reborn-Patcher-Suite-*.zip --clobber
+            gh release edit "$TAG_NAME" --title "FWT Reborn Patch $TAG_NAME" --notes-file output/RELEASE_NOTES.md
           else
             gh release create "$TAG_NAME" output/FWT-Reborn-Patcher-Suite-*.zip \
               --title "FWT Reborn Patch $TAG_NAME" \
