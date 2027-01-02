@@ -7,7 +7,7 @@ pytest-cov==7.1.0
 pytest-timeout==2.4.0
 ruff==0.17.7
 mypy==2.4.1
-hypothesis==6.173.3
+hypothesis==6.179.0
 pre-commit==4.7.0
 # Transitive virtualenv/pre-commit dependency; keep the audit free of known advisories.
 filelock==4.6.2
