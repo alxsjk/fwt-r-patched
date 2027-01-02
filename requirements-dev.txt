@@ -10,5 +10,5 @@ mypy==2.4.1
 hypothesis==6.173.3
 pre-commit==4.7.0
 # Transitive virtualenv/pre-commit dependency; keep the audit free of known advisories.
-filelock==4.6.2
+filelock==4.7.0
 pip-audit==2.10.1
