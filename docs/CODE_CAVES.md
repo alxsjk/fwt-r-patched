@@ -113,7 +113,7 @@ Every cave below is checked for non-overlap by `validate_cave_layout()` in
 | `0xB3BC10..0xB3C16C` | 1,372 B | `itanium_demangle::AbstractManglingParser::parseFunctionType` (`0xB3BC10..0xB3C220`; `0xB3C16C..0xB3C220` 180 B free tail) | `guild_raid_mercenary_gems` (07.14: boot word `0xAB3364` -> `0xB3BD7C` self-relocating dual installer + `0xB3BC10..0xB3BCBC` capture stub for `0x16041B4..0x16041C0` + `0xB3BCBC..0xB3BD3C` remap stub for `0x1EF0168` + `0xB3BD40..0xB3BD7C` replay buffers & idempotence flag) |
 | `0xB3C220..0xB3C638` | 1,048 B | `itanium_demangle::AbstractManglingParser::parseQualifiedType` | `summon_pool_completion` (`03.23`: bonus stub `0xB3C220`, normal stub `0xB3C2A0`, shared append routine `0xB3C320`, rotation wrapper `0xB3C3E4` + pair data at `0xB3C5C0`; fragments end at `0xB3C5E0`, 88 B tail reserved) |
 | `0xB3D5E0..0xB3D9FC` | 1,052 B | `itanium_demangle::FunctionType::printRight` free tail after `friend_delete_limit` (`0xB3D544..0xB3D5E0`) | `summon_pool_completion` (`03.23`: 24 x 16 B descriptors at `0xB3D5E0` + bonus weight array at `0xB3D760` + normal weight array at `0xB3D7C0`; 576 B used) |
-| `0xB2D984..0xB2E0F4` | 884 B | `itanium_demangle::AbstractManglingParser::parseTemplateParam` | `phamise_hard_hell` (`15.02`: 324 B of fallback lookup code; hooks at `0x8CEE88` reward lookup, `0x8CD6C4` installed-stage test and `0x981A44` first-reward lookup) |
+| `0xB2D984..0xB2E0F4` | 884 B | `itanium_demangle::AbstractManglingParser::parseTemplateParam` | `phamise_hard_hell` (`15.02`: 708 B used; 324 B reward/installed/first-reward lookup code plus 384 B sweep fallback at `0xB2DAC8` containing 16 `kFwtDungeonSweepRows` Hard/Hell rows; hooks at `0x8CEE88` reward lookup, `0x8CD6C4` installed-stage test, `0x981A44` first-reward lookup and `0x80219C` sweep-row fallback) |
 | `0xB3101C..0xB31400` | 996 B | `itanium_demangle::AbstractManglingParser::parseFunctionParam` | `phamise_hard_hell` (`15.02`: seven 140-byte Hard/Hell reward rows for Phamise stages 1-7, 980 B used) |
 | `0xB36EE4..0xB37258` | 884 B | `itanium_demangle::ClosureTypeName::printDeclarator` | `phamise_hard_hell` (`15.02`: two Hard/Hell reward rows for Phamise stage 8 + 16 x 24-byte first-clear rows, 664 B used; first-clear rows start at +280) |
 | `0xB39444..0xB3981C` | 984 B | `itanium_demangle::AbstractManglingParser::parseOperatorName` | `phamise_hard_hell` (`15.02`: seven 140-byte Hard/Hell reward rows for Phamise stages 2-8, 980 B used) |
@@ -125,7 +125,7 @@ The stock server keeps its 942-row `kFwtDungeonRewardRows` array (`0x71D900`, 14
 per row) and 916-row `fwt_first_reward_data::rows` array (`0x618910`, 24 B per
 row) untouched. The four demangler ranges above hold the 16 Phamise Hard/Hell
 reward rows, the 16 Hard/Hell first-clear rows, and the fallback lookup code.
-Three sites branch into that code only after the stock lookup/search misses:
+Four sites branch into that code only after the stock lookup/search misses:
 
 - `0x8CEE88` (`battle_reward_rule_for_cmd` lookup failure) -> `0xB2D984`; on a
   Phamise extra ID the fallback reads row `dg_id` from the three row groups and
@@ -134,8 +134,13 @@ Three sites branch into that code only after the stock lookup/search misses:
   fallback accepts the 16 extra IDs and otherwise returns the stock Boolean.
 - `0x981A44` (`fwt_first_reward_data` miss path) -> `0xB2DA7C`; the fallback
   copies a 24-byte first-clear row into the caller's output when matched.
+- `0x80219C` (`DUNGEON_SWEEP` sweep-table miss path) -> `0xB2DAC8`; the fallback
+  scans the 16 Hard/Hell rows in `0xB2DB08..0xB2DC48` (region 289, Normal
+  stamina cost, ticket count 1, terminator 255), sets `x8` to the matched row
+  and branches back to the row-validation path at `0x802524`; on a miss it
+  rejoins the stock error path at `0x802558`.
 
-The code is 324 B and all four cave prefixes include their stock SHA-256. The
+The code is 708 B and all four cave prefixes include their stock SHA-256. The
 client half lives in `core/sia_remediation.py`; its complete rule table and
 reference validation are in [SIA_REMEDIATION.md](SIA_REMEDIATION.md).
 

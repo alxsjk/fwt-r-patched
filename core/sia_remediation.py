@@ -35,13 +35,17 @@ Hard/Hell client map bundles (`_sub00` and `_sub01`) contain per-difficulty
 Normal bundle plus the stock Geumhwa bundle layout.
 
 The client tables are UnityFS bundles in ``assets/fwt_resources_v1.zip``.
-The stock server keeps its 942-row reward table and 916-row first-reward table
-unchanged.  Three lookup paths fall back to Phamise's extra rows in audited
-dead demangler ranges:
+The stock server keeps its 942-row reward table, 916-row first-reward table and
+1,067-row ``kFwtDungeonSweepRows`` table unchanged.  Four lookup paths fall
+back to Phamise's extra rows in audited dead demangler ranges:
 
 * ``battle_reward_rule_for_cmd`` (0x8CEE88) reads the extra reward rows;
 * ``is_installed_regular_dungeon_id`` (0x8CD6C4) accepts the new dungeon IDs;
-* ``fwt_first_reward_data`` (0x981A44) reads the extra first-clear rows.
+* ``fwt_first_reward_data`` (0x981A44) reads the extra first-clear rows;
+* ``DUNGEON_SWEEP`` (0x80219C) reads the 16 extra sweep rows so the
+  Subjugation Ticket accepts the Hard/Hell IDs (the stock table only has the
+  eight Normal rows, and a missing row becomes error -101, shown client-side as
+  "Not enough Crystals.").
 
 The patcher applies these server patches after the existing stage-table
 transformations.  Extra rows therefore inherit the final ``--all`` state
@@ -152,7 +156,13 @@ PHAMISE_INSTALLED_HOOK_SITE = 0x8CD6C4
 PHAMISE_INSTALLED_HOOK_STOCK = bytes.fromhex("e003082a")
 PHAMISE_FIRST_REWARD_HOOK_SITE = 0x981A44
 PHAMISE_FIRST_REWARD_HOOK_STOCK = bytes.fromhex("f4031f2a")
-PHAMISE_HOOK_COUNT = 3
+PHAMISE_SWEEP_HOOK_SITE = 0x80219C
+PHAMISE_SWEEP_HOOK_STOCK = bytes.fromhex("ef000014")  # b #0x802558 (sweep row missing)
+PHAMISE_SWEEP_TABLE_VADDR = 0x73DC28
+PHAMISE_SWEEP_TABLE_SIZE = 21340
+PHAMISE_SWEEP_ROW_SIZE = 20
+PHAMISE_SWEEP_STAMINA = (15, 18, 20, 24, 24, 26, 26, 34)
+PHAMISE_HOOK_COUNT = 4
 
 DUNGEON_DATA_PATTERN = re.compile(
     r"files/Resources/datatable/dungeondata[a-z]*\.unity3d$"
@@ -1181,6 +1191,40 @@ def _adrp_add(register: str, target: int) -> str:
     return f"adrp {register}, #{page:#x}\nadd {register}, {register}, #{offset:#x}"
 
 
+def _phamise_sweep_rows() -> list[tuple[int, int, int, int, int]]:
+    rows: list[tuple[int, int, int, int, int]] = []
+    for stage, stamina in enumerate(PHAMISE_SWEEP_STAMINA, start=1):
+        base = _stage_base(PHAMISE_REGION, stage)
+        for difficulty in (1, 2):
+            rows.append((base | difficulty, PHAMISE_REGION, stamina, 1, 255))
+    return rows
+
+
+def _phamise_sweep_rows_blob() -> bytes:
+    return b"".join(struct.pack("<5i", *row) for row in _phamise_sweep_rows())
+
+
+def _validate_phamise_sweep_table(so_buf: bytes | bytearray) -> None:
+    offset = _segment_offset(PHAMISE_SWEEP_TABLE_VADDR)
+    raw = bytes(so_buf[offset : offset + PHAMISE_SWEEP_TABLE_SIZE])
+    if len(raw) != PHAMISE_SWEEP_TABLE_SIZE:
+        raise ValueError("truncated kFwtDungeonSweepRows")
+    by_id: dict[int, tuple[int, int, int, int, int]] = {}
+    for index in range(PHAMISE_SWEEP_TABLE_SIZE // PHAMISE_SWEEP_ROW_SIZE):
+        row = struct.unpack_from("<5i", raw, index * PHAMISE_SWEEP_ROW_SIZE)
+        by_id[row[0]] = row
+    for stage, stamina in enumerate(PHAMISE_SWEEP_STAMINA, start=1):
+        base = _stage_base(PHAMISE_REGION, stage)
+        if by_id.get(base) != (base, PHAMISE_REGION, stamina, 1, 255):
+            raise ValueError(f"unexpected Phamise Normal sweep row 0x{base:x}")
+        for difficulty in (1, 2):
+            target = base | difficulty
+            if target in by_id:
+                raise ValueError(
+                    f"unexpected Phamise Hard/Hell sweep row 0x{target:x} already present"
+                )
+
+
 @dataclass(frozen=True)
 class PhamiseLookupCode:
     """Assembled server fallback bodies and their cave addresses."""
@@ -1191,10 +1235,12 @@ class PhamiseLookupCode:
     installed: bytes
     first_reward_addr: int
     first_reward: bytes
+    sweep_addr: int
+    sweep: bytes
 
     @property
     def combined(self) -> bytes:
-        return self.reward + self.installed + self.first_reward
+        return self.reward + self.installed + self.first_reward + self.sweep
 
 
 @lru_cache(maxsize=1)
@@ -1240,7 +1286,21 @@ def _phamise_lookup_code() -> PhamiseLookupCode:
         "mov w20, #1\nb 0x981a48\n"
     )
     first_reward = _asm(first_reward_source, first_reward_addr)
-    if len(reward + installed + first_reward) > PHAMISE_LOOKUP_CAVE_SIZE:
+    sweep_addr = first_reward_addr + len(first_reward)
+    sweep_table_addr = sweep_addr + 0x40
+    sweep_table = _phamise_sweep_rows_blob()
+    sweep_source = (
+        _adrp_add("x8", sweep_table_addr)
+        + "\nmov w10, #16\nswloop:\nldr w11, [x8]\ncmp w11, w9\nb.eq swfound\n"
+        "add x8, x8, #0x14\nsubs w10, w10, #1\nb.ne swloop\nb 0x802558\n"
+        "swfound:\nadd x8, x8, #0xc\nb 0x802524\n"
+    )
+    sweep_code = _asm(sweep_source, sweep_addr)
+    if len(sweep_code) > 0x40:
+        raise ValueError("Phamise sweep fallback code exceeds its fixed header")
+    sweep = sweep_code + bytes(0x40 - len(sweep_code)) + sweep_table
+    combined = reward + installed + first_reward + sweep
+    if len(combined) > PHAMISE_LOOKUP_CAVE_SIZE:
         raise ValueError("Phamise lookup cave exceeds its reserved range")
     return PhamiseLookupCode(
         PHAMISE_LOOKUP_CAVE_VADDR,
@@ -1249,6 +1309,8 @@ def _phamise_lookup_code() -> PhamiseLookupCode:
         installed,
         first_reward_addr,
         first_reward,
+        sweep_addr,
+        sweep,
     )
 
 
@@ -1337,6 +1399,7 @@ def apply_phamise_hard_hell(so_buf: bytearray, *, xp_multiplier: int) -> int:
     if xp_multiplier not in (1, 10):
         raise ValueError(f"unsupported Sia EXP multiplier: {xp_multiplier}")
     code = _phamise_lookup_code()
+    _validate_phamise_sweep_table(so_buf)
     extra_reward_rows = _phamise_server_extra_reward_rows(
         so_buf, xp_multiplier=xp_multiplier
     )
@@ -1431,6 +1494,12 @@ def apply_phamise_hard_hell(so_buf: bytearray, *, xp_multiplier: int) -> int:
             code.first_reward_addr,
             "Phamise first-clear lookup hook",
         ),
+        (
+            PHAMISE_SWEEP_HOOK_SITE,
+            PHAMISE_SWEEP_HOOK_STOCK,
+            code.sweep_addr,
+            "Phamise sweep-table fallback hook",
+        ),
     )
     changed = 0
     ark_branches: dict[int, bytes] = {}
@@ -1523,6 +1592,7 @@ def inspect_phamise_hard_hell_server(so_bytes: bytes | bytearray) -> bool:
     """Independent server check for Feature 15.02."""
     try:
         code = _phamise_lookup_code()
+        _validate_phamise_sweep_table(so_bytes)
         reward_offset = _segment_offset(PHAMISE_LOOKUP_CAVE_VADDR)
         if (
             bytes(so_bytes[reward_offset : reward_offset + len(code.combined)])
@@ -1553,6 +1623,12 @@ def inspect_phamise_hard_hell_server(so_bytes: bytes | bytearray) -> bool:
                 and not chained_by_ark
             ):
                 return False
+        sweep_site_offset = _segment_offset(PHAMISE_SWEEP_HOOK_SITE)
+        if (
+            bytes(so_bytes[sweep_site_offset : sweep_site_offset + 4])
+            != _arm64_branch(PHAMISE_SWEEP_HOOK_SITE, code.sweep_addr)
+        ):
+            return False
         reward_a = bytes(
             so_bytes[
                 _segment_offset(PHAMISE_REWARD_CAVE_A_VADDR) :
