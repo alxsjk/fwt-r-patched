@@ -3836,8 +3836,8 @@ def inspect_native_so(so_bytes: bytes | bytearray) -> dict[str, FeatureReport]:
             "phamise_hard_hell",
             "Phamise (Island 9) Hard/Hell",
             active,
-            "Active (3 lookup hooks and 16 reward/first-clear rows)" if active else "Original / Partial",
-            "Phamise reward and first-clear fallback rows verified"
+            "Active (4 lookup hooks and 16 reward/first-clear/sweep rows)" if active else "Original / Partial",
+            "Phamise reward, first-clear and sweep fallback rows verified"
             if active
             else "Phamise server fallback rows or hooks are incomplete",
         )

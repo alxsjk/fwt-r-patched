@@ -82,13 +82,14 @@ Sixteen new stages are generated from the Normal data:
   one. Its container paths point at
   `region-121/dungeon-121-XX/sub00|sub01`.
 
-On the server, the 16 Hard/Hell reward rows and 16 first-clear rows live in
-audited dead demangler ranges. The stock 942-row reward table and 916-row
-first-reward table are not resized.
+On the server, the 16 Hard/Hell reward rows, 16 first-clear rows and 16 sweep
+rows live in audited dead demangler ranges. The stock 942-row reward table,
+916-row first-reward table and 1,067-row `kFwtDungeonSweepRows` table are not
+resized.
 
 ## Server injection layout
 
-Three lookup paths are patched to fall back to the Phamise extra rows only when
+Four lookup paths are patched to fall back to the Phamise extra rows only when
 the stock lookup misses:
 
 | Site | Stock instruction | Cave entry | Purpose |
@@ -96,13 +97,28 @@ the stock lookup misses:
 | `0x8CEE88` | `b 0x8CEEF0` | `0xB2D984` | `battle_reward_rule_for_cmd` reward lookup |
 | `0x8CD6C4` | `mov w0, w8` | `0xB2D9FC` | `is_installed_regular_dungeon_id` acceptance |
 | `0x981A44` | `mov w20, wzr` | `0xB2DA7C` | `fwt_first_reward_data` first-clear lookup |
+| `0x80219C` | `b 0x802558` | `0xB2DAC8` | `DUNGEON_SWEEP` sweep-row fallback |
 
-The 324-byte fallback code reads 16 reward rows split across three dead ranges:
-`0xB3101C` (7 rows), `0xB39444` (7 rows) and `0xB36EE4` (2 rows plus 16
-first-clear rows starting at `+280`). `validate_cave_layout()` reserves all four
-full ranges. Stock prefixes/ranges are SHA-256 checked before mutation, and all
-three hooks accept either the stock word or their target branch for
-idempotence.
+The 708-byte Phamise lookup cave starts with the 324-byte reward/installed/
+first-clear routines and then a 384-byte sweep fallback at `0xB2DAC8` (code
+header plus 16 rows at `+0x40`). The reward and first-clear routines read 16
+reward rows split across three dead ranges: `0xB3101C` (7 rows), `0xB39444`
+(7 rows) and `0xB36EE4` (2 rows plus 16 first-clear rows starting at `+280`).
+The sweep rows mirror each Phamise Normal row's stamina cost (15, 18, 20, 24,
+24, 26, 26, 34), region 289, ticket count 1 and terminator 255 for both Hard
+(`+1`) and Hell (`+2`) ids `0x121011..0x121082`. `validate_cave_layout()`
+reserves all four full ranges. Stock prefixes/ranges are SHA-256 checked before
+mutation, and all four hooks accept either the stock word or their target branch
+for idempotence.
+
+The stock `DUNGEON_SWEEP` handler (`0x802170`) looks up `dg_code` in
+`kFwtDungeonSweepRows` and branches to error `-101` (rendered client-side as
+"Not enough Crystals.") when no row exists. The 16 Phamise Hard/Hell ids are
+absent from the stock table, so the Subjugation Ticket failed on every island-9
+Hard/Hell stage while Normal stages and other islands worked. The sweep
+fallback scans the 16 extra rows after the stock table misses and rejoins the
+normal row-validation path with the matched row pointer; the stock table and
+existing Normal and other-region entries are never modified.
 
 ## Post-`--all` behavior
 
